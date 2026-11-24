@@ -6,6 +6,7 @@ import {
   TEST_METRICS,
   within,
 } from "@test/render";
+import { setConnection } from "@test/mocks/connection";
 
 import { ManagerHomeScreen } from "../index";
 import type { ManagerOverview } from "../types";
@@ -277,6 +278,80 @@ describe("ManagerHomeScreen", () => {
 
       expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
       expect(screen.queryByText("atualizado às 14:40")).not.toBeOnTheScreen();
+    });
+  });
+
+  describe("no-connection notice", () => {
+    it("tells the manager when the phone has no connection", async () => {
+      setConnection(false);
+      await renderOverview();
+
+      expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Mostrando os últimos números carregados."),
+      ).toBeOnTheScreen();
+    });
+
+    it("announces the notice to screen readers as an alert", async () => {
+      setConnection(false);
+      await renderOverview();
+
+      expect(
+        screen.getByRole("alert", {
+          name: "Sem conexão. Mostrando os últimos números carregados.",
+        }),
+      ).toHaveProp("accessibilityLiveRegion", "polite");
+    });
+
+    it("keeps the indicators and the update time while offline", async () => {
+      setConnection(false);
+      await renderOverview();
+
+      for (const testID of [
+        "card-revenue",
+        "card-comparison",
+        "card-late",
+        "card-risk",
+      ]) {
+        expect(screen.getByTestId(testID)).toBeOnTheScreen();
+      }
+      expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
+    });
+
+    it("removes the notice when the connection returns", async () => {
+      setConnection(false);
+      const { rerender } = await renderOverview();
+      expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
+
+      setConnection(true);
+      await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
+
+      expect(screen.queryByText("Sem conexão")).not.toBeOnTheScreen();
+    });
+
+    it("does not warn while the connection state is unknown", async () => {
+      setConnection(null);
+      await renderOverview();
+
+      expect(screen.queryByText("Sem conexão")).not.toBeOnTheScreen();
+    });
+
+    it("does not warn while the phone is online", async () => {
+      await renderOverview();
+
+      expect(screen.queryByText("Sem conexão")).not.toBeOnTheScreen();
+    });
+
+    it("keeps the update time when the connection drops later", async () => {
+      jest.setSystemTime(new Date(2026, 10, 24, 14, 32));
+      const { rerender } = await renderWithProviders(<ManagerHomeScreen />);
+
+      jest.setSystemTime(new Date(2026, 10, 24, 14, 40));
+      setConnection(false);
+      await rerender(<ManagerHomeScreen />);
+
+      expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
+      expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
     });
   });
 

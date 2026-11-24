@@ -47,6 +47,8 @@ _Alternative:_ build them on every render. Rejected: anything that re-renders th
 
 `useIsOnline()` wraps `useNetInfo()` and returns `true`, `false` or `null` (unknown); only `false` warns. On the web the library follows the browser's online status. Version 12.0.1, the one listed for SDK 57 in `expo/bundledNativeModules.json`, added with `pnpm exec expo install` and pinned exactly (D8). It is a native module: **a new native build is required**; Expo Go already includes it.
 
+The hook reads `isConnected` only: the operating system's answer on a phone, `navigator.onLine` on the web. `isInternetReachable` ("Wi-Fi without internet") is left out: the library works it out with its own network check, which can raise a false alarm on networks that block it, and the spec ties the notice to the system's and the browser's state. Tests replace the library with its own Jest mock (`test/setup.ts`) and set the state through `setConnection` (`test/mocks/connection.ts`); every test starts online, because `jest.clearAllMocks()` keeps the value a mock returns.
+
 _Alternative:_ `expo-network`, also in the SDK 57 module list. Not pursued: the DocuData task prescribes netinfo, installed with `pnpm exec expo install`, and both cover what this change needs.
 
 _ADR evaluation:_ `docs/adr/README.md` asks for an ADR when a decision "introduces a significant dependency". netinfo is small, part of the SDK's native module list, used through one hook and removable by replacing that hook, so this design treats it as not significant. The final evaluation is recorded in `docs/changes/manager-home.md`.
@@ -77,6 +79,8 @@ Each indicator is one accessible element whose label joins its visible texts, so
 - [The percentage appears twice] → the task lists the comparison as its own indicator while its example also puts "+12% vs. semana anterior" on the revenue indicator. The comparison indicator adds the previous week's revenue, as the prototype shows next to the percentage.
 - [Hand-built formatting drifts from the locale] → tests cover thousands, millions, zero, small and negative amounts, and invalid input.
 - [A native dependency in the first change] → declared in the proposal and the pull request; Expo Go covers development until the first native build.
+- [VoiceOver does not announce a notice that appears] → the alert role with a polite live region is how React Native asks TalkBack and browsers to announce it (still to be checked with TalkBack on a phone); VoiceOver on iOS has no live regions, so it finds the notice only when it reaches it. An iOS-only `AccessibilityInfo.announceForAccessibility` call would close the gap if iPhones are in use.
+- [The connection is up but the numbers cannot be refreshed] → the notice follows the device's connection only. Once the screen loads data from the API, a failed request should show the same notice.
 
 ## Migration Plan
 

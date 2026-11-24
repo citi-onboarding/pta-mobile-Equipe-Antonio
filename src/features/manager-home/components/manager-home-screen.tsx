@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useIsOnline } from "@/shared/hooks";
 import { formatCurrency } from "@/shared/utils";
 
 import { getSampleOverview } from "../sample-data";
@@ -9,6 +10,7 @@ import type { ManagerOverview } from "../types";
 import { describeUpdateTime } from "../update-time";
 import { formatPercent, weekOverWeekPercent } from "../week-comparison";
 import { IndicatorCard } from "./indicator-card";
+import { OfflineNotice } from "./offline-notice";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
@@ -25,11 +27,16 @@ const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
  * "atualizado às" forward whenever anything redraws the screen, claiming
  * fresh numbers that were not refreshed (design decision D4).
  *
+ * When the phone has no connection, a notice says so above the title and the
+ * rest of the screen stays: the numbers and their time are the last ones
+ * loaded (US-016). While the state is unknown, nothing is shown.
+ *
  * The screen only draws; the numbers and their rules come from
  * `sample-data.ts`, `week-comparison.ts` and `update-time.ts`.
  */
 export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
+  const isOnline = useIsOnline();
   const [sample] = useState(() => getSampleOverview());
   const {
     weeklyRevenueCents,
@@ -56,6 +63,7 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
         paddingBottom: insets.bottom + 16,
       }}
     >
+      {isOnline === false ? <OfflineNotice /> : null}
       <Text
         accessibilityRole="header"
         className="font-semibold text-2xl text-ink"
