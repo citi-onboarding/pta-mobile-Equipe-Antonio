@@ -63,7 +63,7 @@ Colors come from `src/styles/tokens.json` through utility classes. The screen ne
 
 Existing pairs, measured: `ink` on `surface` 17.74:1; `ink` on `background` 16.27:1 (the update time); `warning` on `surface` 5.02:1 (the sample-data notice); `ink-muted` on `surface` 4.83:1; `ink-muted` on `background` 4.43:1, below the 4.5:1 AA minimum for normal text, so small text on the page background uses `ink`. The brand blue `#4684C0` reaches 3.95:1 on white and is not used for text. The onboarding asks for AA contrast on every screen.
 
-The linter does not detect literal colors (R6 is enforced by review), so an automated test fails when a hex, `rgb()` or `hsl()` color appears in the feature's source.
+The linter does not detect literal colors (R6 is enforced by review), so an automated test fails when the feature's source has a hex, `rgb()` or `hsl()` color, a Tailwind default-palette class, or a string color in a `style` prop. The palette classes count because `tailwind.config.js` adds the tokens under `theme.extend`: `text-red-500` and `bg-white` still compile, with no `#` in sight. The scan lives in `test/literal-colors.ts`, so other features can reuse it.
 
 _Alternative:_ a DistriLux palette. Not available: the client material defines none and PRD section 10 names the CITi boilerplate's visual standard. The three tokens are provisional until DESIGN.md (due 30/11).
 
