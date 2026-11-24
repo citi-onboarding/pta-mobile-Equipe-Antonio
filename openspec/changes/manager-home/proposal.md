@@ -18,15 +18,15 @@ The sales manager (Fernanda, role MANAGER) spends much of the week visiting cust
 
 | Task checklist item (S1-03)                       | Covered by                                                                                |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| App rodando no Expo Go                            | Manual check (tasks 6.1–6.3)                                                              |
+| App rodando no Expo Go                            | Manual check (task 5.2)                                                                   |
 | Feature manager-home com index.ts e \_\_tests\_\_ | Design: module layout (R3, R7)                                                            |
 | 4 cartões conforme o protótipo                    | Requirements: weekly revenue, previous week comparison, late customers, at-risk customers |
 | currency.ts com teste (R$ 1.234,56)               | Requirement: money formatting                                                             |
 | Aviso "dados de exemplo" visível                  | Requirement: sample data and update time                                                  |
 | Mensagem de sem conexão                           | Requirement: no-connection notice                                                         |
 | Nenhuma cor escrita direto no componente          | Design: design tokens (R6), enforced by an automated check                                |
-| Feature de exemplo removida                       | Tasks 5.1–5.2                                                                             |
-| Print do celular no PR, revisado pelo Alam        | Tasks 6.4–6.5                                                                             |
+| Feature de exemplo removida                       | Task 4.2                                                                                  |
+| Print do celular no PR, revisado pelo Alam        | Task 5.5                                                                                  |
 
 | PRD reference       | How this change relates                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ None. `openspec/specs/` holds no capability yet.
 - **Navigation and deep links:** the index route opens the overview; no new routes, no new deep links.
 - **API contract:** none yet. The sample numbers have the shape the API is expected to return, so sprint 3 replaces only their source.
 - **Environment, security and privacy:** no secrets, no new `EXPO_PUBLIC_*` variable, no personal data in the sample numbers. No ERP access (RN-14).
-- **Accessibility:** each indicator is read as one item by screen readers; the no-connection notice is announced; text contrast meets WCAG AA.
+- **Accessibility:** each indicator is read as one item by screen readers; the no-connection notice is announced on Android and the web (VoiceOver on iOS reads it only when it reaches it); text contrast meets WCAG AA.
 - **Platforms:** Android and web are verified locally; iOS cannot be verified on Windows.
 - **Native build:** required. `@react-native-community/netinfo` is a native module, so this change cannot ship as a JavaScript-only update to an existing native build. Expo Go for SDK 57 already includes it (it is listed in `expo/bundledNativeModules.json`).
 - **Documentation:** change summary in `docs/changes/manager-home.md`. ADR not applicable: the change is local to one feature and reversible.

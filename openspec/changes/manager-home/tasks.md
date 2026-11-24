@@ -23,13 +23,13 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 
 ## 4. Refactor
 
-- [ ] 4.1 Refactor each slice with its tests green before and after
+- [x] 4.1 Refactor each slice with its tests green before and after
 - [x] 4.2 F — Delete `src/features/example/` and update every document that points at it
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify` and `pnpm test:coverage` on each slice; `pnpm run doctor` and `pnpm build` on slices E and F
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify` and `pnpm test:coverage` on each slice; `pnpm run doctor` and `pnpm build` on slices E and F
 - [ ] 5.2 Check on Expo Go (Android): the four indicators; airplane mode on and off
-- [ ] 5.3 Check on the web at 390 px and at a desktop width, online and offline
-- [ ] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
+- [x] 5.3 Check on the web at 390 px and at a desktop width, online and offline
+- [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [ ] 5.5 Open the pull request with the phone screenshot for Alam's review

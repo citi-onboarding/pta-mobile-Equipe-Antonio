@@ -28,8 +28,9 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID                       | Title                         | Status      | Related ADRs |
+| ------------------------------- | ----------------------------- | ----------- | ------------ |
+| [manager-home](manager-home.md) | Manager home with sample data | in-progress | —            |
 
 <!--
 Add one row per change doc.
