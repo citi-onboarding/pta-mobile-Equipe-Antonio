@@ -1,0 +1,35 @@
+Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary.
+
+## 1. SDD
+
+- [x] 1.1 Write the proposal, specification and design, tracing the task checklist and US-016
+- [x] 1.2 Validate with `pnpm spec:validate`
+
+## 2. Red
+
+- [ ] 2.1 A — Developer writes failing tests for `formatCurrency`: thousands, millions, zero, small amounts, negatives, invalid input
+- [ ] 2.2 B — Developer writes failing tests for the four indicators, percentage rounding, and zero states
+- [ ] 2.3 C — Developer writes failing tests for "dados de exemplo", the update time (today, earlier day, two digits), its stability, and the screen-reader labels and header
+- [ ] 2.4 D — Developer writes the failing check that the feature has no literal colors
+- [ ] 2.5 E — Developer writes failing tests for `useIsOnline` (online, offline, unknown) and for the no-connection notice
+
+## 3. Green
+
+- [ ] 3.1 A — Implement `src/shared/utils/currency.ts`
+- [ ] 3.2 B — Add the `line` token; implement `types.ts`, `sample-data.ts`, the comparison rules, the card, the screen, `index.ts`; point `src/app/index.tsx` at the screen
+- [ ] 3.3 C — Implement `src/shared/utils/time.ts`, the sample notice and the update time
+- [ ] 3.4 D — Make the check pass without weakening it
+- [ ] 3.5 E — Install netinfo with `pnpm exec expo install @react-native-community/netinfo`; add the `warning.soft` and `warning.strong` tokens; implement the hook and the notice
+
+## 4. Refactor
+
+- [ ] 4.1 Refactor each slice with its tests green before and after
+- [ ] 4.2 F — Delete `src/features/example/` and update every document that points at it
+
+## 5. Consolidation
+
+- [ ] 5.1 Run `pnpm format:check`, `pnpm verify` and `pnpm test:coverage` on each slice; `pnpm run doctor` and `pnpm build` on slices E and F
+- [ ] 5.2 Check on Expo Go (Android): the four indicators; airplane mode on and off
+- [ ] 5.3 Check on the web at 390 px and at a desktop width, online and offline
+- [ ] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
+- [ ] 5.5 Open the pull request with the phone screenshot for Alam's review

@@ -1,0 +1,93 @@
+## Context
+
+See `proposal.md` for the motivation and scope. Sources read for this design: the PRD (US-002, US-013, US-016, RN-13, RN-14, RN-17, RN-18, RN-20, the non-functional requirements and section 12.4), the client context document, the prototype's manager app screen, the DocuData task S1-03, the PTA onboarding, `AGENTS.md`, `docs/architecture/` and `docs/conventions/testing.md`.
+
+The app has no feature yet besides the boilerplate's disposable `example`. Rules R1–R7 (`docs/architecture/overview.md`) shape every decision below. The numbers are sample data until the portal API serves them in sprint 3, so the design keeps a single place where that source changes.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One feature module, `manager-home`, that owns the overview and can be read and explained file by file.
+- Formatting rules (money, time, percentage) that print the same text on Android, the web and Jest.
+- An update time that never claims numbers are fresher than they are.
+
+**Non-Goals:**
+
+- A data-fetching layer (service, loading/error/retry hook): it arrives with the API in sprint 3 and has nothing to fetch today.
+- A shared card component in `src/shared/components/`: only this feature uses one, so it stays in the feature until a second feature needs it (R2 moves it up then).
+
+## Decisions
+
+### D1 — Module layout
+
+`src/features/manager-home/`: `index.ts` exports only the screen (R3); `types.ts` holds `ManagerOverview` (money in integer cents, RN-13); `sample-data.ts` holds the fixed numbers; `components/` only renders; `__tests__/` covers the feature (R7). Shared code the rest of the app will reuse goes to `src/shared/` (R4): `utils/currency.ts`, `utils/time.ts`, `hooks/use-is-online.ts`. `src/app/index.tsx` only renders the screen (R1).
+
+_Alternative:_ put the formatters inside the feature. Rejected: the panel's numbers, the at-risk list (S1-08) and every money value in the app need them, and R2 forbids a feature importing another.
+
+### D2 — Money is formatted by hand, from integer cents
+
+`formatCurrency` groups the reais with "." and pads two digits of cents after ",". A value that is not whole cents throws: RN-13 makes cents integers, so a fraction is a bug upstream and must not be silently rounded. In sprint 3 the service that reads the API validates the payload, so the error never reaches the screen.
+
+_Alternative:_ `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`. Rejected: its output depends on each engine's `Intl` implementation. Node 22, which runs Jest, prints "R$\u00a01.234,56" with a no-break space, not the plain space RN-13 shows, so tests and screens could disagree with the business rule and with each other.
+
+### D3 — Percentage rounding
+
+The change is rounded on its absolute value and the sign applied afterwards; zero prints "0%".
+
+_Alternative:_ `Math.round` on the signed value. Rejected: it rounds halves toward positive infinity, so +12.5% shows "+13%" and -12.5% shows "-12%", and -0.4% becomes "-0%".
+
+### D4 — The update time is captured once
+
+The sample numbers, with their time, are obtained once when the overview first appears and kept for its lifetime.
+
+_Alternative:_ build them on every render. Rejected: anything that re-renders the overview — the connection dropping, for instance — would move "atualizado às" forward on numbers that were not refreshed, the mistake US-016's offline criterion guards against. When the time is not today, the day and month are shown (US-002 asks every screen to say when its data was last refreshed; a bare time would hide that it was yesterday).
+
+### D5 — Connection state from `@react-native-community/netinfo`
+
+`useIsOnline()` wraps `useNetInfo()` and returns `true`, `false` or `null` (unknown); only `false` warns. On the web the library follows the browser's online status. Version 12.0.1, the one listed for SDK 57 in `expo/bundledNativeModules.json`, added with `pnpm exec expo install` and pinned exactly (D8). It is a native module: **a new native build is required**; Expo Go already includes it.
+
+_Alternative:_ `expo-network`, also in the SDK 57 module list. Not pursued: the DocuData task prescribes netinfo, installed with `pnpm exec expo install`, and both cover what this change needs.
+
+_ADR evaluation:_ `docs/adr/README.md` asks for an ADR when a decision "introduces a significant dependency". netinfo is small, part of the SDK's native module list, used through one hook and removable by replacing that hook, so this design treats it as not significant. The final evaluation is recorded in `docs/changes/manager-home.md`.
+
+### D6 — Design tokens (R6)
+
+Colors come from `src/styles/tokens.json` through utility classes. The screen needs three values the boilerplate lacks:
+
+| Token            | Value     | Use                              | Contrast                                      |
+| ---------------- | --------- | -------------------------------- | --------------------------------------------- |
+| `line`           | `#E5E7EB` | card border                      | decorative                                    |
+| `warning.soft`   | `#FEF3C7` | no-connection notice background  | —                                             |
+| `warning.strong` | `#92400E` | notice text and sample-data text | 6.37:1 on `warning.soft`, 7.09:1 on `surface` |
+
+Existing pairs, measured: `ink` on `surface` 17.74:1; `ink-muted` on `surface` 4.83:1; `ink-muted` on `background` 4.43:1, below the 4.5:1 AA minimum for normal text, so small text on the page background uses `ink`. The brand blue `#4684C0` reaches 3.95:1 on white and is not used for text. The onboarding asks for AA contrast on every screen.
+
+The linter does not detect literal colors (R6 is enforced by review), so an automated test fails when a hex, `rgb()` or `hsl()` color appears in the feature's source.
+
+_Alternative:_ a DistriLux palette. Not available: the client material defines none and PRD section 10 names the CITi boilerplate's visual standard. The three tokens are provisional until DESIGN.md (due 30/11).
+
+### D7 — Accessibility
+
+Each indicator is one accessible element whose label joins its visible texts, so a screen reader reads one sentence instead of four fragments. The overview title has the `header` role. The no-connection notice has the `alert` role and a polite live region, so it is announced without interrupting.
+
+## Risks / Trade-offs
+
+- [Sample numbers read as real] → every indicator carries "dados de exemplo", driven by a flag in the data, so real data removes it without touching the screen.
+- [The percentage appears twice] → the task lists the comparison as its own indicator while its example also puts "+12% vs. semana anterior" on the revenue indicator. The comparison indicator adds the previous week's revenue, as the prototype shows next to the percentage.
+- [Hand-built formatting drifts from the locale] → tests cover thousands, millions, zero, small and negative amounts, and invalid input.
+- [A native dependency in the first change] → declared in the proposal and the pull request; Expo Go covers development until the first native build.
+
+## Migration Plan
+
+Not applicable as data migration. Release: JavaScript and a native dependency, so the first distributed build must be a new native build. Rollback: revert the pull request; nothing is stored on the device.
+
+## Open Questions
+
+Deferrable: none changes the specs or the tasks of S1-03, all shape sprint 3. To be taken to DistriLux by the PM.
+
+1. **Which week does the app show on Monday morning?** The client context describes Fernanda opening the app "Segunda, 8h, no carro" to see "o faturamento da semana". If the week starts on Monday, at that moment it holds almost no receivables and the comparison shows a fall of nearly 100%. Options: show the last complete week on Mondays; compare the current week up to today with the same days of the previous week; or define the week as the last seven days. The PRD does not define the week's boundaries.
+2. **"Vendas" or "faturamento"?** PRD 12.4 leaves open whether the numbers are invoiced revenue (receivables issued, RN-17) or the value of orders placed. The labels follow RN-17.
+3. **Which time does "atualizado" mean once data is real?** US-016 asks for the time the app fetched the numbers; US-002 asks every screen for the time of the last successful ERP synchronization. They can differ by up to an hour. Showing both, or the older of the two, avoids overstating freshness.
+4. **Last numbers when the app opens offline:** US-016 asks for them "se houver". Keeping them between launches needs local storage — likely another native dependency and build — so it should be planned together with the API call.
+5. **Brand palette:** confirm the DistriLux colors, or that the CITi boilerplate's standard stays (PRD section 10).
