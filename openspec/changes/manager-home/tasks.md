@@ -24,7 +24,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 ## 4. Refactor
 
 - [ ] 4.1 Refactor each slice with its tests green before and after
-- [ ] 4.2 F — Delete `src/features/example/` and update every document that points at it
+- [x] 4.2 F — Delete `src/features/example/` and update every document that points at it
 
 ## 5. Consolidation
 

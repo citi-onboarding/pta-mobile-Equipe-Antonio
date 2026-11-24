@@ -8,12 +8,12 @@ Next to the code it covers, in a `__tests__/` folder — never in a mirrored tre
 far away. Moving a feature must move its tests with it.
 
 ```
-src/features/example/
-├─ hooks/use-post.ts
-└─ __tests__/use-post.test.tsx
+src/features/manager-home/
+├─ update-time.ts
+└─ __tests__/manager-home-screen.test.tsx
 ```
 
-Name the file after the subject: `use-post.test.tsx`, `button.test.tsx`,
+Name the file after the subject: `use-is-online.test.ts`, `button.test.tsx`,
 `client.test.ts`. Use `.tsx` whenever the file renders JSX.
 
 ## Always render through `@test/render`
@@ -47,10 +47,10 @@ the service or `fetch` — not the component under test.
 
 The four templates to copy from:
 
-- component + hook together: `src/features/example/__tests__/example-screen.test.tsx`
-- hook in isolation: `src/features/example/__tests__/use-post.test.tsx`
-- service against a mocked network: `src/features/example/__tests__/example-service.test.ts`
-- pure function: `src/shared/utils/__tests__/strings.test.ts`
+- screen with its hooks: `src/features/manager-home/__tests__/manager-home-screen.test.tsx`
+- hook in isolation: `src/shared/hooks/__tests__/use-is-online.test.ts`
+- client against a mocked network: `src/services/http/__tests__/client.test.ts`
+- pure function: `src/shared/utils/__tests__/currency.test.ts`
 
 ## Mocking the network
 
