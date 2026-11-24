@@ -1,10 +1,9 @@
-# <Project name>
+# DistriLux Gerência
 
-> ⚠️ **This README is a skeleton.** It came from the CITi mobile boilerplate.
-> Fill it in with your project's information and delete this note — see
-> [SETUP.md](SETUP.md) for the full day-one checklist.
-
-<One sentence: what this app does and for whom.>
+The DistriLux sales manager's app: weekly revenue, customers with overdue
+payments, customers at churn risk, and contract alerts, read from the DistriLux
+API. Part of the PTA Tech 26.2 challenge (Equipe Antonio); the API lives in
+`pta-back_Equipe-Antonio` and the portal in `pta-web_Equipe_Antonio`.
 
 ## Stack
 

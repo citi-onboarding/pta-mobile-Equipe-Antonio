@@ -2,6 +2,10 @@
 
 > ⚠️ **Delete this file when you finish.** Its presence in a repository means the
 > setup was never completed — that is the point.
+>
+> **Status (Equipe Antonio):** identity, README, OpenSpec context, and branch
+> conventions are done. Still open: brand assets and tokens, and removing
+> `src/features/example` (task S1-03 in DocuData), plus branch protection.
 
 This project came from the CITi mobile boilerplate. Everything below carries the
 template's identity, not yours. Work top to bottom; it takes about 20 minutes.
