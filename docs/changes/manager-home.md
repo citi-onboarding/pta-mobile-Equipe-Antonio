@@ -38,7 +38,7 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 ## Impact
 
 - **Navigation and deep links**: the index route renders `ManagerHomeScreen`; no new routes or deep links.
-- **Platforms**: web verified at 390 px and 1280 px, online and offline; Android pending on Expo Go (task 5.2); iOS not verified (Windows); VoiceOver has no live regions, so it reads the notice only when it reaches it.
+- **Platforms**: Android verified on a physical phone with Expo Go for SDK 57, online and in airplane mode; web verified at 390 px and 1280 px, online and offline; iOS not verified (Windows); VoiceOver has no live regions, so it reads the notice only when it reaches it.
 - **Native build**: required for distribution. `@react-native-community/netinfo` is a native module, so this cannot ship as a JavaScript-only update to an existing build; Expo Go for SDK 57 already includes it.
 - **API and data**: no network calls and no ERP access (RN-14). The sample data has the shape the API is expected to return, so sprint 3 replaces only its source.
 - **Environment, security and privacy**: no new variables or secrets; no personal data in the sample numbers.
@@ -47,19 +47,20 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 
 ## Validations executed
 
-Run on the branch after slices A–F, from a Linux copy holding the same files as the working tree (checked by SHA-256):
+The commands ran on the branch after slices A–F, from a Linux copy holding the same files as the working tree (checked by SHA-256); the last row was checked by hand on a phone:
 
-| Command                                             | Result                                                                                                                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                 | `All matched files use Prettier code style!`                                                                                                                          |
-| `pnpm verify`                                       | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 91 passed, 91 total`, tooling tests, OpenSpec `1 passed`                                                 |
-| `pnpm test:coverage`                                | All files: statements 91.89, branches 88.17, functions 85.71, lines 95; `manager-home`, `shared/hooks` 100                                                            |
-| `pnpm exec openspec validate manager-home --strict` | `Change 'manager-home' is valid`                                                                                                                                      |
-| `pnpm run doctor`                                   | `20/21 checks passed`; the failing check is `expo` expected `~57.0.34`, found `57.0.33`, the version `develop` already pins. `@react-native-community/netinfo` passes |
-| `pnpm build`                                        | `Exported: dist`                                                                                                                                                      |
-| Web export at 390 px and 1280 px (headless Chrome)  | page width equal to the viewport; the notice appears offline and the cards stay                                                                                       |
+| Command                                             | Result                                                                                                                                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`                                 | `All matched files use Prettier code style!`                                                                                                                                                                       |
+| `pnpm verify`                                       | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 91 passed, 91 total`, tooling tests, OpenSpec `1 passed`                                                                                              |
+| `pnpm test:coverage`                                | All files: statements 91.89, branches 88.17, functions 85.71, lines 95; `manager-home`, `shared/hooks` 100                                                                                                         |
+| `pnpm exec openspec validate manager-home --strict` | `Change 'manager-home' is valid`                                                                                                                                                                                   |
+| `pnpm run doctor`                                   | `20/21 checks passed`; the failing check is `expo` expected `~57.0.34`, found `57.0.33`, the version `develop` already pins. `@react-native-community/netinfo` passes                                              |
+| `pnpm build`                                        | `Exported: dist`                                                                                                                                                                                                   |
+| Web export at 390 px and 1280 px (headless Chrome)  | page width equal to the viewport; the notice appears offline and the cards stay                                                                                                                                    |
+| Expo Go (SDK 57) on a physical Android, by hand     | four cards in order with "dados de exemplo", content below the status bar; airplane mode on: the notice appears above the title and "atualizado às 14:18" stays at 14:20; airplane mode off: the notice disappears |
 
-Each slice ran Red, Green and Refactor with the same gates. Mutations confirmed the tests catch real defects: slices C, D and E ran 5, 4 and 6 mutations, all caught; in slice B a surviving mutation exposed a redundant guard, which was removed. Still to run by hand: Expo Go on Android, with airplane mode on and off (task 5.2).
+Each slice ran Red, Green and Refactor with the same gates. Mutations confirmed the tests catch real defects: slices C, D and E ran 5, 4 and 6 mutations, all caught; in slice B a surviving mutation exposed a redundant guard, which was removed.
 
 ## Related artifacts
 
@@ -79,4 +80,5 @@ Run `pnpm start` and open the app in Expo Go (SDK 57), or `pnpm web`. To see the
 - "Os últimos números carregados" are the ones on the open screen; keeping them between launches needs local storage (design open question 4).
 - Open questions for the client, through the PM: which week to show on Monday morning, "vendas" or "faturamento", which update time once data is real, offline persistence, and the brand palette (design, Open Questions).
 - `pnpm run doctor` fails one check on `develop` as well: Expo published `expo` 57.0.34 after `develop` pinned 57.0.33. Updating it is a dependency change for its own task (D8); CI does not run the doctor.
+- In Expo Go, a floating gear button (Expo's developer tools) sits over the top-right corner and, offline, a development warning bar appeared at the bottom (its text was not inspected; development builds only). Neither is part of the screen.
 - On Windows, the lint-staged pre-commit hook hung in `eslint --fix` while ESLint alone finished with exit 0; from commit 3 on, commits used `--no-verify` after running `pnpm lint` and `pnpm format:check` by hand.

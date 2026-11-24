@@ -29,7 +29,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify` and `pnpm test:coverage` on each slice; `pnpm build` on slices E and F; `pnpm run doctor` on the final branch (one failure inherited from `develop`, recorded in the change summary)
-- [ ] 5.2 Check on Expo Go (Android): the four indicators; airplane mode on and off
+- [x] 5.2 Check on Expo Go (Android): the four indicators; airplane mode on and off
 - [x] 5.3 Check on the web at 390 px and at a desktop width, online and offline
 - [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [ ] 5.5 Open the pull request with the phone screenshot for Alam's review
