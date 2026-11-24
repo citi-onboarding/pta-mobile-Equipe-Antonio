@@ -49,15 +49,15 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 
 Run on the branch after slices A–F, from a Linux copy holding the same files as the working tree (checked by SHA-256):
 
-| Command                                             | Result                                                                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                 | `All matched files use Prettier code style!`                                                                          |
-| `pnpm verify`                                       | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 91 passed, 91 total`, tooling tests, OpenSpec `1 passed` |
-| `pnpm test:coverage`                                | All files: statements 91.89, branches 88.17, functions 85.71, lines 95; `manager-home`, `shared/hooks` 100            |
-| `pnpm exec openspec validate manager-home --strict` | `Change 'manager-home' is valid`                                                                                      |
-| `pnpm doctor`                                       | exit 0                                                                                                                |
-| `pnpm build`                                        | `Exported: dist`                                                                                                      |
-| Web export at 390 px and 1280 px (headless Chrome)  | page width equal to the viewport; the notice appears offline and the cards stay                                       |
+| Command                                             | Result                                                                                                                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                 | `All matched files use Prettier code style!`                                                                                                                          |
+| `pnpm verify`                                       | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 91 passed, 91 total`, tooling tests, OpenSpec `1 passed`                                                 |
+| `pnpm test:coverage`                                | All files: statements 91.89, branches 88.17, functions 85.71, lines 95; `manager-home`, `shared/hooks` 100                                                            |
+| `pnpm exec openspec validate manager-home --strict` | `Change 'manager-home' is valid`                                                                                                                                      |
+| `pnpm run doctor`                                   | `20/21 checks passed`; the failing check is `expo` expected `~57.0.34`, found `57.0.33`, the version `develop` already pins. `@react-native-community/netinfo` passes |
+| `pnpm build`                                        | `Exported: dist`                                                                                                                                                      |
+| Web export at 390 px and 1280 px (headless Chrome)  | page width equal to the viewport; the notice appears offline and the cards stay                                                                                       |
 
 Each slice ran Red, Green and Refactor with the same gates. Mutations confirmed the tests catch real defects: slices C, D and E ran 5, 4 and 6 mutations, all caught; in slice B a surviving mutation exposed a redundant guard, which was removed. Still to run by hand: Expo Go on Android, with airplane mode on and off (task 5.2).
 
@@ -78,4 +78,5 @@ Run `pnpm start` and open the app in Expo Go (SDK 57), or `pnpm web`. To see the
 - The notice follows `isConnected` only. `isInternetReachable` ("Wi-Fi without internet") depends on the library's own network check and can raise false alarms; once the screen loads from the API, a failed request should show the same notice.
 - "Os últimos números carregados" are the ones on the open screen; keeping them between launches needs local storage (design open question 4).
 - Open questions for the client, through the PM: which week to show on Monday morning, "vendas" or "faturamento", which update time once data is real, offline persistence, and the brand palette (design, Open Questions).
-- On Windows, the lint-staged pre-commit hook hung in `eslint --fix` while ESLint alone finished with exit 0; commits 3 to 7 used `--no-verify` after running `pnpm lint` and `pnpm format:check` by hand.
+- `pnpm run doctor` fails one check on `develop` as well: Expo published `expo` 57.0.34 after `develop` pinned 57.0.33. Updating it is a dependency change for its own task (D8); CI does not run the doctor.
+- On Windows, the lint-staged pre-commit hook hung in `eslint --fix` while ESLint alone finished with exit 0; from commit 3 on, commits used `--no-verify` after running `pnpm lint` and `pnpm format:check` by hand.
