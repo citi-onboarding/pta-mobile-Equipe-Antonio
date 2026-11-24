@@ -55,13 +55,13 @@ _ADR evaluation:_ `docs/adr/README.md` asks for an ADR when a decision "introduc
 
 Colors come from `src/styles/tokens.json` through utility classes. The screen needs three values the boilerplate lacks:
 
-| Token            | Value     | Use                              | Contrast                                      |
-| ---------------- | --------- | -------------------------------- | --------------------------------------------- |
-| `line`           | `#E5E7EB` | card border                      | decorative                                    |
-| `warning.soft`   | `#FEF3C7` | no-connection notice background  | —                                             |
-| `warning.strong` | `#92400E` | notice text and sample-data text | 6.37:1 on `warning.soft`, 7.09:1 on `surface` |
+| Token            | Value     | Use                             | Contrast                 |
+| ---------------- | --------- | ------------------------------- | ------------------------ |
+| `line`           | `#E5E7EB` | card border                     | decorative               |
+| `warning.soft`   | `#FEF3C7` | no-connection notice background | —                        |
+| `warning.strong` | `#92400E` | no-connection notice text       | 6.37:1 on `warning.soft` |
 
-Existing pairs, measured: `ink` on `surface` 17.74:1; `ink-muted` on `surface` 4.83:1; `ink-muted` on `background` 4.43:1, below the 4.5:1 AA minimum for normal text, so small text on the page background uses `ink`. The brand blue `#4684C0` reaches 3.95:1 on white and is not used for text. The onboarding asks for AA contrast on every screen.
+Existing pairs, measured: `ink` on `surface` 17.74:1; `ink` on `background` 16.27:1 (the update time); `warning` on `surface` 5.02:1 (the sample-data notice); `ink-muted` on `surface` 4.83:1; `ink-muted` on `background` 4.43:1, below the 4.5:1 AA minimum for normal text, so small text on the page background uses `ink`. The brand blue `#4684C0` reaches 3.95:1 on white and is not used for text. The onboarding asks for AA contrast on every screen.
 
 The linter does not detect literal colors (R6 is enforced by review), so an automated test fails when a hex, `rgb()` or `hsl()` color appears in the feature's source.
 

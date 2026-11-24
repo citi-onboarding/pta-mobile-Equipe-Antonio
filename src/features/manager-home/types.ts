@@ -11,4 +11,8 @@ export type ManagerOverview = {
   lateCustomers: { count: number; overdueCents: number };
   /** Active customers at high and at medium churn risk (RN-18, RN-20). */
   riskCustomers: { high: number; medium: number };
+  /** When these numbers were obtained. */
+  updatedAt: Date;
+  /** True while the numbers are fixed sample data, not served by the API. */
+  isSample: boolean;
 };

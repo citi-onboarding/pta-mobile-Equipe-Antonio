@@ -15,7 +15,11 @@ const OVERVIEW: ManagerOverview = {
   previousWeeklyRevenueCents: 4308036,
   lateCustomers: { count: 6, overdueCents: 1850050 },
   riskCustomers: { high: 3, medium: 2 },
+  updatedAt: new Date(2026, 10, 24, 14, 32),
+  isSample: true,
 };
+
+const NOW = new Date(2026, 10, 24, 15, 0);
 
 function renderOverview(changes: Partial<ManagerOverview> = {}) {
   return renderWithProviders(
@@ -26,6 +30,14 @@ function renderOverview(changes: Partial<ManagerOverview> = {}) {
 function card(testID: string) {
   return within(screen.getByTestId(testID));
 }
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: NOW });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe("ManagerHomeScreen", () => {
   describe("overview layout", () => {
@@ -206,11 +218,90 @@ describe("ManagerHomeScreen", () => {
     });
   });
 
-  it("shows the sample numbers when opened without data", async () => {
-    await renderWithProviders(<ManagerHomeScreen />);
+  describe("sample data and update time", () => {
+    it("shows the sample numbers, marked as sample data, when opened without data", async () => {
+      await renderWithProviders(<ManagerHomeScreen />);
 
-    const revenue = card("card-revenue");
-    expect(revenue.getByText("R$ 48.250,00")).toBeOnTheScreen();
-    expect(revenue.getByText("+12% vs. semana anterior")).toBeOnTheScreen();
+      const revenue = card("card-revenue");
+      expect(revenue.getByText("R$ 48.250,00")).toBeOnTheScreen();
+      expect(revenue.getByText("+12% vs. semana anterior")).toBeOnTheScreen();
+      expect(screen.getAllByText("dados de exemplo")).toHaveLength(4);
+      expect(screen.getByText("atualizado às 15:00")).toBeOnTheScreen();
+    });
+
+    it("marks every indicator as sample data", async () => {
+      await renderOverview();
+
+      for (const testID of [
+        "card-revenue",
+        "card-comparison",
+        "card-late",
+        "card-risk",
+      ]) {
+        expect(card(testID).getByText("dados de exemplo")).toBeOnTheScreen();
+      }
+    });
+
+    it("does not mark real numbers as sample data", async () => {
+      await renderOverview({ isSample: false });
+
+      expect(screen.queryByText("dados de exemplo")).not.toBeOnTheScreen();
+    });
+
+    it("shows when the numbers were obtained", async () => {
+      await renderOverview();
+
+      expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
+    });
+
+    it("keeps two digits in early hours", async () => {
+      await renderOverview({ updatedAt: new Date(2026, 10, 24, 7, 5) });
+
+      expect(screen.getByText("atualizado às 07:05")).toBeOnTheScreen();
+    });
+
+    it("adds the day and month when the numbers are from an earlier day", async () => {
+      await renderOverview({ updatedAt: new Date(2026, 10, 23, 14, 32) });
+
+      expect(
+        screen.getByText("atualizado em 23/11 às 14:32"),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps the update time when the screen redraws later", async () => {
+      jest.setSystemTime(new Date(2026, 10, 24, 14, 32));
+      const { rerender } = await renderWithProviders(<ManagerHomeScreen />);
+
+      jest.setSystemTime(new Date(2026, 10, 24, 14, 40));
+      await rerender(<ManagerHomeScreen />);
+
+      expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
+      expect(screen.queryByText("atualizado às 14:40")).not.toBeOnTheScreen();
+    });
+  });
+
+  describe("accessibility", () => {
+    it("reads each indicator as one sentence", async () => {
+      await renderOverview();
+
+      expect(
+        screen.getByLabelText(
+          "Faturamento da semana, R$ 48.250,00, +12% vs. semana anterior, dados de exemplo",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(
+          "Clientes em risco, 3 alto · 2 médio, dados de exemplo",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("announces the overview title as a header", async () => {
+      await renderOverview();
+
+      expect(
+        screen.getByRole("header", { name: "Esta semana" }),
+      ).toBeOnTheScreen();
+    });
   });
 });

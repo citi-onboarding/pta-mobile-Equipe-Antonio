@@ -1,10 +1,12 @@
-import { ScrollView } from "react-native";
+import { useState } from "react";
+import { ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { formatCurrency } from "@/shared/utils";
 
 import { getSampleOverview } from "../sample-data";
 import type { ManagerOverview } from "../types";
+import { describeUpdateTime } from "../update-time";
 import { formatPercent, weekOverWeekPercent } from "../week-comparison";
 import { IndicatorCard } from "./indicator-card";
 
@@ -16,20 +18,27 @@ const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
 
 /**
  * The sales manager's home (US-016): the week's four indicators, in the
- * order the DocuData task lists them. Without data it shows the sample
- * numbers. The screen only draws; the numbers and their rules come from
- * `sample-data.ts` and `week-comparison.ts`.
+ * order the DocuData task lists them, and when they were obtained.
+ *
+ * Without data it shows the sample numbers. They are created once, when the
+ * screen first appears, and kept: creating them on every render would move
+ * "atualizado às" forward whenever anything redraws the screen, claiming
+ * fresh numbers that were not refreshed (design decision D4).
+ *
+ * The screen only draws; the numbers and their rules come from
+ * `sample-data.ts`, `week-comparison.ts` and `update-time.ts`.
  */
-export function ManagerHomeScreen({
-  overview = getSampleOverview(),
-}: ManagerHomeScreenProps) {
+export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
+  const [sample] = useState(() => getSampleOverview());
   const {
     weeklyRevenueCents,
     previousWeeklyRevenueCents,
     lateCustomers,
     riskCustomers,
-  } = overview;
+    updatedAt,
+    isSample,
+  } = overview ?? sample;
 
   const change = weekOverWeekPercent(
     weeklyRevenueCents,
@@ -47,6 +56,12 @@ export function ManagerHomeScreen({
         paddingBottom: insets.bottom + 16,
       }}
     >
+      <Text
+        accessibilityRole="header"
+        className="font-semibold text-2xl text-ink"
+      >
+        Esta semana
+      </Text>
       <IndicatorCard
         testID="card-revenue"
         title="Faturamento da semana"
@@ -56,6 +71,7 @@ export function ManagerHomeScreen({
             ? NOTHING_TO_COMPARE
             : `${changeText} vs. semana anterior`
         }
+        isSample={isSample}
       />
       <IndicatorCard
         testID="card-comparison"
@@ -66,6 +82,7 @@ export function ManagerHomeScreen({
             ? NOTHING_TO_COMPARE
             : `${formatCurrency(previousWeeklyRevenueCents)} na semana anterior`
         }
+        isSample={isSample}
       />
       <IndicatorCard
         testID="card-late"
@@ -76,12 +93,17 @@ export function ManagerHomeScreen({
             ? "nenhum título vencido"
             : `${formatCurrency(lateCustomers.overdueCents)} vencidos`
         }
+        isSample={isSample}
       />
       <IndicatorCard
         testID="card-risk"
         title="Clientes em risco"
         value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
+        isSample={isSample}
       />
+      <Text className="text-center font-sans text-sm text-ink">
+        {describeUpdateTime(updatedAt, new Date())}
+      </Text>
     </ScrollView>
   );
 }
