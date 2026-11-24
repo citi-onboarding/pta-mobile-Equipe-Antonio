@@ -8,7 +8,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 ## 2. Red
 
 - [x] 2.1 A — Developer writes failing tests for `formatCurrency`: thousands, millions, zero, small amounts, negatives, invalid input
-- [ ] 2.2 B — Developer writes failing tests for the four indicators, percentage rounding, and zero states
+- [x] 2.2 B — Developer writes failing tests for the four indicators, their order, the system bars, percentage rounding, and zero states
 - [ ] 2.3 C — Developer writes failing tests for "dados de exemplo", the update time (today, earlier day, two digits), its stability, and the screen-reader labels and header
 - [ ] 2.4 D — Developer writes the failing check that the feature has no literal colors
 - [ ] 2.5 E — Developer writes failing tests for `useIsOnline` (online, offline, unknown) and for the no-connection notice
@@ -16,7 +16,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 ## 3. Green
 
 - [x] 3.1 A — Implement `src/shared/utils/currency.ts`
-- [ ] 3.2 B — Add the `line` token; implement `types.ts`, `sample-data.ts`, the comparison rules, the card, the screen, `index.ts`; point `src/app/index.tsx` at the screen
+- [x] 3.2 B — Add the `line` token; implement `types.ts`, `sample-data.ts`, the comparison rules, the card, the screen, `index.ts`; point `src/app/index.tsx` at the screen
 - [ ] 3.3 C — Implement `src/shared/utils/time.ts`, the sample notice and the update time
 - [ ] 3.4 D — Make the check pass without weakening it
 - [ ] 3.5 E — Install netinfo with `pnpm exec expo install @react-native-community/netinfo`; add the `warning.soft` and `warning.strong` tokens; implement the hook and the notice

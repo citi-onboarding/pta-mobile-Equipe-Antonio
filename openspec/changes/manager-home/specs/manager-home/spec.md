@@ -4,6 +4,20 @@ Gives the sales manager, away from the office, the week's main commercial number
 
 ## ADDED Requirements
 
+### Requirement: Overview layout
+
+The overview SHALL show its four indicators in this order: weekly revenue, comparison with the previous week, late customers, and customers at risk. It SHALL keep every indicator clear of the phone's status bar and navigation area.
+
+#### Scenario: Four indicators in order
+
+- **WHEN** the manager opens the overview
+- **THEN** she sees, from top to bottom, the weekly revenue, the comparison with the previous week, the late customers, and the customers at risk
+
+#### Scenario: Content clear of the system bars
+
+- **WHEN** the phone reserves 47 points at the top and 34 points at the bottom for its system bars
+- **THEN** the overview starts below the top area and ends above the bottom area
+
 ### Requirement: Weekly revenue indicator
 
 The app SHALL show the current week's revenue in reais with cents and, on the same indicator, its change against the previous week as a signed whole percentage.
