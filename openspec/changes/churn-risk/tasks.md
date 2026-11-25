@@ -1,0 +1,34 @@
+Each group is one phase of the CITi flow. Work moves in slices (one commit each): A calendar date and eligibility rules, B source and feature hook, C list, badge and tokens, D route, back navigation and overview indicator, E change summary. The agreed decisions (integration in this pull request, 3 high and 2 medium, route `/churn-risk`) are in `proposal.md`.
+
+## 1. SDD
+
+- [x] 1.1 Write the proposal, specification and design, tracing the task checklist and US-016 AC2, and documenting the calculation date's representation and display (design D2)
+- [x] 1.2 Validate with `pnpm spec:validate`
+- [x] 1.3 Record the owner's decisions on integration timing, demo counts and route path before turning the affected scenarios into tests
+
+## 2. Red
+
+- [ ] 2.1 A — Developer writes failing tests for `formatCalendarDate` (day and month with two digits, leap day, impossible date, malformed string) and for `selectAtRisk` (high before medium, supplied order kept inside a band, low and inactive left out, duplicates reduced to the latest date, counts)
+- [ ] 2.2 B — Developer writes failing tests for the sample source (first record, 3 high and 2 medium, fictional ids and names, `isSample`) and for `useChurnRisk` (loading, success, empty, error, retry success, retry failure, a late read ignored, unmount), with sources the test resolves or rejects by hand
+- [ ] 2.3 C — Developer writes failing tests for the list: "dados de exemplo", the first row, badge text and distinct token classes, "calculado em", counts, every state with its texts, the spoken row, the labeled retry and back buttons, the title as a header, the alert, long reasons, the system bars; a failing check that the feature has no literal colors; a failing test for the `accessibilityLabel` of the shared `Button`
+- [ ] 2.4 D — Developer writes failing tests for the overview indicator (a labeled button that forwards its intent, the other indicators untouched) and the navigation test: open from the indicator, same counts, back control, system back, back without history
+
+## 3. Green
+
+- [ ] 3.1 A — Implement `formatCalendarDate` in `src/shared/utils/time.ts` and `src/features/churn-risk/select-at-risk.ts`, with `types.ts`
+- [ ] 3.2 B — Implement `sample-data.ts`, `source.ts` and `hooks/use-churn-risk.ts`
+- [ ] 3.3 C — Add the four `risk` tokens; implement the band badge, the row and the screen; add the optional `accessibilityLabel` to the shared `Button`; export the screen from `index.ts`
+- [ ] 3.4 D — Add `src/app/churn-risk.tsx`; change the root layout to a stack without headers; make the overview's risk indicator pressable and point `src/app/index.tsx` at the route
+
+## 4. Refactor
+
+- [ ] 4.1 Refactor each slice with its tests green before and after
+- [ ] 4.2 Update the documents that describe the layout (`docs/architecture/folder-structure.md`, `AGENTS.md` only if a rule it states changed) and the `manager-home` change summary line that says the risk list is out of scope
+
+## 5. Consolidation
+
+- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` on each slice, and `pnpm spec:validate` and `pnpm build` on the final branch (a route changes); `pnpm run doctor` is not needed: no dependency or `app.json` change
+- [ ] 5.2 Check on Android and on the web at two sizes (360 and 390 px wide): navigation to the list and back, both badges, a long reason, the empty state, the error and retry
+- [ ] 5.3 Write `docs/changes/churn-risk.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
+- [ ] 5.4 Open the pull request against `develop` with the phone screenshot for Kaio's review, after checking that the diff contains only S1-08 work
+- [ ] 5.5 Ask for explicit confirmation immediately before archiving the change

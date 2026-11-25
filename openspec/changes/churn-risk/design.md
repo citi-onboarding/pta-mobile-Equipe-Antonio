@@ -1,0 +1,152 @@
+## Context
+
+See `proposal.md` for the motivation and scope. Sources read for this design: the DocuData task S1-08, `AGENTS.md`, `openspec/config.yaml`, `CONTRIBUTING.md`, the active `manager-home` change and its code, `docs/architecture/` and `docs/conventions/testing.md`, and the prototype's "Clientes em risco" screen and its sample `RISCO` data (band, reason, last purchase).
+
+**The PRD text of US-016, RN-18 and RN-20 and the DistriLux client context document are not in the repository or in the project this session can read.** The record below follows what the task lists for RN-20 (customer, seller, band, reason, calculation date), the comment on `ManagerOverview.riskCustomers` ("active customers at high and at medium churn risk, RN-18, RN-20") and the prototype. See Open Questions.
+
+The app has `manager-home` as its only feature. Its "Clientes em risco" indicator shows fixed counts (3 high, 2 medium) and does nothing when touched. Rules R1–R7 (`docs/architecture/overview.md`) shape every decision below. The records are sample data until the churn model exists (sprint 3), so the design keeps one place where that source changes.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One feature module, `churn-risk`, that owns the list and can be read file by file.
+- A source boundary narrow enough that the sprint 3 portal adapter replaces only one module.
+- A calculation date that never claims to be fresher than it is, and never moves with the time zone or with the moment the screen opens.
+- Every state of the read (loading, success, empty, error, retry) testable without a network, a timer or a delay.
+
+**Non-Goals:**
+
+- A service that calls `httpClient`: there is no endpoint to call yet, so the adapter arrives with the API in sprint 3 (R5 keeps `fetch` in `src/services/http/`).
+- Search, sorting controls, pull-to-refresh, customer detail and the prototype's "Registrar contato" action.
+- A shared component for the band badge: only this feature uses it, so it stays here until a second feature needs it (R2 moves it up then).
+
+## Decisions
+
+### D1 — Module layout
+
+`src/features/churn-risk/`: `index.ts` exports only the screen (R3); `types.ts` holds the record and the source contract; `sample-data.ts` holds the fixed records; `source.ts` holds the local source behind the source contract; `select-at-risk.ts` holds the eligibility, order and counting rules; `hooks/use-churn-risk.ts` holds loading, success, error and retry; `components/` only renders (the screen, the band badge and a row); `__tests__/` covers the feature (R7). `src/app/churn-risk.tsx` imports the screen through `@/features/churn-risk` and renders it (R1).
+
+_Alternative:_ the AGENTS.md layout lists only `components/`, `types.ts`, `sample-data.ts`, `__tests__/` and `index.ts`. The extra files (`source.ts`, `select-at-risk.ts`, `hooks/`) come from the task's own rules: an isolated source, a feature hook, and rules that live outside the components.
+
+### D2 — The record, and how the calculation date is represented and shown
+
+```ts
+type RiskBand = "high" | "medium" | "low";
+
+type ChurnRiskRecord = {
+  customer: { id: string; name: string; isActive: boolean };
+  seller: { id: string; name: string };
+  band: RiskBand;
+  reason: string; // plain language, written for the manager
+  calculatedOn: string; // calendar date, "YYYY-MM-DD"
+};
+```
+
+Identifiers are strings and stable: the same sample customer always has the same id, so rows keep their React keys and the dedup rule has something to compare (`sample-customer-001`, `sample-seller-001`). They are fictional and clearly marked.
+
+**Representation of the calculation date: a `"YYYY-MM-DD"` string, not a `Date`.** The risk is calculated for a day. A `Date` is an instant: `new Date("2026-11-23")` is parsed as UTC midnight and shows as 22/11 in Brasília, and the other way round for time zones ahead of UTC. A string with no time of day has no time zone to get wrong, serializes unchanged to and from the API in sprint 3, and sorts correctly as text (the dedup rule compares two dates with plain string comparison).
+
+**Display:** `calculado em DD/MM/AAAA` (for example "calculado em 23/11/2026"), built by hand from the string's three parts, like `formatCurrency`, so Android, the web and Jest print the same text. `formatCalendarDate` lives in `src/shared/utils/time.ts` next to `formatClockTime` and `formatDayMonth` (R4), validates the string and throws `RangeError` for anything that is not a real calendar date (`"2026-02-30"`, `"23/11/2026"`), as `formatCurrency` does for fractions of a cent: a malformed date is a bug upstream and must not be shown as another day. The year is shown, unlike the overview's "atualizado em 23/11", because a calculation can be weeks old around New Year, and the manager must not read 23/11 as the current year.
+
+**The calculation date is not the time the screen opens.** The overview's `updatedAt` is a `Date` read when the screen first appears ("atualizado às 14:32"): it says when the app read the numbers. `calculatedOn` says when the model computed the risk. They answer different questions and can differ by up to a week once the model recalculates weekly. The list never reads the clock and never shows "atualizado às". The sample records carry a fixed date, so the screen stays deterministic in tests and demos.
+
+_Alternatives:_ (a) `Date` or an ISO date-time: rejected for the time-zone shift above and because RN-20 asks for a date, not a moment. (b) `Intl.DateTimeFormat("pt-BR")`: rejected for the same reason as `Intl.NumberFormat` in `manager-home` D2 — output varies by engine and ICU data. (c) "calculado em 23/11" without a year: rejected as above; if the PM prefers the shorter form, only the formatter and its test change.
+
+### D3 — Eligibility, order and counting are one pure function
+
+`selectAtRisk(records)` returns the records to list and the counts: it drops low-band and inactive customers, keeps one record per customer id (the most recent `calculatedOn`, the first one when they tie), and orders high before medium, preserving the source order inside a band (a stable partition, not a sort by name, date or any other field). The counts `{ high, medium }` come from the same result, so the header can never disagree with the rows. The sample order is the array order in `sample-data.ts`, which makes the first row "Construtora Exemplo" always.
+
+_Alternative:_ `Array.prototype.sort` with a comparator. Rejected: a comparator returning 0 depends on the engine's sort stability for the "keeps the supplied order" rule; a two-pass filter has no such dependency and reads as the rule it implements. Sorting controls remain out of scope.
+
+### D4 — The source boundary
+
+```ts
+type ChurnRiskReading = { records: ChurnRiskRecord[]; isSample: boolean };
+type ChurnRiskSource = () => Promise<ChurnRiskReading>;
+```
+
+`source.ts` exports `sampleChurnRiskSource`, which resolves with the fixed records and `isSample: true`. It is local, so it works offline. In sprint 3 a portal adapter that calls `httpClient` implements the same type and is passed where the sample is passed today; no hook, screen or component changes. A function returning a promise, not a plain array: the hook must be able to express loading and failure, and a synchronous source would make those states untestable and the future adapter a rewrite. `isSample` travels with the reading, as it does in `ManagerOverview`, so real data removes the "dados de exemplo" notice without touching the screen.
+
+The tests pass their own sources: a promise the test resolves or rejects by hand. That is how loading, error and retry run "without a real network or artificial delay" — no `setTimeout`, no fake timers, and no mock of the unit under test (the hook is the unit; the source is the external boundary, faked at its boundary as AGENTS.md asks).
+
+_Alternative:_ mock `fetch` through `@test/mocks/http` now. Rejected: nothing calls `fetch` in this change (RN-14); an invented HTTP contract would be thrown away in sprint 3. The adapter's own test will use `@test/mocks/http` then.
+
+### D5 — The feature hook
+
+`useChurnRisk(source = sampleChurnRiskSource)` returns `{ status: "loading" } | { status: "error" } | { status: "success", records, counts, isSample }` plus `retry()`. It starts a read on mount, ignores a read that finishes after a newer one started or after unmount (so a slow first read cannot overwrite a faster retry), and applies `selectAtRisk` once, on success. `retry()` moves the state back to loading before the new read. The error carries no message from the source: the screen shows its own plain-language text, never a stack or a status code.
+
+The screen holds no data-fetching logic: it calls the hook, renders the state and forwards the retry and back intents (AGENTS.md, "Architecture & Testability").
+
+### D6 — Band colors are semantic tokens (R6)
+
+Four tokens are added to `src/styles/tokens.json` under `risk`, so the screen never says "red" or "amber", it says what the color means. Contrast is measured with the WCAG relative-luminance formula:
+
+| Token                | Value     | Use                      | Contrast                     |
+| -------------------- | --------- | ------------------------ | ---------------------------- |
+| `risk.high.soft`     | `#FEE2E2` | "Alto" badge background  | —                            |
+| `risk.high.strong`   | `#991B1B` | "Alto" badge text        | 6.80:1 on `risk.high.soft`   |
+| `risk.medium.soft`   | `#FEF3C7` | "Médio" badge background | —                            |
+| `risk.medium.strong` | `#92400E` | "Médio" badge text       | 6.37:1 on `risk.medium.soft` |
+
+The medium pair repeats the values of `warning.soft` and `warning.strong` on purpose: "no connection" and "medium risk" only happen to share a color today, and a later palette change (DESIGN.md is due 30/11) must be able to move one without the other. The band is never told by color alone: the badge always writes "Alto" or "Médio". The scan in `test/literal-colors.ts` is applied to the new feature, as `manager-home` does.
+
+_Alternative:_ reuse `danger` (`#B91C1C`, 5.30:1 on `#FEE2E2`) and `warning`. Rejected: `danger` means a failure or block in the rest of the app, and it falls short of the 6:1 margin the other tokens keep.
+
+### D7 — Navigation and the overview indicator
+
+- `src/app/_layout.tsx` renders `<Stack screenOptions={{ headerShown: false }} />` instead of `<Slot />`, so `/churn-risk` is pushed on a real back stack: the Android system back and the browser's back both return to the overview. Each screen keeps drawing its own title and safe-area insets, as the overview does today. This is a layout declaration, not logic (R1). The S1-09 route group will later wrap these routes; its migration is out of scope here.
+- `src/app/churn-risk.tsx` renders the screen and passes the back intent: `router.back()` when there is history and `router.replace("/")` when there is none (a deep link straight to `/churn-risk` on the web). That is navigation, which R1 allows in `src/app/`.
+- The list offers a visible back control at its top, a button labeled "Voltar para a tela inicial". It forwards `onBack`; the screen never imports the router.
+- The overview's indicator becomes touchable only for the risk indicator. `IndicatorCard` takes an optional `onPress` plus a hint; when present it renders a pressable with the `button` role, the same spoken label as before, and the hint "abre a lista de clientes em risco". `ManagerHomeScreen` takes an optional `onOpenRiskList` and passes it to that card alone; `src/app/index.tsx` supplies `() => router.push("/churn-risk")`. `manager-home` never imports `churn-risk` (R2) and does not know the path.
+
+_Alternative:_ `manager-home` imports `churn-risk` to link to it. Rejected by R2. _Alternative:_ a native header with a back arrow. Rejected: its title would duplicate the in-screen title that tests can read, and the in-screen control is testable and keeps one look on Android and the web.
+
+### D8 — The home and the list agree because a test says so
+
+Both features hold the agreed counts (3 high, 2 medium) in their own sample data; neither imports the other (R2) and `src/shared/` must not hold a customer domain. The list derives its counts from its records; the overview keeps its fixed `riskCustomers`. A navigation test outside both features, `test/__tests__/churn-risk-navigation.test.tsx`, renders the real routes in an in-memory router, reads the indicator's counts on the overview, opens the list, compares the list's counts, and goes back. When sprint 3 serves both from the API this test becomes a contract check on one source.
+
+_Alternative:_ a shared sample module under `src/shared/`. Rejected: it would move the churn-risk domain out of its feature just to feed one number, and the overview does not need the records.
+
+### D9 — Copy, accessibility and layout
+
+All copy is pt-BR, in the components (the project has no i18n layer; `manager-home` follows the same rule).
+
+| Where               | Text                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Title (header role) | "Clientes em risco"                                                                                                   |
+| Counts              | "3 alto · 2 médio"                                                                                                    |
+| Sample notice       | "dados de exemplo"                                                                                                    |
+| Loading             | "Carregando clientes em risco…" (also its accessibility label)                                                        |
+| Empty               | "Nenhum cliente em risco agora"                                                                                       |
+| Error message       | "Não foi possível carregar os clientes em risco."                                                                     |
+| Retry button        | label "Tentar novamente"; accessibility label "Tentar carregar os clientes em risco novamente"                        |
+| Back button         | label "Voltar"; accessibility label "Voltar para a tela inicial"                                                      |
+| Row, spoken         | "Construtora Exemplo, vendedora Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026" |
+| Row, visible        | name, seller, badge, reason, "calculado em 23/11/2026"                                                                |
+
+A row is one accessible element, not a button: records are read-only and no customer action exists (out of scope), so nothing is pressable. The retry and back controls reuse the shared `Button`, which already sets `accessibilityRole="button"`, a minimum height of 48 and disabled/busy state; the label is passed through a new optional `accessibilityLabel` prop. The loading state is an `ActivityIndicator` with an accessibility label; the error block has the `alert` role with a polite live region, like the overview's offline notice. The content scrolls and uses `useSafeAreaInsets` for its top and bottom padding, as the overview does.
+
+Long reasons wrap (no `numberOfLines`), because the reason is the main point of the row; the row grows. Long customer names wrap too. Both are checked by hand at 360 and 390 px (Android and web) and tested for presence with a 120-character reason.
+
+## Risks / Trade-offs
+
+- [Sample records read as real customers] → every name contains "Exemplo", ids are `sample-…`, and the "dados de exemplo" notice is driven by `isSample`, so real data removes it without touching the screen.
+- [The home and the list drift apart] → each holds the agreed counts; the navigation test of D8 fails when they differ.
+- [The record does not match RN-20's real field names] → the record is the one place to adjust; the PRD text must be checked (Open Questions). Rows, hook and selection depend on `ChurnRiskRecord` only.
+- [Hand-built date formatting drifts from the locale] → tests cover single digits, a leap day, an impossible date and a malformed string.
+- [Replacing `Slot` with `Stack` changes the root layout] → the home still renders alone (headers off), the providers are untouched, and the navigation test and the manual check on Android and the web cover back navigation.
+- [A failed read looks the same as an empty list] → they are different states with different texts; the error has an action, the empty state has none, and the tests assert the other state is absent in each.
+- [A stale read overwrites a newer one] → the hook ignores reads that are no longer the latest; a test resolves the first read after the second.
+
+## Migration Plan
+
+Not applicable as a data migration: nothing is stored on the device. Release: JavaScript only; no native build. Rollback: revert the pull request. Sprint 3: add a portal adapter that implements `ChurnRiskSource` with `httpClient`, pass it in place of `sampleChurnRiskSource`, delete `sample-data.ts` and the sample notice path, and turn the navigation test of D8 into a check against one source.
+
+## Open Questions
+
+1. **PRD and client context not read.** US-016, RN-18 and RN-20 and the DistriLux client context were not available in the repository or the project. Confirm with the PM that the record's fields, the band names ("Alto", "Médio", "Baixo"), the plain-language reason and the calculation date match RN-20, and what the "Baixo" band is called when it is shown elsewhere. This can change the record and the spec's wording, not the approach.
+2. **Is a calculation date or an instant delivered?** If the model returns a date-time, the adapter will cut it to the manager's calendar day in Brasília; the list keeps showing a date.
+3. **Does the model deliver inactive customers?** The record carries `isActive` so the list can enforce "active customers only" itself. If the portal filters them, the field and its rule can go.
+4. **Display of the date:** "calculado em DD/MM/AAAA" is this design's proposal; the task says "the agreed calculation-date display" without fixing it. Confirm with the task owner when the proposal is reviewed.
+5. **The prototype's extra columns** (last purchase, revenue in the last 12 months) are not in the task and not in the record; add them with a later task if the manager wants them.
