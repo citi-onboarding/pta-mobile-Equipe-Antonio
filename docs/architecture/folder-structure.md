@@ -7,7 +7,7 @@ The full tree. Anything marked ⚠️ belongs to the template, not to your proje
 nativewind-boilerplate/
 ├─ src/
 │  ├─ app/                      # expo-router — ROUTES AND LAYOUTS ONLY (R1)
-│  │  ├─ _layout.tsx            #   mounts the providers, renders a <Stack/> without headers
+│  │  ├─ _layout.tsx            #   mounts the providers, renders <Slot/>
 │  │  ├─ index.tsx              #   the "/" route — calls the screen, says where the risk card leads
 │  │  └─ churn-risk.tsx         #   the "/churn-risk" route — the list, with back navigation
 │  │

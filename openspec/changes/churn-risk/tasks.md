@@ -18,11 +18,11 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.1 A — Implement `formatCalendarDate` in `src/shared/utils/time.ts` and `src/features/churn-risk/select-at-risk.ts`, with `types.ts`
 - [x] 3.2 B — Implement `sample-data.ts`, `source.ts` and `hooks/use-churn-risk.ts`
 - [x] 3.3 C — Add the four `risk` tokens; implement the band badge, the row and the screen; add the optional `accessibilityLabel` to the shared `Button`; export the screen from `index.ts`
-- [x] 3.4 D — Add `src/app/churn-risk.tsx`; change the root layout to a stack without headers; make the overview's risk indicator pressable and point `src/app/index.tsx` at the route
+- [x] 3.4 D — Add `src/app/churn-risk.tsx`; keep the root `Slot`, which already keeps a back history (design D7); make the overview's risk indicator pressable and point `src/app/index.tsx` at the route
 
 ## 4. Refactor
 
-- [ ] 4.1 Refactor each slice with its tests green before and after
+- [x] 4.1 Refactor each slice with its tests green before and after
 - [x] 4.2 Update the documents that describe the layout (`docs/architecture/folder-structure.md`, `AGENTS.md` only if a rule it states changed) and the `manager-home` change summary line that says the risk list is out of scope. Done: `folder-structure.md` updated; `AGENTS.md` unchanged (no rule changed); the `manager-home` change summary has no line calling the risk list out of scope and stays a correct record of that change
 
 ## 5. Consolidation
