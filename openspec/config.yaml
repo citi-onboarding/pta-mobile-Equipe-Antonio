@@ -53,10 +53,12 @@ rules:
     - Record decisions, rejected alternatives, and trade-offs.
     - Preserve rules R1–R7 and explain any new native dependency, config plugin, or permission.
     - Create an ADR when the decision is cross-cutting, hard to reverse, or affects more than one feature.
+    - For a user-visible change, name the DistriLux tokens and shared components it uses, following the citi-distrilux-design skill.
 
   tasks:
     - Organize tasks into SDD, Red, Green, Refactor, and Consolidation phases.
     - Include an explicit task for the developer to write tests.
+    - For a user-visible change, include a task to review the interface with citi-distrilux-design in light and dark color schemes.
     - Order behavior work as failing test, implementation, refactor, and verification.
     - Include test execution, typecheck, lint, strict OpenSpec validation, and expo-doctor when dependencies or app.json change.
 
