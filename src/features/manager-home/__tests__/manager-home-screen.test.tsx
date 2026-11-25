@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 
 import {
   renderWithProviders,
@@ -19,6 +19,8 @@ const OVERVIEW: ManagerOverview = {
   updatedAt: new Date(2026, 10, 24, 14, 32),
   isSample: true,
 };
+
+const NOTICE = "Sem conexão. Mostrando os últimos números carregados.";
 
 const NOW = new Date(2026, 10, 24, 15, 0);
 
@@ -293,15 +295,55 @@ describe("ManagerHomeScreen", () => {
       ).toBeOnTheScreen();
     });
 
-    it("announces the notice to screen readers as an alert", async () => {
+    it("marks the notice as an alert, without a live region", async () => {
       setConnection(false);
       await renderOverview();
 
-      expect(
-        screen.getByRole("alert", {
-          name: "Sem conexão. Mostrando os últimos números carregados.",
-        }),
-      ).toHaveProp("accessibilityLiveRegion", "polite");
+      const notice = screen.getByRole("alert", { name: NOTICE });
+      expect(notice.props.accessibilityLiveRegion).toBeUndefined();
+    });
+
+    it("has the screen reader say the notice once when the connection is lost", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      const { rerender } = await renderOverview();
+      expect(announce).not.toHaveBeenCalled();
+
+      setConnection(false);
+      await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
+      await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
+
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(NOTICE);
+    });
+
+    it("says the notice again when the connection is lost a second time", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      setConnection(false);
+      const { rerender } = await renderOverview();
+
+      setConnection(true);
+      await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
+      setConnection(false);
+      await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
+
+      expect(announce).toHaveBeenCalledTimes(2);
+    });
+
+    it("says nothing while the connection state is unknown", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      setConnection(null);
+      await renderOverview();
+
+      expect(announce).not.toHaveBeenCalled();
     });
 
     it("keeps the indicators and the update time while offline", async () => {

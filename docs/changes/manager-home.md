@@ -33,12 +33,12 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 - Every card says "dados de exemplo"; the footer says "atualizado às HH:MM", or "atualizado em DD/MM às HH:MM" for numbers from an earlier day.
 - With no previous week, the comparison shows "—" and both revenue cards say "sem semana anterior para comparar"; with no late customers, the late card says "nenhum título vencido".
 - Without a connection, a notice reads "Sem conexão / Mostrando os últimos números carregados." above the title; the cards and the update time stay. On Android it also shows on a Wi-Fi or mobile network without internet. It disappears when the connection returns and never shows while the state is unknown.
-- A screen reader reads each card as one sentence, the title as a header, and the notice as an alert with a polite live region.
+- A screen reader reads each card as one sentence and the title as a header. When the connection is lost, it says "Sem conexão. Mostrando os últimos números carregados." once, without the manager moving to the notice; the notice itself has the alert role.
 
 ## Impact
 
 - **Navigation and deep links**: the index route renders `ManagerHomeScreen`; no new routes or deep links.
-- **Platforms**: Android verified on a physical phone with Expo Go for SDK 57, online and in airplane mode; web verified at 390 px and 1280 px, online and offline; iOS not verified (Windows); VoiceOver has no live regions, so it reads the notice only when it reaches it.
+- **Platforms**: Android verified on a physical phone with Expo Go for SDK 57, online and in airplane mode; TalkBack reading the notice on its own is checked in task 5.6. Web verified at 390 px and 1280 px, online and offline. iOS not verified (Windows): VoiceOver gets the same announcement call, covered by unit tests only.
 - **Native build**: required for distribution. `@react-native-community/netinfo` is a native module, so this cannot ship as a JavaScript-only update to an existing build; Expo Go for SDK 57 already includes it.
 - **API and data**: no network calls and no ERP access (RN-14). The sample data has the shape the API is expected to return, so sprint 3 replaces only its source.
 - **Environment, security and privacy**: no new variables or secrets; no personal data in the sample numbers.

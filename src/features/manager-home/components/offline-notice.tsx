@@ -1,22 +1,30 @@
-import { Text, View } from "react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, Text, View } from "react-native";
 
 const TITLE = "Sem conexão";
 const MESSAGE = "Mostrando os últimos números carregados.";
+const NOTICE = `${TITLE}. ${MESSAGE}`;
 
 /**
  * Tells the manager the phone is offline and that the numbers on screen are
  * the last ones loaded (US-016). The rest of the screen stays as it was.
  *
- * It is an alert with a polite live region, so a screen reader announces it
- * without interrupting what it is reading (design decision D7).
+ * The screen mounts it when the connection is lost, so the screen reader says
+ * it once, then, without the manager moving to it: TalkBack and VoiceOver
+ * through `announceForAccessibility`, browsers through the `alert` role. A live
+ * region alone was not announced on Android (design decision D7) and would add
+ * a second reading where it is.
  */
 export function OfflineNotice() {
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(NOTICE);
+  }, []);
+
   return (
     <View
       accessible
       accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={`${TITLE}. ${MESSAGE}`}
+      accessibilityLabel={NOTICE}
       className="gap-1 rounded-lg bg-warning-soft p-4"
     >
       <Text className="font-semibold text-base text-warning-strong">
