@@ -22,7 +22,7 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
   - The sample numbers are created once per screen (`useState` initializer), so a redraw never moves the update time forward (design D4).
   - `OfflineNotice` appears above the title when the device reports no connection.
 - **`src/shared/utils/`**: `formatCurrency` turns integer cents into reais by hand ("R$ 1.234,56", RN-13) and throws `RangeError` for anything that is not a whole number of cents; `formatClockTime` and `formatDayMonth` keep two digits without depending on the device locale.
-- **`src/shared/hooks/useIsOnline`**: wraps `useNetInfo().isConnected` from `@react-native-community/netinfo` 12.0.1 and returns `true`, `false` or `null`; only `false` warns.
+- **`src/shared/hooks/useIsOnline`**: wraps `useNetInfo()` from `@react-native-community/netinfo` 12.0.1 and returns `true`, `false` or `null`; on Android a network without internet also returns `false`; only `false` warns.
 - **`src/styles/tokens.json`**: new `line`; `warning` became `{ DEFAULT, soft, strong }`, so `text-warning` keeps its color.
 - **Tests**: `test/literal-colors.ts` scans a feature's source for hex, `rgb()`/`hsl()`, Tailwind default-palette classes and string colors in `style` (rule R6, which the linter does not check); `test/mocks/connection.ts` sets the connection state, and `test/setup.ts` puts every test back online.
 - **Template cleanup**: `src/features/example/` removed; the documents that taught from it now point at real code. The narrow test command in `CONTRIBUTING.md` lost a stray `--` that made Jest ignore `-t`.
@@ -32,7 +32,7 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 - The app opens on "Esta semana" with four cards: "Faturamento da semana" (R$ 48.250,00, "+12% vs. semana anterior"), "Comparação com a semana anterior" (+12%, R$ 43.080,36 the week before), "Clientes em atraso" (6, R$ 18.500,50 overdue) and "Clientes em risco" ("3 alto · 2 médio").
 - Every card says "dados de exemplo"; the footer says "atualizado às HH:MM", or "atualizado em DD/MM às HH:MM" for numbers from an earlier day.
 - With no previous week, the comparison shows "—" and both revenue cards say "sem semana anterior para comparar"; with no late customers, the late card says "nenhum título vencido".
-- Without a connection, a notice reads "Sem conexão / Mostrando os últimos números carregados." above the title; the cards and the update time stay. It disappears when the connection returns and never shows while the state is unknown.
+- Without a connection, a notice reads "Sem conexão / Mostrando os últimos números carregados." above the title; the cards and the update time stay. On Android it also shows on a Wi-Fi or mobile network without internet. It disappears when the connection returns and never shows while the state is unknown.
 - A screen reader reads each card as one sentence, the title as a header, and the notice as an alert with a polite live region.
 
 ## Impact
@@ -76,7 +76,7 @@ Run `pnpm start` and open the app in Expo Go (SDK 57), or `pnpm web`. To see the
 
 ## Implementation notes
 
-- The notice follows `isConnected` only. `isInternetReachable` ("Wi-Fi without internet") depends on the library's own network check and can raise false alarms; once the screen loads from the API, a failed request should show the same notice.
+- The notice follows `isConnected`, and on Android also `isInternetReachable`, which the library takes from the operating system's own check of the network, so a Wi-Fi without internet shows the notice. On iOS and the web that check is a request the library makes itself, which some networks block, so there only the connection counts. Once the screen loads from the API, a failed request should show the same notice.
 - "Os últimos números carregados" are the ones on the open screen; keeping them between launches needs local storage (design open question 4).
 - Open questions for the client, through the PM: which week to show on Monday morning, "vendas" or "faturamento", which update time once data is real, offline persistence, and the brand palette (design, Open Questions).
 - `pnpm run doctor` fails one check on `develop` as well: Expo published `expo` 57.0.34 after `develop` pinned 57.0.33. Updating it is a dependency change for its own task (D8); CI does not run the doctor.

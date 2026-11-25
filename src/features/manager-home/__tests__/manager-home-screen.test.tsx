@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 import {
   renderWithProviders,
@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 describe("ManagerHomeScreen", () => {
@@ -327,6 +328,14 @@ describe("ManagerHomeScreen", () => {
       await rerender(<ManagerHomeScreen overview={OVERVIEW} />);
 
       expect(screen.queryByText("Sem conexão")).not.toBeOnTheScreen();
+    });
+
+    it("warns on an Android network without internet", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      setConnection(true, false);
+      await renderOverview();
+
+      expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
     });
 
     it("does not warn while the connection state is unknown", async () => {

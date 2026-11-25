@@ -14,31 +14,42 @@ import {
   useNetInfo,
 } from "@react-native-community/netinfo";
 
-const STATES: Record<"online" | "offline" | "unknown", NetInfoState> = {
-  online: {
-    type: NetInfoStateType.other,
-    isConnected: true,
-    isInternetReachable: true,
-    details: { isConnectionExpensive: false },
-  },
-  offline: {
-    type: NetInfoStateType.none,
-    isConnected: false,
-    isInternetReachable: false,
-    details: null,
-  },
-  unknown: {
-    type: NetInfoStateType.unknown,
-    isConnected: null,
-    isInternetReachable: null,
-    details: null,
-  },
+const OFFLINE: NetInfoState = {
+  type: NetInfoStateType.none,
+  isConnected: false,
+  isInternetReachable: false,
+  details: null,
 };
 
-/** `true` online, `false` offline, `null` not determined yet. */
-export function setConnection(isConnected: boolean | null) {
-  const state =
-    isConnected === null ? "unknown" : isConnected ? "online" : "offline";
+const UNKNOWN: NetInfoState = {
+  type: NetInfoStateType.unknown,
+  isConnected: null,
+  isInternetReachable: null,
+  details: null,
+};
 
-  jest.mocked(useNetInfo).mockReturnValue(STATES[state]);
+/**
+ * `true` online, `false` offline, `null` not determined yet.
+ *
+ * The second argument is whether the internet answers, for a phone that is
+ * connected: `setConnection(true, false)` is a Wi-Fi without internet, and
+ * `setConnection(true, null)` a network the system is still checking.
+ */
+export function setConnection(
+  isConnected: boolean | null,
+  isInternetReachable: boolean | null = isConnected,
+) {
+  const state: NetInfoState =
+    isConnected === null
+      ? UNKNOWN
+      : isConnected
+        ? {
+            type: NetInfoStateType.other,
+            isConnected: true,
+            isInternetReachable,
+            details: { isConnectionExpensive: false },
+          }
+        : OFFLINE;
+
+  jest.mocked(useNetInfo).mockReturnValue(state);
 }
