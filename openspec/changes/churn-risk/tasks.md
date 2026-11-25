@@ -27,8 +27,8 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` on each slice, and `pnpm spec:validate` and `pnpm build` on the final branch (a route changes); `pnpm run doctor` is not needed: no dependency or `app.json` change
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` on each slice, and `pnpm spec:validate` and `pnpm build` on the final branch (a route changes); `pnpm run doctor` is not needed: no dependency or `app.json` change
 - [ ] 5.2 Check on Android and on the web at two sizes (360 and 390 px wide): navigation to the list and back, both badges, a long reason, the empty state, the error and retry
-- [ ] 5.3 Write `docs/changes/churn-risk.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
+- [x] 5.3 Write `docs/changes/churn-risk.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [ ] 5.4 Open the pull request against `develop` with the phone screenshot for Kaio's review, after checking that the diff contains only S1-08 work
 - [ ] 5.5 Ask for explicit confirmation immediately before archiving the change

@@ -61,9 +61,14 @@ nativewind-boilerplate/
 ├─ test/
 │  ├─ setup.ts                  # global mocks for native modules
 │  ├─ render.tsx                # render already wrapped in the providers
+│  ├─ __tests__/                # suites that span more than one feature
+│  │  ├─ literal-colors.test.ts #   the R6 color scan itself
+│  │  └─ churn-risk-navigation.test.tsx  # home ↔ churn-risk through the real routes;
+│  │                            #   delete it with the churn-risk route or feature
 │  └─ mocks/                    # mocks shared between suites
 │     ├─ http.ts                #   fetch mock + response builders
-│     └─ connection.ts          #   connection state for netinfo (setConnection)
+│     ├─ connection.ts          #   connection state for netinfo (setConnection)
+│     └─ manual-async.ts        #   async fake the test settles by hand (manualAsync)
 │
 ├─ docs/
 │  ├─ architecture/             # stays in the derived project

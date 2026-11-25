@@ -9,7 +9,7 @@ The PRD and the client context live outside this repository, in the team's proje
 - **US-016 AC 2:** the list shows customer, seller, band and main reason. **US-027** (the web panel) lists high and medium "ordered from the highest risk to the lowest".
 - **RN-08:** the manager sees every portfolio, so the list never filters by seller.
 - **Data entity "Risco de churn":** customer, calculation date, probability, band, main reason, model version, contact recorded. The app list shows only part of it (D4).
-- **Client context:** the sellers are Patrícia Lins, Juliana Freitas, Carla Menezes, Rodrigo Albuquerque and Marcos Viana; the segments are construtora, revenda, instaladora and indústria.
+- **Client context:** five sellers, whose first names the samples use (Patrícia, Juliana, Carla, Rodrigo, Marcos); the segments are construtora, revenda, instaladora and indústria.
 - **Prototype (app):** active customers only, high before medium, the seller by first name, a red or amber badge, the calculation date once below the list.
 
 The app has `manager-home` as its only feature. Its "Clientes em risco" indicator shows fixed counts (3 high, 2 medium) and does nothing when touched. Rules R1–R7 (`docs/architecture/overview.md`) shape every decision below. The records are sample data until the churn model exists (sprint 3), so the design keeps one place where that source changes.
@@ -88,7 +88,7 @@ _Alternative:_ mock `fetch` through `@test/mocks/http` now. Rejected: nothing ca
 
 ### D5 — The feature hook
 
-`useChurnRisk(source = sampleChurnRiskSource)` returns `{ status: "loading" } | { status: "error" } | { status: "success", records, counts, isSample }` plus `retry()`. It starts a read on mount, ignores a read that finishes after a newer one started or after unmount (so a slow first read cannot overwrite a faster retry), and applies `selectAtRisk` once, on success. `retry()` moves the state back to loading before the new read. The error carries no message from the source: the screen shows its own plain-language text, never a stack or a status code.
+`useChurnRisk(source = sampleChurnRiskSource)` reads again whenever the identity of `source` changes, so callers pass a stable source (a module-level function, not an inline arrow). It returns `{ status: "loading" } | { status: "error" } | { status: "success", records, counts, isSample }` plus `retry()`. It starts a read on mount, ignores a read that finishes after a newer one started (so a slow first read cannot overwrite a faster retry; a read that settles after unmount has no observable effect under React 19, so the hook adds no unmount guard — tasks 2.2), and applies `selectAtRisk` once, on success. `retry()` moves the state back to loading before the new read. The error carries no message from the source: the screen shows its own plain-language text, never a stack or a status code.
 
 The screen holds no data-fetching logic: it calls the hook, renders the state and forwards the retry and back intents (AGENTS.md, "Architecture & Testability").
 

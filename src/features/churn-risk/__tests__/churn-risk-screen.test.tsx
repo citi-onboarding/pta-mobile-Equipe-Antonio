@@ -134,11 +134,18 @@ describe("ChurnRiskScreen", () => {
       expect(rows()).toHaveLength(5);
     });
 
-    it("shows no update time, only the calculation date", async () => {
-      await renderList({});
-      await screen.findByText("Construtora Exemplo");
+    it("shows the calculation date, not the moment the list is opened", async () => {
+      jest.useFakeTimers({ now: new Date(2026, 10, 24, 21, 37) });
+      try {
+        await renderList({});
+        await screen.findByText("Construtora Exemplo");
 
-      expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
+        expect(screen.getAllByText("calculado em 23/11/2026")).toHaveLength(5);
+        expect(screen.queryByText(/24\/11\/2026/)).not.toBeOnTheScreen();
+        expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("reads the samples while the phone is offline", async () => {
