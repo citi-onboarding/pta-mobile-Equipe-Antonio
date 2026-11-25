@@ -237,9 +237,7 @@ describe("ChurnRiskScreen", () => {
       const { source, settle } = await renderWithManualSource();
       await settle(0, new Error("offline"));
 
-      await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: RETRY }));
-      });
+      await fireEvent.press(screen.getByRole("button", { name: RETRY }));
 
       expect(source).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText(LOADING)).toBeOnTheScreen();
@@ -254,9 +252,7 @@ describe("ChurnRiskScreen", () => {
     it("shows the error again when the retry fails too", async () => {
       const { settle } = await renderWithManualSource();
       await settle(0, new Error("offline"));
-      await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: RETRY }));
-      });
+      await fireEvent.press(screen.getByRole("button", { name: RETRY }));
 
       await settle(1, new Error("still offline"));
 
@@ -278,7 +274,7 @@ describe("ChurnRiskScreen", () => {
       const onBack = jest.fn();
       await renderList({ onBack });
 
-      fireEvent.press(screen.getByRole("button", { name: BACK }));
+      await fireEvent.press(screen.getByRole("button", { name: BACK }));
 
       expect(onBack).toHaveBeenCalledTimes(1);
     });

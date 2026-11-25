@@ -11,19 +11,19 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.1 A — Developer writes failing tests for `formatCalendarDate` (day and month with two digits, leap day, impossible date, malformed string) and for `selectAtRisk` (high before medium, supplied order kept inside a band, low and inactive left out, duplicates reduced to the latest date, the latest record deciding eligibility, a duplicate keeping its first position, counts)
 - [x] 2.2 B — Developer writes failing tests for the sample source (first record, 3 high and 2 medium, fictional ids and names, `isSample`) and for `useChurnRisk` (loading, success, empty, error, retry success, retry failure, a late read ignored), with sources the test resolves or rejects by hand. No unmount test: under React 19 a read that settles after unmount leaves nothing observable, so such a test would pass with or without the guard; the late-read test covers the same guard
 - [x] 2.3 C — Developer writes failing tests for the list: "dados de exemplo", the first row, badge text and distinct token classes, "calculado em", counts, every state with its texts, the spoken row, the labeled retry and back buttons, the title as a header, the alert, long reasons, the system bars; a failing check that the feature has no literal colors; a failing test for the `accessibilityLabel` of the shared `Button`
-- [ ] 2.4 D — Developer writes failing tests for the overview indicator (a labeled button that forwards its intent, the other indicators untouched) and the navigation test: open from the indicator, same counts, back control, system back, back without history
+- [x] 2.4 D — Developer writes failing tests for the overview indicator (a labeled button that forwards its intent, the other indicators untouched) and the navigation test: open from the indicator, same counts, back control, system back, back without history
 
 ## 3. Green
 
 - [x] 3.1 A — Implement `formatCalendarDate` in `src/shared/utils/time.ts` and `src/features/churn-risk/select-at-risk.ts`, with `types.ts`
 - [x] 3.2 B — Implement `sample-data.ts`, `source.ts` and `hooks/use-churn-risk.ts`
 - [x] 3.3 C — Add the four `risk` tokens; implement the band badge, the row and the screen; add the optional `accessibilityLabel` to the shared `Button`; export the screen from `index.ts`
-- [ ] 3.4 D — Add `src/app/churn-risk.tsx`; change the root layout to a stack without headers; make the overview's risk indicator pressable and point `src/app/index.tsx` at the route
+- [x] 3.4 D — Add `src/app/churn-risk.tsx`; change the root layout to a stack without headers; make the overview's risk indicator pressable and point `src/app/index.tsx` at the route
 
 ## 4. Refactor
 
 - [ ] 4.1 Refactor each slice with its tests green before and after
-- [ ] 4.2 Update the documents that describe the layout (`docs/architecture/folder-structure.md`, `AGENTS.md` only if a rule it states changed) and the `manager-home` change summary line that says the risk list is out of scope
+- [x] 4.2 Update the documents that describe the layout (`docs/architecture/folder-structure.md`, `AGENTS.md` only if a rule it states changed) and the `manager-home` change summary line that says the risk list is out of scope. Done: `folder-structure.md` updated; `AGENTS.md` unchanged (no rule changed); the `manager-home` change summary has no line calling the risk list out of scope and stays a correct record of that change
 
 ## 5. Consolidation
 
