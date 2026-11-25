@@ -81,6 +81,7 @@ Each indicator is one accessible element whose label joins its visible texts, so
 - [A native dependency in the first change] → declared in the proposal and the pull request; Expo Go covers development until the first native build.
 - [VoiceOver does not announce a notice that appears] → the alert role with a polite live region is how React Native asks TalkBack and browsers to announce it (still to be checked with TalkBack on a phone); VoiceOver on iOS has no live regions, so it finds the notice only when it reaches it. An iOS-only `AccessibilityInfo.announceForAccessibility` call would close the gap if iPhones are in use.
 - [The connection is up but the numbers cannot be refreshed] → the notice follows the device's connection only. Once the screen loads data from the API, a failed request should show the same notice.
+- [A screen left open across midnight shows a bare time] → the day and month are decided at render, which is harmless while the numbers are created on opening; once they come from the API (sprint 3), the screen redraws, and refetches when online, when the app returns to the foreground.
 
 ## Migration Plan
 
