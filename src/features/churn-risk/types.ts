@@ -23,3 +23,21 @@ export type AtRiskSelection = {
   records: ChurnRiskRecord[];
   counts: { high: number; medium: number };
 };
+
+/** One read of the records, and whether they are fixed sample data. */
+export type ChurnRiskReading = {
+  records: ChurnRiskRecord[];
+  isSample: boolean;
+};
+
+/**
+ * Where the records come from: the local samples today, a portal adapter in
+ * sprint 3 (design D4).
+ */
+export type ChurnRiskSource = () => Promise<ChurnRiskReading>;
+
+/** What the list knows about its read of the records (design D5). */
+export type ChurnRiskState =
+  | { status: "loading" }
+  | { status: "error" }
+  | ({ status: "success"; isSample: boolean } & AtRiskSelection);
