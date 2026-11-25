@@ -18,9 +18,15 @@ export type ChurnRiskRecord = {
   calculatedOn: string;
 };
 
+/** The bands the list shows; low risk never reaches it. */
+export type ListedBand = Exclude<RiskBand, "low">;
+
+/** A record the list shows: always at high or medium risk. */
+export type ListedRecord = ChurnRiskRecord & { band: ListedBand };
+
 /** The records to list and how many of them are at high and medium risk. */
 export type AtRiskSelection = {
-  records: ChurnRiskRecord[];
+  records: ListedRecord[];
   counts: { high: number; medium: number };
 };
 

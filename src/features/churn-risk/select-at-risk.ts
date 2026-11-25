@@ -1,4 +1,9 @@
-import type { AtRiskSelection, ChurnRiskRecord } from "./types";
+import type {
+  AtRiskSelection,
+  ChurnRiskRecord,
+  ListedBand,
+  ListedRecord,
+} from "./types";
 
 /**
  * One record per customer: the most recent `calculatedOn` ("YYYY-MM-DD"
@@ -26,8 +31,12 @@ export function selectAtRisk(records: ChurnRiskRecord[]): AtRiskSelection {
     (record) => record.customer.isActive,
   );
   // Taking only the high and medium bands is what leaves low risk out.
-  const high = active.filter((record) => record.band === "high");
-  const medium = active.filter((record) => record.band === "medium");
+  const inBand =
+    (band: ListedBand) =>
+    (record: ChurnRiskRecord): record is ListedRecord =>
+      record.band === band;
+  const high = active.filter(inBand("high"));
+  const medium = active.filter(inBand("medium"));
 
   return {
     records: [...high, ...medium],

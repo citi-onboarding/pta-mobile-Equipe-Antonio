@@ -1,0 +1,327 @@
+import type { ComponentProps } from "react";
+import { StyleSheet } from "react-native";
+
+import {
+  act,
+  fireEvent,
+  renderWithProviders,
+  screen,
+  TEST_METRICS,
+  within,
+} from "@test/render";
+import { setConnection } from "@test/mocks/connection";
+import { manualAsync } from "@test/mocks/manual-async";
+
+import { colors } from "@/styles/tokens";
+
+import { ChurnRiskScreen } from "../index";
+import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
+
+const FIRST_ROW_SPOKEN =
+  "Construtora Exemplo, carteira de Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026";
+const LOADING = "Carregando clientes em risco…";
+const EMPTY = "Nenhum cliente em risco agora";
+const ERROR = "Não foi possível carregar os clientes em risco.";
+const RETRY = "Tentar carregar os clientes em risco novamente";
+const BACK = "Voltar para a tela inicial";
+const SAMPLE_NOTICE = "dados de exemplo";
+
+function record(
+  id: string,
+  band: RiskBand,
+  reason = `motivo de ${id}`,
+): ChurnRiskRecord {
+  return {
+    customer: { id, name: `Cliente ${id}`, isActive: true },
+    seller: { id: "seller-1", name: "Juliana" },
+    band,
+    reason,
+    calculatedOn: "2026-11-23",
+  };
+}
+
+function renderList(props: Partial<ComponentProps<typeof ChurnRiskScreen>>) {
+  return renderWithProviders(<ChurnRiskScreen onBack={jest.fn()} {...props} />);
+}
+
+/** Renders the list with a source the test settles by hand. */
+async function renderWithManualSource() {
+  const { fn: source, call } = manualAsync<ChurnRiskReading>();
+  await renderList({ source });
+  const settle = async (index: number, outcome: ChurnRiskReading | Error) => {
+    await act(async () => {
+      if (outcome instanceof Error) call(index).reject(outcome);
+      else call(index).resolve(outcome);
+    });
+  };
+  return { source, settle };
+}
+
+const rows = () => screen.queryAllByTestId("churn-risk-row");
+
+/** Walks the color tokens, e.g. "risk.high.soft". */
+function tokenColor(path: string): string | undefined {
+  const value = path
+    .split(".")
+    .reduce<unknown>(
+      (node, key) =>
+        node !== null && typeof node === "object"
+          ? (node as Record<string, unknown>)[key]
+          : undefined,
+      colors,
+    );
+  return typeof value === "string" ? value : undefined;
+}
+
+/** WCAG 2 relative luminance of a "#RRGGBB" color. */
+function luminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(first: string, second: string): number {
+  const [lighter = 0, darker = 0] = [luminance(first), luminance(second)].sort(
+    (a, b) => b - a,
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+describe("ChurnRiskScreen", () => {
+  describe("sample list", () => {
+    it("marks the list as sample data", async () => {
+      await renderList({});
+
+      expect(await screen.findByText(SAMPLE_NOTICE)).toBeOnTheScreen();
+    });
+
+    it("shows Construtora Exemplo, Patrícia, Alto and the reason on the first row", async () => {
+      await renderList({});
+      await screen.findByText("Construtora Exemplo");
+
+      const first = within(rows()[0]!);
+      expect(first.getByText("Construtora Exemplo")).toBeOnTheScreen();
+      expect(first.getByText("Patrícia")).toBeOnTheScreen();
+      expect(first.getByText("Alto")).toBeOnTheScreen();
+      expect(
+        first.getByText("comprou 60% menos nos últimos 3 meses"),
+      ).toBeOnTheScreen();
+    });
+
+    it("gives every row a reason, a labeled badge and the calculation date", async () => {
+      await renderList({});
+      await screen.findByText("Construtora Exemplo");
+
+      expect(rows()).toHaveLength(5);
+      for (const row of rows()) {
+        const inRow = within(row);
+        expect(inRow.getByTestId("risk-band-badge")).toHaveTextContent(
+          /^(Alto|Médio)$/,
+        );
+        expect(inRow.getByText("calculado em 23/11/2026")).toBeOnTheScreen();
+        expect(inRow.getByTestId("churn-risk-reason")).toHaveTextContent(/\S/);
+      }
+    });
+
+    it("counts three high and two medium customers", async () => {
+      await renderList({});
+
+      expect(await screen.findByText("3 alto · 2 médio")).toBeOnTheScreen();
+      expect(rows()).toHaveLength(5);
+    });
+
+    it("shows no update time, only the calculation date", async () => {
+      await renderList({});
+      await screen.findByText("Construtora Exemplo");
+
+      expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
+    });
+
+    it("reads the samples while the phone is offline", async () => {
+      setConnection(false);
+
+      await renderList({});
+
+      expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    });
+  });
+
+  describe("risk band badge", () => {
+    it.each([
+      ["high", "Alto"],
+      ["medium", "Médio"],
+    ] as const)(
+      "draws the %s band with its own token colors and its name",
+      async (band, name) => {
+        const { settle } = await renderWithManualSource();
+        await settle(0, { records: [record("c", band)], isSample: false });
+
+        const badge = screen.getByTestId("risk-band-badge");
+        expect(badge.props.className).toContain(`bg-risk-${band}-soft`);
+        expect(within(badge).getByText(name).props.className).toContain(
+          `text-risk-${band}-strong`,
+        );
+      },
+    );
+
+    it("takes both badge colors from the tokens, with WCAG AA contrast", () => {
+      for (const band of ["high", "medium"]) {
+        const soft = tokenColor(`risk.${band}.soft`);
+        const strong = tokenColor(`risk.${band}.strong`);
+
+        expect(soft).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(strong).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(contrast(soft!, strong!)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(tokenColor("risk.high.soft")).not.toBe(
+        tokenColor("risk.medium.soft"),
+      );
+    });
+  });
+
+  describe("sample data notice", () => {
+    it("is absent when the records are not sample data", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, { records: [record("c", "high")], isSample: false });
+
+      expect(screen.getByText("Cliente c")).toBeOnTheScreen();
+      expect(screen.queryByText(SAMPLE_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("stays next to the empty message for an empty sample", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, { records: [record("c", "low")], isSample: true });
+
+      expect(screen.getByText(EMPTY)).toBeOnTheScreen();
+      expect(screen.getByText(SAMPLE_NOTICE)).toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+    });
+  });
+
+  describe("read states", () => {
+    it("indicates loading while the read is pending, and nothing else", async () => {
+      await renderWithManualSource();
+
+      expect(screen.getByLabelText(LOADING)).toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+      expect(screen.queryByText(EMPTY)).not.toBeOnTheScreen();
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+      expect(screen.queryByText(SAMPLE_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("shows the empty message when no customer is at risk", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, { records: [], isSample: false });
+
+      expect(screen.getByText(EMPTY)).toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+    });
+
+    it("shows an understandable error and an accessible retry when the read fails", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("HTTP 500"));
+
+      expect(screen.getByRole("alert")).toHaveTextContent(ERROR);
+      expect(screen.getByRole("button", { name: RETRY })).toBeOnTheScreen();
+      expect(screen.queryByText("HTTP 500")).not.toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+      expect(screen.queryByText(EMPTY)).not.toBeOnTheScreen();
+      expect(screen.queryByText(SAMPLE_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("loads again on retry and replaces the error with the list", async () => {
+      const { source, settle } = await renderWithManualSource();
+      await settle(0, new Error("offline"));
+
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: RETRY }));
+      });
+
+      expect(source).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText(LOADING)).toBeOnTheScreen();
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+
+      await settle(1, { records: [record("c", "high")], isSample: false });
+
+      expect(rows()).toHaveLength(1);
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+    });
+
+    it("shows the error again when the retry fails too", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("offline"));
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: RETRY }));
+      });
+
+      await settle(1, new Error("still offline"));
+
+      expect(screen.getByText(ERROR)).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: RETRY })).toBeOnTheScreen();
+    });
+  });
+
+  describe("layout and accessibility", () => {
+    it("reads each row as one sentence", async () => {
+      await renderList({});
+
+      const row = await screen.findByLabelText(FIRST_ROW_SPOKEN);
+      expect(row).toHaveProp("accessible", true);
+      expect(row).toHaveProp("testID", "churn-risk-row");
+    });
+
+    it("offers a labeled back button that forwards the intent", async () => {
+      const onBack = jest.fn();
+      await renderList({ onBack });
+
+      fireEvent.press(screen.getByRole("button", { name: BACK }));
+
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("announces the title as a header", async () => {
+      await renderList({});
+
+      expect(
+        screen.getByRole("header", { name: "Clientes em risco" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps the content clear of the system bars", async () => {
+      await renderList({});
+
+      const style = StyleSheet.flatten(
+        screen.getByTestId("churn-risk").props.style,
+      );
+      expect(style.paddingTop).toBeGreaterThanOrEqual(TEST_METRICS.insets.top);
+      expect(style.paddingBottom).toBeGreaterThanOrEqual(
+        TEST_METRICS.insets.bottom,
+      );
+    });
+
+    it("shows a long reason in full", async () => {
+      const longReason = `comprou menos ${"e espaçou os pedidos ".repeat(5)}nos últimos meses, depois de anos comprando todo mês`;
+      const { settle } = await renderWithManualSource();
+      await settle(0, {
+        records: [record("c", "high", longReason)],
+        isSample: false,
+      });
+
+      expect(longReason.length).toBeGreaterThanOrEqual(120);
+      expect(screen.getByText(longReason).props.numberOfLines).toBeUndefined();
+    });
+
+    it("offers no actions beyond going back on a loaded list", async () => {
+      await renderList({});
+      await screen.findByText("Construtora Exemplo");
+
+      const buttons = screen.getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName(BACK);
+    });
+  });
+});

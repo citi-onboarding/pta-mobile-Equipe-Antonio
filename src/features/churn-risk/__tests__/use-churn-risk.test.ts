@@ -1,4 +1,5 @@
 import { act, renderHook } from "@test/render";
+import { manualAsync } from "@test/mocks/manual-async";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
@@ -13,35 +14,9 @@ function record(id: string, band: RiskBand): ChurnRiskRecord {
   };
 }
 
-type Read = {
-  promise: Promise<ChurnRiskReading>;
-  resolve: (reading: ChurnRiskReading) => void;
-  reject: (error: unknown) => void;
-};
-
-function pendingRead(): Read {
-  let resolve!: Read["resolve"];
-  let reject!: Read["reject"];
-  const promise = new Promise<ChurnRiskReading>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  // Settling a read nobody awaits yet must not raise an unhandled rejection.
-  promise.catch(() => {});
-  return { promise, resolve, reject };
-}
-
-/**
- * A source whose reads stay pending until the test settles them by hand:
- * no network, no timers, no delay. `read(n)` is the n-th call's read, so a
- * test can settle it whether or not the hook has started it yet.
- */
 function manualSource() {
-  const reads: Read[] = [];
-  const read = (index: number) => (reads[index] ??= pendingRead());
-  let calls = 0;
-  const source = jest.fn(() => read(calls++).promise);
-  return { source, read };
+  const { fn, call } = manualAsync<ChurnRiskReading>();
+  return { source: fn, read: call };
 }
 
 const ids = (records: ChurnRiskRecord[]) => records.map((r) => r.customer.id);

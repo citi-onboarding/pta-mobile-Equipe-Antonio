@@ -151,6 +151,7 @@ Long reasons wrap (no `numberOfLines`), because the reason is the main point of 
 - [Hand-built date formatting drifts from the locale] → tests cover single digits, a leap day, an impossible date and a malformed string.
 - [Replacing `Slot` with `Stack` changes the root layout] → the home still renders alone (headers off), the providers are untouched, and the navigation test and the manual check on Android and the web cover back navigation.
 - [A failed read looks the same as an empty list] → they are different states with different texts; the error has an action, the empty state has none, and the tests assert the other state is absent in each.
+- [The shared `Button` misses WCAG AA contrast] → measured while implementing: `brand` on `background` is 3.62:1 (ghost, "Voltar") and `ink.inverse` on `brand` 3.95:1 (primary, "Tentar novamente"; secondary is 3.95:1 too). The flaw predates this change; this is the first screen that uses the `Button`. Changing it alters a shared look every derived project inherits, and the palette waits on DESIGN.md (30/11), so it is fixed in a separate task (`brand.dark` gives 6.11:1 and 6.66:1). The texts this feature draws meet AA: badges 6.80:1 and 6.37:1, the sample notice 4.61:1, seller and date 4.83:1, the error 6.37:1.
 - [A stale read overwrites a newer one] → the hook ignores reads that are no longer the latest; a test resolves the first read after the second.
 
 ## Migration Plan

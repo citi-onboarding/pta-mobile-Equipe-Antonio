@@ -39,4 +39,20 @@ describe("Button", () => {
     expect(screen.getByTestId("btn")).toBeBusy();
     expect(screen.getByTestId("btn")).toBeDisabled();
   });
+
+  it("announces the accessibility label and keeps the visible label", async () => {
+    await renderWithProviders(
+      <Button
+        label="Tentar novamente"
+        accessibilityLabel="Tentar carregar os clientes em risco novamente"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Tentar carregar os clientes em risco novamente",
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Tentar novamente")).toBeOnTheScreen();
+  });
 });

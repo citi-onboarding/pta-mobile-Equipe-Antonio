@@ -9,6 +9,7 @@ export type ButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   testID?: string;
+  accessibilityLabel?: string;
 };
 
 // Colors come from the tokens through utility classes (R6) — no hex here.
@@ -31,6 +32,7 @@ export function Button({
   disabled = false,
   loading = false,
   testID,
+  accessibilityLabel,
 }: ButtonProps) {
   const isInactive = disabled || loading;
 
@@ -38,6 +40,7 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isInactive, busy: loading }}
       disabled={isInactive}
       onPress={onPress}
