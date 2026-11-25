@@ -1,29 +1,33 @@
 import type { AtRiskSelection, ChurnRiskRecord } from "./types";
 
 /**
- * Chooses which records the manager sees and counts them (design D3).
- *
- * 1. One record per customer: the most recent `calculatedOn` ("YYYY-MM-DD"
- *    compares correctly as text), the first one on a tie, placed where the
- *    customer first appears.
- * 2. Eligibility on that record alone: active customers at high or medium
- *    risk.
- * 3. High before medium, keeping the source order inside each band.
+ * One record per customer: the most recent `calculatedOn` ("YYYY-MM-DD"
+ * compares correctly as text), the first one on a tie. A `Map` keeps each
+ * customer where it first appeared, even when a later record replaces it.
  */
-export function selectAtRisk(records: ChurnRiskRecord[]): AtRiskSelection {
-  const latestByCustomer = new Map<string, ChurnRiskRecord>();
+function latestPerCustomer(records: ChurnRiskRecord[]): ChurnRiskRecord[] {
+  const latest = new Map<string, ChurnRiskRecord>();
   for (const record of records) {
-    const kept = latestByCustomer.get(record.customer.id);
+    const kept = latest.get(record.customer.id);
     if (!kept || record.calculatedOn > kept.calculatedOn) {
-      latestByCustomer.set(record.customer.id, record);
+      latest.set(record.customer.id, record);
     }
   }
+  return [...latest.values()];
+}
 
-  const eligible = [...latestByCustomer.values()].filter(
-    (record) => record.customer.isActive && record.band !== "low",
+/**
+ * Chooses which records the manager sees and counts them (design D3): the
+ * most recent record of each customer, kept only when the customer is active
+ * and at high or medium risk, high before medium in the source order.
+ */
+export function selectAtRisk(records: ChurnRiskRecord[]): AtRiskSelection {
+  const active = latestPerCustomer(records).filter(
+    (record) => record.customer.isActive,
   );
-  const high = eligible.filter((record) => record.band === "high");
-  const medium = eligible.filter((record) => record.band === "medium");
+  // Taking only the high and medium bands is what leaves low risk out.
+  const high = active.filter((record) => record.band === "high");
+  const medium = active.filter((record) => record.band === "medium");
 
   return {
     records: [...high, ...medium],

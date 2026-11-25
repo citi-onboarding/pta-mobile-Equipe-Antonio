@@ -31,6 +31,7 @@ describe("formatCalendarDate", () => {
 
   it("formats a leap day", () => {
     expect(formatCalendarDate("2028-02-29")).toBe("29/02/2028");
+    expect(formatCalendarDate("2000-02-29")).toBe("29/02/2000");
   });
 
   it("does not move the date with the time zone", () => {
@@ -49,6 +50,7 @@ describe("formatCalendarDate", () => {
   it("refuses a date that does not exist", () => {
     expect(() => formatCalendarDate("2026-02-30")).toThrow(RangeError);
     expect(() => formatCalendarDate("2027-02-29")).toThrow(RangeError);
+    expect(() => formatCalendarDate("2100-02-29")).toThrow(RangeError);
     expect(() => formatCalendarDate("2026-13-01")).toThrow(RangeError);
     expect(() => formatCalendarDate("2026-11-00")).toThrow(RangeError);
   });
