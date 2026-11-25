@@ -57,7 +57,7 @@ None. `openspec/specs/` holds no capability yet.
 - **Navigation and deep links:** the index route opens the overview; no new routes, no new deep links.
 - **API contract:** none yet. The sample numbers have the shape the API is expected to return, so sprint 3 replaces only their source.
 - **Environment, security and privacy:** no secrets, no new `EXPO_PUBLIC_*` variable, no personal data in the sample numbers. No ERP access (RN-14).
-- **Accessibility:** each indicator is read as one item by screen readers; the no-connection notice is said by the screen reader when the connection is lost (to be checked on Android with TalkBack, task 5.6; iOS not verified); text contrast meets WCAG AA.
+- **Accessibility:** each indicator is read as one item by screen readers; the no-connection notice is said by the screen reader when the connection is lost (checked on Android with TalkBack; iOS not verified); text contrast meets WCAG AA.
 - **Platforms:** Android and web are verified locally; iOS cannot be verified on Windows.
 - **Native build:** required. `@react-native-community/netinfo` is a native module, so this change cannot ship as a JavaScript-only update to an existing native build. Expo Go for SDK 57 already includes it (it is listed in `expo/bundledNativeModules.json`).
 - **Documentation:** change summary in `docs/changes/manager-home.md`. ADR not applicable: the change is local to one feature and reversible.

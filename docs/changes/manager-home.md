@@ -38,7 +38,7 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 ## Impact
 
 - **Navigation and deep links**: the index route renders `ManagerHomeScreen`; no new routes or deep links.
-- **Platforms**: Android verified on a physical phone with Expo Go for SDK 57, online and in airplane mode; TalkBack reading the notice on its own is checked in task 5.6. Web verified at 390 px and 1280 px, online and offline. iOS not verified (Windows): VoiceOver gets the same announcement call, covered by unit tests only.
+- **Platforms**: Android verified on a physical phone (Redmi Note 12 Pro 5G, Android 14) with Expo Go for SDK 57: online, airplane mode, a Wi-Fi without internet, and TalkBack. Web verified at 390 px and 1280 px, online and offline. iOS not verified (Windows): VoiceOver gets the same announcement call, covered by unit tests only.
 - **Native build**: required for distribution. `@react-native-community/netinfo` is a native module, so this cannot ship as a JavaScript-only update to an existing build; Expo Go for SDK 57 already includes it.
 - **API and data**: no network calls and no ERP access (RN-14). The sample data has the shape the API is expected to return, so sprint 3 replaces only its source.
 - **Environment, security and privacy**: no new variables or secrets; no personal data in the sample numbers.
@@ -47,25 +47,26 @@ Give the sales manager the app's first screen (US-016, DocuData task S1-03): the
 
 ## Validations executed
 
-The commands ran on the branch after slices A–F, from a Linux copy holding the same files as the working tree (checked by SHA-256); the last row was checked by hand on a phone:
+The commands ran on the branch after slices A–I, from a Linux copy holding the same files as the working tree (checked by SHA-256); the last two rows were checked by hand on a phone:
 
-| Command                                             | Result                                                                                                                                                                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm format:check`                                 | `All matched files use Prettier code style!`                                                                                                                                                                       |
-| `pnpm verify`                                       | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 91 passed, 91 total`, tooling tests, OpenSpec `1 passed`                                                                                              |
-| `pnpm test:coverage`                                | All files: statements 91.89, branches 88.17, functions 85.71, lines 95; `manager-home`, `shared/hooks` 100                                                                                                         |
-| `pnpm exec openspec validate manager-home --strict` | `Change 'manager-home' is valid`                                                                                                                                                                                   |
-| `pnpm run doctor`                                   | `20/21 checks passed`; the failing check is `expo` expected `~57.0.34`, found `57.0.33`, the version `develop` already pins. `@react-native-community/netinfo` passes                                              |
-| `pnpm build`                                        | `Exported: dist`                                                                                                                                                                                                   |
-| Web export at 390 px and 1280 px (headless Chrome)  | page width equal to the viewport; the notice appears offline and the cards stay                                                                                                                                    |
-| Expo Go (SDK 57) on a physical Android, by hand     | four cards in order with "dados de exemplo", content below the status bar; airplane mode on: the notice appears above the title and "atualizado às 14:18" stays at 14:20; airplane mode off: the notice disappears |
+| Command                                                                        | Result                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format:check`                                                            | `All matched files use Prettier code style!`                                                                                                                                                                       |
+| `pnpm verify`                                                                  | typecheck, lint, `Test Suites: 10 passed, 10 total`, `Tests: 99 passed, 99 total`, tooling tests, OpenSpec `1 passed`                                                                                              |
+| `pnpm test:coverage`                                                           | All files: statements 92.3, branches 88.77, functions 86.11, lines 95.28; `manager-home`, `shared/hooks` 100                                                                                                       |
+| `pnpm exec openspec validate manager-home --strict`                            | `Change 'manager-home' is valid`                                                                                                                                                                                   |
+| `pnpm run doctor`                                                              | `20/21 checks passed`; the failing check is `expo` expected `~57.0.34`, found `57.0.33`, the version `develop` already pins. `@react-native-community/netinfo` passes                                              |
+| `pnpm build`                                                                   | `Exported: dist`                                                                                                                                                                                                   |
+| Web export at 390 px and 1280 px (headless Chrome)                             | page width equal to the viewport; the notice appears offline and the cards stay                                                                                                                                    |
+| Expo Go (SDK 57) on a physical Android, by hand                                | four cards in order with "dados de exemplo", content below the status bar; airplane mode on: the notice appears above the title and "atualizado às 14:18" stays at 14:20; airplane mode off: the notice disappears |
+| TalkBack and a Wi-Fi without internet on the same phone, by hand, after review | with airplane mode on, TalkBack says "Sem conexão. Mostrando os últimos números carregados." on its own, once, and again when the connection is lost a second time; on a Wi-Fi without internet the notice appears |
 
 Each slice ran Red, Green and Refactor with the same gates. Mutations confirmed the tests catch real defects: slices C, D and E ran 5, 4 and 6 mutations, all caught; in slice B a surviving mutation exposed a redundant guard, which was removed.
 
 ## Related artifacts
 
 - Proposal: `openspec/changes/manager-home/proposal.md`
-- Specification: `openspec/changes/manager-home/specs/manager-home/spec.md` (9 requirements, 30 scenarios)
+- Specification: `openspec/changes/manager-home/specs/manager-home/spec.md` (9 requirements, 32 scenarios)
 - Design: `openspec/changes/manager-home/design.md` (D1–D7, risks, open questions)
 - Tasks: `openspec/changes/manager-home/tasks.md`
 - ADR: Not applicable. The change adds one small dependency from the SDK 57 module list, used behind a single hook and replaceable by changing that hook; extends the design tokens without breaking existing classes; adds test-only helpers; and removes the template's example feature. None of it changes a durable system boundary or data contract, adds an infrastructure provider, or sets a security, privacy or compatibility invariant (`docs/adr/README.md`).

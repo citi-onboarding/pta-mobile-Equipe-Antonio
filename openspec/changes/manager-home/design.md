@@ -79,7 +79,7 @@ Each indicator is one accessible element whose label joins its visible texts, so
 - [The percentage appears twice] → the task lists the comparison as its own indicator while its example also puts "+12% vs. semana anterior" on the revenue indicator. The comparison indicator adds the previous week's revenue, as the prototype shows next to the percentage.
 - [Hand-built formatting drifts from the locale] → tests cover thousands, millions, zero, small and negative amounts, and invalid input.
 - [A native dependency in the first change] → declared in the proposal and the pull request; Expo Go covers development until the first native build.
-- [The announcement is checked only on Android] → TalkBack is checked by hand on a phone (task 5.6); on iOS the announcement goes through the same React Native call, covered by unit tests, but nobody can check VoiceOver from Windows.
+- [The announcement is checked only on Android] → TalkBack was checked by hand on a Redmi Note 12 Pro 5G with Android 14; on iOS the announcement goes through the same React Native call, covered by unit tests, but nobody can check VoiceOver from Windows.
 - [The connection is up but the numbers cannot be refreshed] → the notice follows the device's connection only. Once the screen loads data from the API, a failed request should show the same notice.
 - [A screen left open across midnight shows a bare time] → the day and month are decided at render, which is harmless while the numbers are created on opening; once they come from the API (sprint 3), the screen redraws, and refetches when online, when the app returns to the foreground.
 

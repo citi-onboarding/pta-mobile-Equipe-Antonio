@@ -37,4 +37,4 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 5.3 Check on the web at 390 px and at a desktop width, online and offline
 - [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [x] 5.5 Open the pull request with the phone screenshot for Alam's review
-- [ ] 5.6 Check on the Android phone: TalkBack says the notice on its own; a Wi-Fi without internet shows it
+- [x] 5.6 Check on the Android phone: TalkBack says the notice on its own; a Wi-Fi without internet shows it
