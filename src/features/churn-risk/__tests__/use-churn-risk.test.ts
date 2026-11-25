@@ -166,4 +166,21 @@ describe("useChurnRisk", () => {
     if (state.status !== "success") return;
     expect(ids(state.records)).toEqual(["newer"]);
   });
+
+  it("ignores an older read that fails after a newer one succeeded", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+    await act(async () => {
+      result.current.retry();
+    });
+
+    await act(async () => {
+      read(1).resolve({ records: [record("newer", "high")], isSample: true });
+    });
+    await act(async () => {
+      read(0).reject(new Error("timeout"));
+    });
+
+    expect(result.current.state.status).toBe("success");
+  });
 });
