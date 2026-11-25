@@ -1,8 +1,16 @@
 ## Context
 
-See `proposal.md` for the motivation and scope. Sources read for this design: the DocuData task S1-08, `AGENTS.md`, `openspec/config.yaml`, `CONTRIBUTING.md`, the active `manager-home` change and its code, `docs/architecture/` and `docs/conventions/testing.md`, and the prototype's "Clientes em risco" screen and its sample `RISCO` data (band, reason, last purchase).
+See `proposal.md` for the motivation and scope. Sources read for this design: the PRD "DistriLux Portal de Pedidos" (US-016, US-026, US-027, RN-08, RN-18, RN-20, the "Risco de churn" data entity and the glossary), the "DistriLux · Contexto do cliente" document, the DocuData task S1-08, `AGENTS.md`, `openspec/config.yaml`, `CONTRIBUTING.md`, the active `manager-home` change and its code, `docs/architecture/` and `docs/conventions/testing.md`, and the prototype's "Clientes em risco" screen and its sample `RISCO` data (band, reason, last purchase).
 
-**The PRD text of US-016, RN-18 and RN-20 and the DistriLux client context document are not in the repository or in the project this session can read.** The record below follows what the task lists for RN-20 (customer, seller, band, reason, calculation date), the comment on `ManagerOverview.riskCustomers` ("active customers at high and at medium churn risk, RN-18, RN-20") and the prototype. See Open Questions.
+The PRD and the client context live outside this repository, in the team's project folder. What they fix for this change:
+
+- **RN-20:** every churn risk shown has a band (alto, médio, baixo), a reason in plain language and the calculation date; the risk is recalculated at least once a week. This is the record of D2.
+- **US-026:** every active customer receives a band and a main reason such as "comprou 60% menos nos últimos 3 meses", the first sample row.
+- **US-016 AC 2:** the list shows customer, seller, band and main reason. **US-027** (the web panel) lists high and medium "ordered from the highest risk to the lowest".
+- **RN-08:** the manager sees every portfolio, so the list never filters by seller.
+- **Data entity "Risco de churn":** customer, calculation date, probability, band, main reason, model version, contact recorded. The app list shows only part of it (D4).
+- **Client context:** the sellers are Patrícia Lins, Juliana Freitas, Carla Menezes, Rodrigo Albuquerque and Marcos Viana; the segments are construtora, revenda, instaladora and indústria.
+- **Prototype (app):** active customers only, high before medium, the seller by first name, a red or amber badge, the calculation date once below the list.
 
 The app has `manager-home` as its only feature. Its "Clientes em risco" indicator shows fixed counts (3 high, 2 medium) and does nothing when touched. Rules R1–R7 (`docs/architecture/overview.md`) shape every decision below. The records are sample data until the churn model exists (sprint 3), so the design keeps one place where that source changes.
 
@@ -45,6 +53,8 @@ type ChurnRiskRecord = {
 
 Identifiers are strings and stable: the same sample customer always has the same id, so rows keep their React keys and the dedup rule has something to compare (`sample-customer-001`, `sample-seller-001`). They are fictional and clearly marked.
 
+**Sample records.** Customer names follow the client's segments and carry the word "Exemplo" ("Construtora Exemplo", "Revenda Exemplo", "Instaladora Exemplo", …). `seller.name` is the name the row shows; the samples use the sellers' first names from the client context (Patrícia, Juliana, Carla, Rodrigo, Marcos), as the app prototype does. Reasons are plain-language sentences in the style of US-026. All records share one calculation date, and one extra low-band record shows that the domain has the low band while the list leaves it out.
+
 **Representation of the calculation date: a `"YYYY-MM-DD"` string, not a `Date`.** The risk is calculated for a day. A `Date` is an instant: `new Date("2026-11-23")` is parsed as UTC midnight and shows as 22/11 in Brasília, and the other way round for time zones ahead of UTC. A string with no time of day has no time zone to get wrong, serializes unchanged to and from the API in sprint 3, and sorts correctly as text (the dedup rule compares two dates with plain string comparison).
 
 **Display:** `calculado em DD/MM/AAAA` (for example "calculado em 23/11/2026"), built by hand from the string's three parts, like `formatCurrency`, so Android, the web and Jest print the same text. `formatCalendarDate` lives in `src/shared/utils/time.ts` next to `formatClockTime` and `formatDayMonth` (R4), validates the string and throws `RangeError` for anything that is not a real calendar date (`"2026-02-30"`, `"23/11/2026"`), as `formatCurrency` does for fractions of a cent: a malformed date is a bug upstream and must not be shown as another day. The year is shown, unlike the overview's "atualizado em 23/11", because a calculation can be weeks old around New Year, and the manager must not read 23/11 as the current year.
@@ -69,6 +79,8 @@ type ChurnRiskSource = () => Promise<ChurnRiskReading>;
 ```
 
 `source.ts` exports `sampleChurnRiskSource`, which resolves with the fixed records and `isSample: true`. It is local, so it works offline. In sprint 3 a portal adapter that calls `httpClient` implements the same type and is passed where the sample is passed today; no hook, screen or component changes. A function returning a promise, not a plain array: the hook must be able to express loading and failure, and a synchronous source would make those states untestable and the future adapter a rewrite. `isSample` travels with the reading, as it does in `ManagerOverview`, so real data removes the "dados de exemplo" notice without touching the screen.
+
+The PRD's "Risco de churn" entity also carries the probability, the model version and the contact recorded. The app list shows none of them, so the sprint 3 adapter maps the API response to `ChurnRiskRecord` and drops the rest. Inside a band the list keeps the source order, which lets the API deliver the records already sorted by probability, as US-027 asks for the panel.
 
 The tests pass their own sources: a promise the test resolves or rejects by hand. That is how loading, error and retry run "without a real network or artificial delay" — no `setTimeout`, no fake timers, and no mock of the unit under test (the hook is the unit; the source is the external boundary, faked at its boundary as AGENTS.md asks).
 
@@ -114,20 +126,20 @@ _Alternative:_ a shared sample module under `src/shared/`. Rejected: it would mo
 
 All copy is pt-BR, in the components (the project has no i18n layer; `manager-home` follows the same rule).
 
-| Where               | Text                                                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Title (header role) | "Clientes em risco"                                                                                                   |
-| Counts              | "3 alto · 2 médio"                                                                                                    |
-| Sample notice       | "dados de exemplo"                                                                                                    |
-| Loading             | "Carregando clientes em risco…" (also its accessibility label)                                                        |
-| Empty               | "Nenhum cliente em risco agora"                                                                                       |
-| Error message       | "Não foi possível carregar os clientes em risco."                                                                     |
-| Retry button        | label "Tentar novamente"; accessibility label "Tentar carregar os clientes em risco novamente"                        |
-| Back button         | label "Voltar"; accessibility label "Voltar para a tela inicial"                                                      |
-| Row, spoken         | "Construtora Exemplo, vendedora Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026" |
-| Row, visible        | name, seller, badge, reason, "calculado em 23/11/2026"                                                                |
+| Where               | Text                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Title (header role) | "Clientes em risco"                                                                                                     |
+| Counts              | "3 alto · 2 médio"                                                                                                      |
+| Sample notice       | "dados de exemplo"                                                                                                      |
+| Loading             | "Carregando clientes em risco…" (also its accessibility label)                                                          |
+| Empty               | "Nenhum cliente em risco agora"                                                                                         |
+| Error message       | "Não foi possível carregar os clientes em risco."                                                                       |
+| Retry button        | label "Tentar novamente"; accessibility label "Tentar carregar os clientes em risco novamente"                          |
+| Back button         | label "Voltar"; accessibility label "Voltar para a tela inicial"                                                        |
+| Row, spoken         | "Construtora Exemplo, carteira de Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026" |
+| Row, visible        | name, seller, badge, reason, "calculado em 23/11/2026"                                                                  |
 
-A row is one accessible element, not a button: records are read-only and no customer action exists (out of scope), so nothing is pressable. The retry and back controls reuse the shared `Button`, which already sets `accessibilityRole="button"`, a minimum height of 48 and disabled/busy state; the label is passed through a new optional `accessibilityLabel` prop. The loading state is an `ActivityIndicator` with an accessibility label; the error block has the `alert` role with a polite live region, like the overview's offline notice. The content scrolls and uses `useSafeAreaInsets` for its top and bottom padding, as the overview does.
+The spoken row names the seller as the customer's portfolio, "carteira de Patrícia" (the PRD glossary's term), because the app cannot know a seller's gender: "vendedora" would be wrong for Rodrigo and Marcos. A row is one accessible element, not a button: records are read-only and no customer action exists (out of scope), so nothing is pressable. The retry and back controls reuse the shared `Button`, which already sets `accessibilityRole="button"`, a minimum height of 48 and disabled/busy state; the label is passed through a new optional `accessibilityLabel` prop. The loading state is an `ActivityIndicator` with an accessibility label; the error block has the `alert` role with a polite live region, like the overview's offline notice. The content scrolls and uses `useSafeAreaInsets` for its top and bottom padding, as the overview does.
 
 Long reasons wrap (no `numberOfLines`), because the reason is the main point of the row; the row grows. Long customer names wrap too. Both are checked by hand at 360 and 390 px (Android and web) and tested for presence with a 120-character reason.
 
@@ -135,7 +147,7 @@ Long reasons wrap (no `numberOfLines`), because the reason is the main point of 
 
 - [Sample records read as real customers] → every name contains "Exemplo", ids are `sample-…`, and the "dados de exemplo" notice is driven by `isSample`, so real data removes it without touching the screen.
 - [The home and the list drift apart] → each holds the agreed counts; the navigation test of D8 fails when they differ.
-- [The record does not match RN-20's real field names] → the record is the one place to adjust; the PRD text must be checked (Open Questions). Rows, hook and selection depend on `ChurnRiskRecord` only.
+- [The API names RN-20's fields differently] → the record is the one place to adjust, through the adapter; rows, hook and selection depend on `ChurnRiskRecord` only.
 - [Hand-built date formatting drifts from the locale] → tests cover single digits, a leap day, an impossible date and a malformed string.
 - [Replacing `Slot` with `Stack` changes the root layout] → the home still renders alone (headers off), the providers are untouched, and the navigation test and the manual check on Android and the web cover back navigation.
 - [A failed read looks the same as an empty list] → they are different states with different texts; the error has an action, the empty state has none, and the tests assert the other state is absent in each.
@@ -147,8 +159,9 @@ Not applicable as a data migration: nothing is stored on the device. Release: Ja
 
 ## Open Questions
 
-1. **PRD and client context not read.** US-016, RN-18 and RN-20 and the DistriLux client context were not available in the repository or the project. Confirm with the PM that the record's fields, the band names ("Alto", "Médio", "Baixo"), the plain-language reason and the calculation date match RN-20, and what the "Baixo" band is called when it is shown elsewhere. This can change the record and the spec's wording, not the approach.
-2. **Is a calculation date or an instant delivered?** If the model returns a date-time, the adapter will cut it to the manager's calendar day in Brasília; the list keeps showing a date.
-3. **Does the model deliver inactive customers?** The record carries `isActive` so the list can enforce "active customers only" itself. If the portal filters them, the field and its rule can go.
-4. **Display of the date:** "calculado em DD/MM/AAAA" is this design's proposal; the task says "the agreed calculation-date display" without fixing it. Confirm with the task owner when the proposal is reviewed.
-5. **The prototype's extra columns** (last purchase, revenue in the last 12 months) are not in the task and not in the record; add them with a later task if the manager wants them.
+1. **Resolved — record fields and band names.** RN-20 and US-026 confirm customer, seller, band (alto, médio, baixo), plain-language reason and calculation date. The low band is "Baixo" in the prototype; the list never shows it.
+2. **Resolved — date or instant.** RN-20 and US-026 speak of the calculation date ("data do cálculo"), so the record keeps a calendar date. If the API returns a date-time, the adapter cuts it to the calendar day in Brasília.
+3. **Answered — inactive customers.** US-026 scores active customers only, but a customer can stop being active between the weekly calculation and the read; the prototype filters by status too. The record keeps `isActive` and the list enforces it.
+4. **Display of the date:** "calculado em DD/MM/AAAA" on every row. RN-20 asks for the date on every risk shown, and after deduplication rows may carry different dates; the prototype shows it once below the list. Confirm with the task owner when the pull request is reviewed.
+5. **The prototype's extra fields** (last purchase, revenue in the last 12 months) belong to US-027, the web panel, not to US-016 or the task; add them with a later task if the manager wants them in the app.
+6. **Still open in the PRD, out of scope here:** what the seller must do for a high-risk customer and how fast (Fernanda, week 3), and what the screen shows when the weekly calculation did not run (prototype note on US-026).

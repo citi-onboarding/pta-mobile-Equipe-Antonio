@@ -203,12 +203,12 @@ The list SHALL tell the manager what is happening with the read of the records. 
 
 ### Requirement: Layout and accessibility
 
-Every actionable control SHALL have an accessibility role and an accessibility label. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area.
+Every actionable control SHALL have an accessibility role and an accessibility label. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The seller SHALL be announced without assuming a gender, as the customer's portfolio ("carteira de Patrícia"). The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area.
 
 #### Scenario: Screen reader reads a row
 
 - **WHEN** a screen reader focuses the first sample row
-- **THEN** it reads "Construtora Exemplo, vendedora Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026"
+- **THEN** it reads "Construtora Exemplo, carteira de Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026"
 
 #### Scenario: Back control is a labeled button
 
