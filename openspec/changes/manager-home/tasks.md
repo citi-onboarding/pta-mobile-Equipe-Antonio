@@ -1,4 +1,4 @@
-Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary.
+Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary; after review, H network without internet on Android, I screen-reader announcement.
 
 ## 1. SDD
 
@@ -12,6 +12,8 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.3 C — Developer writes failing tests for "dados de exemplo", the update time (today, earlier day, two digits), its stability, and the screen-reader labels and header
 - [x] 2.4 D — Developer writes the failing check that the feature has no literal colors
 - [x] 2.5 E — Install netinfo with `pnpm exec expo install @react-native-community/netinfo` (the tests mock it); developer writes failing tests for `useIsOnline` (online, offline, unknown) and for the no-connection notice
+- [ ] 2.6 H — Developer writes failing tests for an Android network without internet (warn) and for the same state on iOS and the web (no warning)
+- [ ] 2.7 I — Developer writes failing tests for the announcement: said once when the connection is lost, not while online or unknown, not again on redraw
 
 ## 3. Green
 
@@ -20,6 +22,8 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.3 C — Implement `src/shared/utils/time.ts`, the sample notice and the update time
 - [x] 3.4 D — Make the check pass without weakening it
 - [x] 3.5 E — Add the `warning.soft` and `warning.strong` tokens; implement the hook and the notice
+- [ ] 3.6 H — Read `isInternetReachable` on Android in `useIsOnline`
+- [ ] 3.7 I — Announce the notice when the connection is lost; remove the live region
 
 ## 4. Refactor
 
@@ -33,3 +37,4 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 5.3 Check on the web at 390 px and at a desktop width, online and offline
 - [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [x] 5.5 Open the pull request with the phone screenshot for Alam's review
+- [ ] 5.6 Check on the Android phone: TalkBack says the notice on its own; a Wi-Fi without internet shows it

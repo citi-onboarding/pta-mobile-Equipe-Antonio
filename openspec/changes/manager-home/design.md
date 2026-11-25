@@ -47,7 +47,7 @@ _Alternative:_ build them on every render. Rejected: anything that re-renders th
 
 `useIsOnline()` wraps `useNetInfo()` and returns `true`, `false` or `null` (unknown); only `false` warns. On the web the library follows the browser's online status. Version 12.0.1, the one listed for SDK 57 in `expo/bundledNativeModules.json`, added with `pnpm exec expo install` and pinned exactly (D8). It is a native module: **a new native build is required**; Expo Go already includes it.
 
-The hook reads `isConnected` only: the operating system's answer on a phone, `navigator.onLine` on the web. `isInternetReachable` ("Wi-Fi without internet") is left out: the library works it out with its own network check, which can raise a false alarm on networks that block it, and the spec ties the notice to the system's and the browser's state. Tests replace the library with its own Jest mock (`test/setup.ts`) and set the state through `setConnection` (`test/mocks/connection.ts`); every test starts online, because `jest.clearAllMocks()` keeps the value a mock returns.
+The hook warns (`false`) when `isConnected` is `false` or, on Android only, when `isInternetReachable` is `false`. On Android the library takes that from the operating system's own check of the network (`NET_CAPABILITY_VALIDATED`, the check behind the "connected, no internet" Wi-Fi icon), so a Wi-Fi without internet warns without extra traffic. On iOS and the web the library works reachability out with its own request to a test address, which some networks block, so there the hook keeps `isConnected`: the operating system's answer on iOS, `navigator.onLine` on the web. `null` still means unknown and never warns. Tests replace the library with its own Jest mock (`test/setup.ts`) and set the state through `setConnection` (`test/mocks/connection.ts`); every test starts online, because `jest.clearAllMocks()` keeps the value a mock returns.
 
 _Alternative:_ `expo-network`, also in the SDK 57 module list. Not pursued: the DocuData task prescribes netinfo, installed with `pnpm exec expo install`, and both cover what this change needs.
 
@@ -71,7 +71,7 @@ _Alternative:_ a DistriLux palette. Not available: the client material defines n
 
 ### D7 — Accessibility
 
-Each indicator is one accessible element whose label joins its visible texts, so a screen reader reads one sentence instead of four fragments. The overview title has the `header` role. The no-connection notice has the `alert` role and a polite live region, so it is announced without interrupting.
+Each indicator is one accessible element whose label joins its visible texts, so a screen reader reads one sentence instead of four fragments. The overview title has the `header` role. The no-connection notice has the `alert` role, and when the connection is lost the screen calls `AccessibilityInfo.announceForAccessibility` once with the notice's text, so TalkBack and VoiceOver say it without the manager reaching it. A polite live region alone was not enough: on a Redmi Note 12 Pro 5G with Android 14, TalkBack did not announce the notice when it appeared, so the live region was removed to avoid a second reading on devices that do announce it. On the web the announcement call does nothing and the browser announces the `alert` role.
 
 ## Risks / Trade-offs
 
@@ -79,7 +79,7 @@ Each indicator is one accessible element whose label joins its visible texts, so
 - [The percentage appears twice] → the task lists the comparison as its own indicator while its example also puts "+12% vs. semana anterior" on the revenue indicator. The comparison indicator adds the previous week's revenue, as the prototype shows next to the percentage.
 - [Hand-built formatting drifts from the locale] → tests cover thousands, millions, zero, small and negative amounts, and invalid input.
 - [A native dependency in the first change] → declared in the proposal and the pull request; Expo Go covers development until the first native build.
-- [VoiceOver does not announce a notice that appears] → the alert role with a polite live region is how React Native asks TalkBack and browsers to announce it (still to be checked with TalkBack on a phone); VoiceOver on iOS has no live regions, so it finds the notice only when it reaches it. An iOS-only `AccessibilityInfo.announceForAccessibility` call would close the gap if iPhones are in use.
+- [The announcement is checked only on Android] → TalkBack is checked by hand on a phone (task 5.6); on iOS the announcement goes through the same React Native call, covered by unit tests, but nobody can check VoiceOver from Windows.
 - [The connection is up but the numbers cannot be refreshed] → the notice follows the device's connection only. Once the screen loads data from the API, a failed request should show the same notice.
 - [A screen left open across midnight shows a bare time] → the day and month are decided at render, which is harmless while the numbers are created on opening; once they come from the API (sprint 3), the screen redraws, and refetches when online, when the app returns to the foreground.
 

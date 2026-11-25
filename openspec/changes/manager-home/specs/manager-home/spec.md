@@ -130,12 +130,22 @@ While the numbers are not served by the portal API, the app SHALL show fixed sam
 
 ### Requirement: No-connection notice
 
-The app SHALL tell the manager when the phone has no internet connection, SHALL announce it to screen readers, and SHALL keep the indicators and the update time on screen. It SHALL NOT warn while the connection state is still unknown. On Android the state comes from the operating system; on the web it comes from the browser's online status.
+The app SHALL tell the manager when the phone has no internet connection, SHALL have the screen reader say so once when the connection is lost, and SHALL keep the indicators and the update time on screen. It SHALL NOT warn while the connection state is still unknown. On Android the state comes from the operating system, which reports both a lost connection and a network that is connected but cannot reach the internet; on iOS it comes from the operating system's connection state; on the web it comes from the browser's online status.
 
 #### Scenario: Phone without internet
 
 - **WHEN** the phone has no internet connection
-- **THEN** the app shows "Sem conexão" and "Mostrando os últimos números carregados.", announces it as an alert, and still shows the four indicators and the update time
+- **THEN** the app shows "Sem conexão" and "Mostrando os últimos números carregados." as an alert, and still shows the four indicators and the update time
+
+#### Scenario: Network without internet on Android
+
+- **WHEN** an Android phone is connected to a Wi-Fi or mobile network and the operating system reports that the internet cannot be reached
+- **THEN** the app shows the "Sem conexão" notice
+
+#### Scenario: Screen reader announcement
+
+- **WHEN** the connection is lost
+- **THEN** the screen reader says "Sem conexão. Mostrando os últimos números carregados." once, without the manager moving to the notice, and does not say it again while the phone stays offline
 
 #### Scenario: Connection returns
 
