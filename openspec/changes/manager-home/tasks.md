@@ -32,4 +32,4 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 5.2 Check on Expo Go (Android): the four indicators; airplane mode on and off
 - [x] 5.3 Check on the web at 390 px and at a desktop width, online and offline
 - [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
-- [ ] 5.5 Open the pull request with the phone screenshot for Alam's review
+- [x] 5.5 Open the pull request with the phone screenshot for Alam's review
