@@ -1,0 +1,25 @@
+/** The churn-risk band the model assigns to a customer (RN-18, RN-20). */
+export type RiskBand = "high" | "medium" | "low";
+
+/**
+ * One customer's churn-risk record, in the shape the model is expected to
+ * deliver it in sprint 3 (RN-20). Read-only: the manager never edits it.
+ */
+export type ChurnRiskRecord = {
+  customer: { id: string; name: string; isActive: boolean };
+  seller: { id: string; name: string };
+  band: RiskBand;
+  /** The main reason, in plain language, written for the manager. */
+  reason: string;
+  /**
+   * The calendar day the risk was calculated, as "YYYY-MM-DD". A date, not
+   * an instant: it has no time zone to shift (design D2).
+   */
+  calculatedOn: string;
+};
+
+/** The records to list and how many of them are at high and medium risk. */
+export type AtRiskSelection = {
+  records: ChurnRiskRecord[];
+  counts: { high: number; medium: number };
+};

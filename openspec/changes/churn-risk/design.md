@@ -55,7 +55,9 @@ _Alternatives:_ (a) `Date` or an ISO date-time: rejected for the time-zone shift
 
 ### D3 — Eligibility, order and counting are one pure function
 
-`selectAtRisk(records)` returns the records to list and the counts: it drops low-band and inactive customers, keeps one record per customer id (the most recent `calculatedOn`, the first one when they tie), and orders high before medium, preserving the source order inside a band (a stable partition, not a sort by name, date or any other field). The counts `{ high, medium }` come from the same result, so the header can never disagree with the rows. The sample order is the array order in `sample-data.ts`, which makes the first row "Construtora Exemplo" always.
+`selectAtRisk(records)` returns the records to list and the counts: it first keeps one record per customer id (the most recent `calculatedOn`, the first one when they tie), placed where that customer first appears in the source; then it drops low-band and inactive customers, judged on that kept record only; and it orders high before medium, preserving the source order inside a band (a stable partition, not a sort by name, date or any other field). The counts `{ high, medium }` come from the same result, so the header can never disagree with the rows. The sample order is the array order in `sample-data.ts`, which makes the first row "Construtora Exemplo" always.
+
+Deduplication runs before eligibility on purpose: the most recent record is the customer's current risk. Filtering first would let an older high record of a customer now at low risk, or no longer active, reappear in the list, which would show stale information as current.
 
 _Alternative:_ `Array.prototype.sort` with a comparator. Rejected: a comparator returning 0 depends on the engine's sort stability for the "keeps the supplied order" rule; a two-pass filter has no such dependency and reads as the rule it implements. Sorting controls remain out of scope.
 

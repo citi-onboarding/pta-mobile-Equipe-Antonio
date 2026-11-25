@@ -20,7 +20,7 @@ Each customer at risk SHALL be described by the customer, the responsible seller
 
 ### Requirement: Eligibility and order
 
-The list SHALL show each active customer at high or medium risk exactly once. It SHALL NOT show customers at low risk or customers that are not active. High-risk customers SHALL come before medium-risk customers; customers of the same band SHALL keep the order in which the source supplies them, so the same data always produces the same list. When the source supplies the same customer more than once, the list SHALL keep the record with the most recent calculation date, or the first one when the dates are equal. The list SHALL NOT offer search, sorting controls, updates or deletion.
+The list SHALL show each active customer at high or medium risk exactly once. It SHALL NOT show customers at low risk or customers that are not active. High-risk customers SHALL come before medium-risk customers; customers of the same band SHALL keep the order in which the source supplies them, so the same data always produces the same list. When the source supplies the same customer more than once, the list SHALL keep only the record with the most recent calculation date, or the first one when the dates are equal, and SHALL decide eligibility on that record alone: a customer whose most recent record is at low risk or not active SHALL NOT be listed, even when an older record placed them at high or medium risk. A customer supplied more than once SHALL take, inside its band, the position of its first appearance in the source. The list SHALL NOT offer search, sorting controls, updates or deletion.
 
 #### Scenario: Medium risk comes after high risk
 
@@ -41,6 +41,16 @@ The list SHALL show each active customer at high or medium risk exactly once. It
 
 - **WHEN** the source supplies the same customer with calculation dates 16/11/2026 and 23/11/2026
 - **THEN** the list shows that customer once, with the calculation date 23/11/2026
+
+#### Scenario: The most recent record decides eligibility
+
+- **WHEN** the source supplies a customer at high risk calculated on 16/11/2026 and the same customer at low risk calculated on 23/11/2026, and another customer at high risk calculated on 16/11/2026 and the same customer, no longer active, calculated on 23/11/2026
+- **THEN** neither customer is listed
+
+#### Scenario: A customer supplied twice keeps its first position
+
+- **WHEN** the source supplies the high-risk customers "A", "B" and then "A" again with a more recent calculation date
+- **THEN** the list shows "A" before "B", with the more recent record of "A"
 
 ### Requirement: Risk band badge
 
