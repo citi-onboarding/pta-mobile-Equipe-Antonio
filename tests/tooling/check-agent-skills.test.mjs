@@ -70,6 +70,22 @@ function makeRepo({
   return root;
 }
 
+/** Writes a file into a skill's source tree and returns its absolute path. */
+function writeSkillFile(root, name, relative, content) {
+  const file = path.join(root, ".agents", "skills", name, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content, "utf8");
+  return file;
+}
+
+/** Adds a vendored, non-CITi skill (for example `better-ui`) to a repo. */
+function addVendoredSkill(root, name = "better-ui") {
+  const dir = path.join(root, ".agents", "skills", name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "SKILL.md"), skillBody(name), "utf8");
+  return name;
+}
+
 const problemsOf = (root) => checkCitiSkills({ root }).problems;
 
 describe("readFrontMatter", () => {
@@ -192,6 +208,91 @@ describe("checkCitiSkills", () => {
     assert.ok(problems[0].includes(".agents/skills/"));
   });
 
+  it("reports a copied mirror whose reference file drifted", () => {
+    const root = makeRepo();
+    const source = writeSkillFile(
+      root,
+      "citi-playbook",
+      "references/x.md",
+      "# first\n",
+    );
+
+    syncMirror({ root, mode: "copy" });
+    fs.writeFileSync(source, "# second\n", "utf8");
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/x.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("reports a file missing from a copied mirror", () => {
+    const root = makeRepo();
+    writeSkillFile(root, "citi-playbook", "references/x.md", "# first\n");
+
+    syncMirror({ root, mode: "copy" });
+    fs.rmSync(
+      path.join(claudeSkillsDir(root), "citi-playbook", "references", "x.md"),
+    );
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/x.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("reports an extra file in a copied mirror", () => {
+    const root = makeRepo();
+    writeSkillFile(root, "citi-playbook", "references/x.md", "# first\n");
+
+    syncMirror({ root, mode: "copy" });
+    fs.writeFileSync(
+      path.join(
+        claudeSkillsDir(root),
+        "citi-playbook",
+        "references",
+        "stray.md",
+      ),
+      "# only in the copy\n",
+      "utf8",
+    );
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/stray.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("lists at most five files per skill and says how many were left out", () => {
+    const root = makeRepo();
+    const sources = Array.from({ length: 8 }, (_, index) =>
+      writeSkillFile(
+        root,
+        "citi-playbook",
+        `references/r${index + 1}.md`,
+        "# first\n",
+      ),
+    );
+
+    syncMirror({ root, mode: "copy" });
+    for (const source of sources)
+      fs.writeFileSync(source, "# second\n", "utf8");
+
+    const problems = problemsOf(root);
+    const listed = problems.filter((problem) =>
+      problem.includes(".claude/skills/citi-playbook/references/"),
+    );
+    assert.equal(listed.length, 5);
+    assert.equal(problems.length, 6);
+    assert.ok(problems[5].includes("mais 3 arquivos"));
+  });
+
   it("identifies an unresolved symlink as such", () => {
     const root = makeRepo();
 
@@ -283,5 +384,45 @@ describe("this repository", () => {
 
     assert.doesNotMatch(tracked, /citi-/);
     assert.match(tracked, /openspec-/);
+  });
+});
+
+describe("vendored skills", () => {
+  it("mirrors a vendored skill so Claude Code discovers it", () => {
+    const root = makeRepo();
+    const name = addVendoredSkill(root);
+
+    const results = syncMirror({ root });
+
+    assert.ok(results.map((result) => result.name).includes(name));
+    assert.equal(
+      fs.existsSync(path.join(claudeSkillsDir(root), name, "SKILL.md")),
+      true,
+    );
+    assert.deepEqual(problemsOf(root), []);
+  });
+
+  it("leaves the OpenSpec skills generated in both trees untouched", () => {
+    const root = makeRepo();
+
+    const results = syncMirror({ root });
+
+    assert.ok(
+      !results.map((result) => result.name).includes("openspec-propose"),
+    );
+    const generated = path.join(claudeSkillsDir(root), "openspec-propose");
+    assert.equal(fs.lstatSync(generated).isSymbolicLink(), false);
+  });
+
+  it("reports a vendored skill whose mirror is missing", () => {
+    const root = makeRepo();
+    syncMirror({ root });
+    const name = addVendoredSkill(root);
+
+    assert.ok(
+      problemsOf(root).some((problem) =>
+        problem.includes(`.claude/skills/${name}`),
+      ),
+    );
   });
 });

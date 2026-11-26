@@ -13,3 +13,8 @@ nativewind-env.d.ts
 # makes `format:check` fail after every regeneration.
 .agents/skills/openspec-*
 .claude/skills/openspec-*
+
+# Vendored third-party skills: kept byte-identical to upstream
+# (see .agents/skills/VENDORED.md).
+.agents/skills/better-*
+.agents/skills/build-design

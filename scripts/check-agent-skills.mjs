@@ -2,13 +2,14 @@
 /**
  * Checks that the agent skills are discoverable by both Claude Code and Codex.
  *
- * `.agents/skills/citi-*` is the single source. Claude Code only discovers
- * skills under `.claude/skills/`, so each CITi skill is mirrored there — by
- * symlink where the filesystem supports it, by copy otherwise (Windows refuses
- * symlinks without Developer Mode). That mirror is generated and git-ignored;
- * `prepare` regenerates it on every `pnpm install`. The `openspec-*` skills are
- * generated into both trees by the OpenSpec CLI and are only checked for
- * presence.
+ * `.agents/skills/` is the single source: the CITi workflow skills
+ * (`citi-*`) and the vendored third-party skills listed in
+ * `.agents/skills/VENDORED.md`. Claude Code only discovers skills under
+ * `.claude/skills/`, so each of them is mirrored there — by symlink where the
+ * filesystem supports it, by copy otherwise (Windows refuses symlinks without
+ * Developer Mode). That mirror is generated and git-ignored; `prepare`
+ * regenerates it on every `pnpm install`. The `openspec-*` skills are generated
+ * into both trees by the OpenSpec CLI and are only checked for presence.
  *
  * Every exported function takes the repository root by injection so the checks
  * can run against a temporary tree in tests. Only the CLI entry point below
@@ -52,6 +53,23 @@ function createReporter() {
   };
 }
 
+/**
+ * Every skill authored or vendored in `.agents/skills/`: all of them except the
+ * OpenSpec skills, which the OpenSpec CLI writes into both trees itself.
+ */
+export function listMirroredSkills(root) {
+  const dir = agentsSkillsDir(root);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+    .map((entry) => entry.name)
+    .filter(
+      (name) => !name.startsWith(".") && !name.startsWith(OPENSPEC_PREFIX),
+    )
+    .sort();
+}
+
 function listSkillDirs(dir, prefix) {
   if (!fs.existsSync(dir)) return [];
   return fs
@@ -82,6 +100,91 @@ export function readFrontMatter(file) {
 
 function hashFile(file) {
   return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+/** Per skill, how many out-of-sync files are named before the rest are counted. */
+const MAX_LISTED_FILES_PER_SKILL = 5;
+
+/**
+ * Every file under `dir` as a sorted list of paths relative to it, always
+ * written with `/` so the same name is reported on every platform.
+ */
+function listFiles(dir, prefix = "") {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...listFiles(path.join(dir, entry.name), relative));
+    } else if (entry.isFile()) {
+      files.push(relative);
+    }
+  }
+  return files.sort();
+}
+
+/**
+ * Compares a skill's whole source tree with its copied mirror, file by file
+ * (path and sha256). A copy has no live link to the source, so any file can
+ * go stale — not only SKILL.md.
+ */
+function compareSkillTrees(sourceDir, mirrorDir) {
+  const source = new Set(listFiles(sourceDir));
+  const mirror = new Set(listFiles(mirrorDir));
+  const differences = [];
+
+  for (const file of [...new Set([...source, ...mirror])].sort()) {
+    if (!mirror.has(file)) {
+      differences.push({ file, kind: "missing" });
+    } else if (!source.has(file)) {
+      differences.push({ file, kind: "extra" });
+    } else if (
+      hashFile(path.join(sourceDir, file)) !==
+      hashFile(path.join(mirrorDir, file))
+    ) {
+      differences.push({ file, kind: "changed" });
+    }
+  }
+  return differences;
+}
+
+/**
+ * Reports the files of a copied mirror that differ from the source: at most
+ * `MAX_LISTED_FILES_PER_SKILL` by name, then one line counting the rest.
+ */
+function reportCopiedMirrorDrift(reporter, name, sourceDir, mirrorDir) {
+  const differences = compareSkillTrees(sourceDir, mirrorDir);
+  const hint = "Rode: pnpm skills:sync";
+
+  for (const { file, kind } of differences.slice(
+    0,
+    MAX_LISTED_FILES_PER_SKILL,
+  )) {
+    const target = `.claude/skills/${name}/${file}`;
+    if (kind === "changed") {
+      reporter.fail(
+        `${target} divergiu da fonte em .agents/skills/.`,
+        `A fonte é .agents/skills/. ${hint}`,
+      );
+    } else if (kind === "missing") {
+      reporter.fail(
+        `${target} não existe na cópia, mas existe na fonte em .agents/skills/.`,
+        hint,
+      );
+    } else {
+      reporter.fail(
+        `${target} não existe na fonte em .agents/skills/ (arquivo a mais na cópia).`,
+        hint,
+      );
+    }
+  }
+
+  const left = differences.length - MAX_LISTED_FILES_PER_SKILL;
+  if (left > 0) {
+    reporter.fail(
+      `.claude/skills/${name}/ tem mais ${left} ${left === 1 ? "arquivo" : "arquivos"} fora de sincronia com a fonte, sem listar.`,
+      hint,
+    );
+  }
 }
 
 /**
@@ -115,7 +218,7 @@ export function syncMirror({
   const results = [];
 
   fs.mkdirSync(claudeSkills, { recursive: true });
-  for (const name of listSkillDirs(agentsSkills, CITI_PREFIX)) {
+  for (const name of listMirroredSkills(root)) {
     const source = path.join(agentsSkills, name);
     const target = path.join(claudeSkills, name);
     fs.rmSync(target, { recursive: true, force: true });
@@ -152,7 +255,8 @@ export function checkCitiSkills({ root }, reporter = createReporter()) {
     return reporter;
   }
 
-  for (const name of sources) {
+  const mirrored = listMirroredSkills(root);
+  for (const name of mirrored) {
     const sourceFile = path.join(agentsSkills, name, "SKILL.md");
     if (!fs.existsSync(sourceFile)) {
       reporter.fail(`.agents/skills/${name}/ não tem SKILL.md.`);
@@ -213,16 +317,18 @@ export function checkCitiSkills({ root }, reporter = createReporter()) {
           `.claude/skills/${name} aponta para fora de .agents/skills/${name}.`,
         );
       }
-    } else if (hashFile(mirrorFile) !== hashFile(sourceFile)) {
-      reporter.fail(
-        `.claude/skills/${name}/SKILL.md divergiu da fonte em .agents/skills/.`,
-        "A fonte é .agents/skills/. Rode: pnpm skills:sync",
+    } else {
+      reportCopiedMirrorDrift(
+        reporter,
+        name,
+        path.join(agentsSkills, name),
+        mirrorDir,
       );
     }
   }
 
   reporter.note(
-    `${sources.length} skills citi-* espelhadas em .claude/skills/.`,
+    `${mirrored.length} skills espelhadas em .claude/skills/ (${sources.length} citi-*).`,
   );
   return reporter;
 }
@@ -338,7 +444,7 @@ if (
       args.find((arg) => arg.startsWith("--mode="))?.slice("--mode=".length) ??
       "symlink";
     process.stdout.write(
-      `Espelhando .agents/skills/citi-* em .claude/skills/ (modo: ${mode})\n`,
+      `Espelhando .agents/skills/ (exceto openspec-*) em .claude/skills/ (modo: ${mode})\n`,
     );
     for (const { name, strategy } of syncMirror({ root, mode })) {
       process.stdout.write(
