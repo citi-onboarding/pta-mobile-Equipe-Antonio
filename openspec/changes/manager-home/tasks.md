@@ -5,6 +5,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 1.1 Write the proposal, specification and design, tracing the task checklist and US-016
 - [x] 1.2 Validate with `pnpm spec:validate`
 - [x] 1.3 J — Update the specification and the design for the last closed week, Monday to Sunday, and today's situation on the customer indicators (D8)
+- [x] 1.4 J — Group the indicators in two sections, "Semana passada" and "Hoje", in the specification and the design (D8)
 
 ## 2. Red
 
@@ -16,6 +17,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.6 H — Developer writes failing tests for an Android network without internet (warn) and for the same state on iOS and the web (no warning)
 - [x] 2.7 I — Developer writes failing tests for the announcement: said once when the connection is lost, not while online or unknown, not again on redraw
 - [x] 2.8 J — Developer writes failing tests for the last closed week (Sunday, Monday from midnight, turn of the year), the week named on both revenue indicators, "Situação de hoje" on the customer indicators, and a title that names no week
+- [x] 2.9 J — Developer writes failing tests for the two sections: which cards each holds, their order, and their titles as headers
 
 ## 3. Green
 
@@ -27,10 +29,11 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.6 H — Read `isInternetReachable` on Android in `useIsOnline`
 - [x] 3.7 I — Announce the notice when the connection is lost; remove the live region
 - [x] 3.8 J — Add `weekStart` and `weekEnd` to `ManagerOverview`, derive them from today in `sample-data.ts`, and show the week and today's situation on the indicators
+- [x] 3.9 J — Wrap the week's and today's indicators in two titled sections
 
 ## 4. Refactor
 
-- [x] 4.1 Refactor each slice with its tests green before and after
+- [x] 4.1 Refactor each slice with its tests green before and after (J: the card's period line became required; the two sections share `OverviewSection`)
 - [x] 4.2 F — Delete `src/features/example/` and update every document that points at it
 
 ## 5. Consolidation

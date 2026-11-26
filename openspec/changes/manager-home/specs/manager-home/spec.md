@@ -6,12 +6,17 @@ Gives the sales manager, away from the office, the main commercial numbers on he
 
 ### Requirement: Overview layout
 
-The overview SHALL show its four indicators in this order: weekly revenue, comparison with the previous week, late customers, and customers at risk. It SHALL keep every indicator clear of the phone's status bar and navigation area.
+The overview SHALL show its four indicators in this order: weekly revenue, comparison with the previous week, late customers, and customers at risk. It SHALL group them in two separate sections, each with its own title: "Semana passada", holding the two revenue indicators of the last closed week, and "Hoje", holding the late and at-risk customers, which describe today's situation. It SHALL keep every indicator clear of the phone's status bar and navigation area.
 
 #### Scenario: Four indicators in order
 
 - **WHEN** the manager opens the overview
 - **THEN** she sees, from top to bottom, the weekly revenue, the comparison with the previous week, the late customers, and the customers at risk
+
+#### Scenario: The week and today in separate sections
+
+- **WHEN** the manager opens the overview
+- **THEN** the section "Semana passada" holds the weekly revenue and the comparison and no customer indicator, and the section "Hoje", below it, holds the late customers and the customers at risk and no revenue indicator
 
 #### Scenario: Content clear of the system bars
 
@@ -212,7 +217,7 @@ The app SHALL receive money as integer cents and SHALL turn it into Brazilian re
 
 ### Requirement: Accessibility
 
-Each indicator SHALL be read by screen readers as one item that joins its title, the period it describes, its value, its detail and, when present, the sample-data notice. The overview title SHALL be announced as a header.
+Each indicator SHALL be read by screen readers as one item that joins its title, the period it describes, its value, its detail and, when present, the sample-data notice. The overview title and the two section titles SHALL be announced as headers.
 
 #### Scenario: Screen reader reads an indicator
 
@@ -222,4 +227,4 @@ Each indicator SHALL be read by screen readers as one item that joins its title,
 #### Scenario: Screen reader finds the title
 
 - **WHEN** a screen reader lists the headers of the screen
-- **THEN** it finds "Visão geral", a title that names no week
+- **THEN** it finds, in this order, "Visão geral", a title that names no week, then "Semana passada" and "Hoje"
