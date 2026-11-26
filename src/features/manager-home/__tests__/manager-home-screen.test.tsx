@@ -472,6 +472,19 @@ describe("ManagerHomeScreen", () => {
     });
   });
 
+  describe("tabular figures", () => {
+    it.each(["R$ 48.250,00", "6", "R$ 18.500,50 vencidos"])(
+      "lines up the digits of %s",
+      async (text) => {
+        await renderOverview();
+
+        expect(screen.getByText(text)).toHaveStyle({
+          fontVariant: ["tabular-nums"],
+        });
+      },
+    );
+  });
+
   describe("accessibility", () => {
     it("reads each indicator as one sentence", async () => {
       await renderOverview();

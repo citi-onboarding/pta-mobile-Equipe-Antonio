@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 export type IndicatorCardProps = {
   testID: string;
@@ -9,6 +9,14 @@ export type IndicatorCardProps = {
 };
 
 const SAMPLE_NOTICE = "dados de exemplo";
+
+/**
+ * Money and counts use tabular figures, so their digits line up
+ * (citi-distrilux-design, "Brand rules that are not negotiable").
+ */
+const styles = StyleSheet.create({
+  numbers: { fontVariant: ["tabular-nums"] },
+});
 
 /**
  * One number of the overview: a title, the value in large type, an optional
@@ -38,9 +46,13 @@ export function IndicatorCard({
       className="gap-1 rounded-lg border border-line bg-surface p-4"
     >
       <Text className="font-medium text-sm text-ink-muted">{title}</Text>
-      <Text className="font-semibold text-3xl text-ink">{value}</Text>
+      <Text className="font-semibold text-3xl text-ink" style={styles.numbers}>
+        {value}
+      </Text>
       {detail ? (
-        <Text className="font-sans text-sm text-ink">{detail}</Text>
+        <Text className="font-sans text-sm text-ink" style={styles.numbers}>
+          {detail}
+        </Text>
       ) : null}
       {isSample ? (
         <Text className="font-sans text-xs text-warning">{SAMPLE_NOTICE}</Text>
