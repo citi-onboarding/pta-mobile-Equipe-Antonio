@@ -1,21 +1,5 @@
+import { lastClosedWeek } from "./closed-week";
 import type { ManagerOverview } from "./types";
-
-/**
- * The last closed week on `today`, Monday to Sunday, as local calendar days.
- * A week closes when its Sunday ends, so on a Sunday the week ending that
- * day is still open; on every day the last closed week is the one before
- * the current week (design D8).
- */
-function lastClosedWeek(today: Date): { weekStart: Date; weekEnd: Date } {
-  const daysSinceMonday = (today.getDay() + 6) % 7;
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const currentMonday = today.getDate() - daysSinceMonday;
-  return {
-    weekStart: new Date(year, month, currentMonday - 7),
-    weekEnd: new Date(year, month, currentMonday - 1),
-  };
-}
 
 /**
  * Fixed sample numbers shown until the portal API serves the real ones in
@@ -30,7 +14,7 @@ export function getSampleOverview(now: Date = new Date()): ManagerOverview {
   return {
     weeklyRevenueCents: 4825000,
     previousWeeklyRevenueCents: 4308036,
-    ...lastClosedWeek(now),
+    week: lastClosedWeek(now),
     lateCustomers: { count: 6, overdueCents: 1850050 },
     riskCustomers: { high: 3, medium: 2 },
     updatedAt: now,

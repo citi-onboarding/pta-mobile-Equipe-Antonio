@@ -1,8 +1,8 @@
 /**
- * Percentage change from the previous week's revenue to this week's, rounded
- * to a whole number with halves away from zero (+12.5% → +13%,
- * -12.5% → -13%). Returns null when the previous week has no revenue:
- * there is nothing to compare against.
+ * Percentage change from the previous week's revenue to the last closed
+ * week's, rounded to a whole number with halves away from zero
+ * (+12.5% → +13%, -12.5% → -13%). Returns null when the previous week has
+ * no revenue: there is nothing to compare against.
  *
  * The arithmetic stays in integers. With decimals, an exact 57.5% change
  * (R$ 40.000,00 → R$ 63.000,00) computes as 57.49999999999999 and would

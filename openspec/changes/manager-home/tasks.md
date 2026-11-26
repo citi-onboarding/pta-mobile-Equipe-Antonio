@@ -19,7 +19,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.7 I — Developer writes failing tests for the announcement: said once when the connection is lost, not while online or unknown, not again on redraw
 - [x] 2.8 J — Developer writes failing tests for the last closed week (Sunday, Monday from midnight, turn of the year), the week named on both revenue indicators, "Situação de hoje" on the customer indicators, and a title that names no week
 - [x] 2.9 J — Developer writes failing tests for the two sections: which cards each holds, their order, and their titles as headers
-- [ ] 2.10 J — Developer writes failing tests for `lastClosedWeek` (Sunday night, Monday midnight, phone ahead of and behind Recife, year end) and for the approved titles as the only headers, with no period line inside the cards
+- [x] 2.10 J — Developer writes failing tests for `lastClosedWeek` (Sunday night, Monday midnight, phone ahead of and behind Recife, year end) and for the approved titles as the only headers, with no period line inside the cards
 - [ ] 2.11 K — Developer writes failing tests for tabular figures on amounts and counts
 
 ## 3. Green
@@ -33,7 +33,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.7 I — Announce the notice when the connection is lost; remove the live region
 - [x] 3.8 J — Add `weekStart` and `weekEnd` to `ManagerOverview`, derive them from today in `sample-data.ts`, and show the week and today's situation on the indicators
 - [x] 3.9 J — Wrap the week's and today's indicators in two titled sections
-- [ ] 3.10 J — Replace `weekStart` and `weekEnd` with `week` in `ManagerOverview`; implement `lastClosedWeek` in Recife time and the day-month formatting from text; show the approved titles; remove "Visão geral" and the cards' period lines
+- [x] 3.10 J — Replace `weekStart` and `weekEnd` with `week` in `ManagerOverview`; implement `lastClosedWeek` in Recife time and the day-month formatting from text; show the approved titles; remove "Visão geral" and the cards' period lines
 - [ ] 3.11 K — Use tabular figures in the indicator values and details
 
 ## 4. Refactor
