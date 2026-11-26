@@ -11,6 +11,7 @@ import { describeUpdateTime } from "../update-time";
 import { formatPercent, weekOverWeekPercent } from "../week-comparison";
 import { IndicatorCard } from "./indicator-card";
 import { OfflineNotice } from "./offline-notice";
+import { OverviewSection } from "./overview-section";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
@@ -23,8 +24,9 @@ const TODAY = "Situação de hoje";
 /**
  * The sales manager's home (US-016): the four indicators, in the order the
  * DocuData task lists them, and when they were obtained. The revenue
- * indicators describe the last closed week and say which one; the customer
- * indicators describe today (design decision D8).
+ * indicators describe the last closed week and say which one, in the section
+ * "Semana passada"; the customer indicators describe today, in the section
+ * "Hoje" below it (design decision D8).
  *
  * Without data it shows the sample numbers. They are created once, when the
  * screen first appears, and kept: creating them on every render would move
@@ -77,49 +79,53 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
       >
         Visão geral
       </Text>
-      <IndicatorCard
-        testID="card-revenue"
-        title="Faturamento da semana"
-        period={lastWeek}
-        value={formatCurrency(weeklyRevenueCents)}
-        detail={
-          changeText === null
-            ? NOTHING_TO_COMPARE
-            : `${changeText} vs. semana anterior`
-        }
-        isSample={isSample}
-      />
-      <IndicatorCard
-        testID="card-comparison"
-        title="Comparação com a semana anterior"
-        period={lastWeek}
-        value={changeText ?? "—"}
-        detail={
-          changeText === null
-            ? NOTHING_TO_COMPARE
-            : `${formatCurrency(previousWeeklyRevenueCents)} na semana anterior`
-        }
-        isSample={isSample}
-      />
-      <IndicatorCard
-        testID="card-late"
-        title="Clientes em atraso"
-        period={TODAY}
-        value={String(lateCustomers.count)}
-        detail={
-          lateCustomers.count === 0
-            ? "nenhum título vencido"
-            : `${formatCurrency(lateCustomers.overdueCents)} vencidos`
-        }
-        isSample={isSample}
-      />
-      <IndicatorCard
-        testID="card-risk"
-        title="Clientes em risco"
-        period={TODAY}
-        value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
-        isSample={isSample}
-      />
+      <OverviewSection testID="section-week" title="Semana passada">
+        <IndicatorCard
+          testID="card-revenue"
+          title="Faturamento da semana"
+          period={lastWeek}
+          value={formatCurrency(weeklyRevenueCents)}
+          detail={
+            changeText === null
+              ? NOTHING_TO_COMPARE
+              : `${changeText} vs. semana anterior`
+          }
+          isSample={isSample}
+        />
+        <IndicatorCard
+          testID="card-comparison"
+          title="Comparação com a semana anterior"
+          period={lastWeek}
+          value={changeText ?? "—"}
+          detail={
+            changeText === null
+              ? NOTHING_TO_COMPARE
+              : `${formatCurrency(previousWeeklyRevenueCents)} na semana anterior`
+          }
+          isSample={isSample}
+        />
+      </OverviewSection>
+      <OverviewSection testID="section-today" title="Hoje">
+        <IndicatorCard
+          testID="card-late"
+          title="Clientes em atraso"
+          period={TODAY}
+          value={String(lateCustomers.count)}
+          detail={
+            lateCustomers.count === 0
+              ? "nenhum título vencido"
+              : `${formatCurrency(lateCustomers.overdueCents)} vencidos`
+          }
+          isSample={isSample}
+        />
+        <IndicatorCard
+          testID="card-risk"
+          title="Clientes em risco"
+          period={TODAY}
+          value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
+          isSample={isSample}
+        />
+      </OverviewSection>
       <Text className="text-center font-sans text-sm text-ink">
         {describeUpdateTime(updatedAt, new Date())}
       </Text>
