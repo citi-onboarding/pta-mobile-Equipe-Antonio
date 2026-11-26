@@ -66,7 +66,7 @@ Full text, enforcement, and rationale: `docs/architecture/overview.md`.
 - Work in a strict Red → Green → Refactor cycle.
 - Never move from Red to Green, or from Green to Refactor, without explicit confirmation from the user.
 - Before asking for that confirmation, explain in Brazilian Portuguese everything the next phase will change.
-- **Red:** write the tests first with Jest and React Native Testing Library, rendering through `@test/render`. Simulate the network with `@test/mocks/http` — never stub `httpClient` and never mock the unit under test. Run the narrowest command, `pnpm test -- <path> -t "<name>"`, and confirm it fails on the assertion.
+- **Red:** write the tests first with Jest and React Native Testing Library, rendering through `@test/render`. Simulate the network with `@test/mocks/http` — never stub `httpClient` and never mock the unit under test. Run the narrowest command, `pnpm test <path> -t "<name>"`, and confirm it fails on the assertion.
 - **Green:** write the minimum production code that makes the failing test pass.
 - **Refactor:** improve structure without changing behavior; the same tests stay green throughout.
 - No production code exists without a test that requires it.

@@ -89,7 +89,7 @@ any production code exists.
    — not on an import error or a typo:
 
    ```bash
-   pnpm test -- src/features/<domain>/__tests__/<subject>.test.tsx -t "<test name>"
+   pnpm test src/features/<domain>/__tests__/<subject>.test.tsx -t "<test name>"
    ```
 
 3. **Green.** Write the minimum production code that makes it pass, and rerun
