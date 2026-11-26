@@ -2,7 +2,9 @@
  * Percentage change from the previous week's revenue to the last closed
  * week's, rounded to a whole number with halves away from zero
  * (+12.5% → +13%, -12.5% → -13%). Returns null when the previous week has
- * no revenue: there is nothing to compare against.
+ * no revenue, or a negative one (cancellations larger than the week's
+ * sales): there is nothing to compare against, and the division below
+ * assumes a positive divisor (a rise from -100 to 100 would read "-199%").
  *
  * The arithmetic stays in integers. With decimals, an exact 57.5% change
  * (R$ 40.000,00 → R$ 63.000,00) computes as 57.49999999999999 and would
@@ -14,7 +16,7 @@ export function weekOverWeekPercent(
   currentCents: number,
   previousCents: number,
 ): number | null {
-  if (previousCents === 0) return null;
+  if (previousCents <= 0) return null;
 
   const difference = currentCents - previousCents;
   const scaled = Math.abs(difference) * 100;
