@@ -1,4 +1,4 @@
-Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary; after review, H network without internet on Android, I screen-reader announcement; after the manager's review, J last closed week.
+Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary; after review, H network without internet on Android, I screen-reader announcement; after the manager's review, J last closed week; after the PM's decision of 26/11/2026, J continues with the week in Recife time and the approved titles, and K tabular figures.
 
 ## 1. SDD
 
@@ -6,6 +6,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 1.2 Validate with `pnpm spec:validate`
 - [x] 1.3 J — Update the specification and the design for the last closed week, Monday to Sunday, and today's situation on the customer indicators (D8)
 - [x] 1.4 J — Group the indicators in two sections, "Semana passada" and "Hoje", in the specification and the design (D8)
+- [x] 1.5 J, K — Fold the PM's decision (26/11/2026) and the develop rules into the proposal, specification and design: the week in Recife time, the approved titles "Semana passada (DD/MM a DD/MM)" and "Hoje", tabular figures (D6, D8, open questions 5 and 6)
 
 ## 2. Red
 
@@ -18,6 +19,8 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.7 I — Developer writes failing tests for the announcement: said once when the connection is lost, not while online or unknown, not again on redraw
 - [x] 2.8 J — Developer writes failing tests for the last closed week (Sunday, Monday from midnight, turn of the year), the week named on both revenue indicators, "Situação de hoje" on the customer indicators, and a title that names no week
 - [x] 2.9 J — Developer writes failing tests for the two sections: which cards each holds, their order, and their titles as headers
+- [ ] 2.10 J — Developer writes failing tests for `lastClosedWeek` (Sunday night, Monday midnight, phone ahead of and behind Recife, year end) and for the approved titles as the only headers, with no period line inside the cards
+- [ ] 2.11 K — Developer writes failing tests for tabular figures on amounts and counts
 
 ## 3. Green
 
@@ -30,11 +33,14 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.7 I — Announce the notice when the connection is lost; remove the live region
 - [x] 3.8 J — Add `weekStart` and `weekEnd` to `ManagerOverview`, derive them from today in `sample-data.ts`, and show the week and today's situation on the indicators
 - [x] 3.9 J — Wrap the week's and today's indicators in two titled sections
+- [ ] 3.10 J — Replace `weekStart` and `weekEnd` with `week` in `ManagerOverview`; implement `lastClosedWeek` in Recife time and the day-month formatting from text; show the approved titles; remove "Visão geral" and the cards' period lines
+- [ ] 3.11 K — Use tabular figures in the indicator values and details
 
 ## 4. Refactor
 
 - [x] 4.1 Refactor each slice with its tests green before and after (J: the card's period line became required; the two sections share `OverviewSection`)
 - [x] 4.2 F — Delete `src/features/example/` and update every document that points at it
+- [ ] 4.3 J, K — Refactor with the tests green before and after, in both time zones
 
 ## 5. Consolidation
 
@@ -44,3 +50,8 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 5.4 G — Write `docs/changes/manager-home.md` with the real validation output and the ADR evaluation; update `docs/changes/README.md`
 - [x] 5.5 Open the pull request with the phone screenshot for Alam's review
 - [x] 5.6 Check on the Android phone: TalkBack says the notice on its own; a Wi-Fi without internet shows it
+- [x] 5.7 Bring `develop` (45e6e1a) into the branch with a merge and rerun the gates
+- [ ] 5.8 Run the feature's tests again with `TZ=UTC`
+- [ ] 5.9 Review the interface with `citi-distrilux-design` in light and dark color schemes, on Android and web
+- [ ] 5.10 Replace both screenshots in the pull request with the new titles, online and in airplane mode
+- [ ] 5.11 Rerun `format:check`, the verify gates and coverage; update `docs/changes/manager-home.md` and the pull request
