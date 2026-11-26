@@ -51,7 +51,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 5.5 Open the pull request with the phone screenshot for Alam's review
 - [x] 5.6 Check on the Android phone: TalkBack says the notice on its own; a Wi-Fi without internet shows it
 - [x] 5.7 Bring `develop` (45e6e1a) into the branch with a merge and rerun the gates
-- [ ] 5.8 Run the feature's tests again with `TZ=UTC`
-- [ ] 5.9 Review the interface with `citi-distrilux-design` in light and dark color schemes, on Android and web
-- [ ] 5.10 Replace both screenshots in the pull request with the new titles, online and in airplane mode
-- [ ] 5.11 Rerun `format:check`, the verify gates and coverage; update `docs/changes/manager-home.md` and the pull request
+- [x] 5.8 Run the feature's tests again with `TZ=UTC`
+- [x] 5.9 Review the interface with `citi-distrilux-design` in light and dark color schemes, on Android and web
+- [x] 5.10 Replace both screenshots in the pull request with the new titles, online and in airplane mode
+- [x] 5.11 Rerun `format:check`, the verify gates and coverage; update `docs/changes/manager-home.md` and the pull request
