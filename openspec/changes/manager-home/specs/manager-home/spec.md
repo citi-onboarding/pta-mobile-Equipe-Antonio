@@ -1,6 +1,6 @@
 ## Purpose
 
-Gives the sales manager, away from the office, the week's main commercial numbers on her phone: revenue and its change against the previous week, late customers, and customers at churn risk, always saying how fresh the numbers are and whether the phone is offline.
+Gives the sales manager, away from the office, the main commercial numbers on her phone: the revenue of the last closed week and its change against the week before it, and today's late customers and customers at churn risk, always saying which week and which day the numbers describe, how fresh they are and whether the phone is offline.
 
 ## ADDED Requirements
 
@@ -18,37 +18,61 @@ The overview SHALL show its four indicators in this order: weekly revenue, compa
 - **WHEN** the phone reserves 47 points at the top and 34 points at the bottom for its system bars
 - **THEN** the overview starts below the top area and ends above the bottom area
 
+### Requirement: Last closed week
+
+The revenue indicators SHALL describe the last closed week. A week runs from Monday to Sunday and closes when its Sunday ends, so on every day the last closed week is the Monday-to-Sunday week before the current one. The revenue indicator and the comparison indicator SHALL say "Semana passada (seg a dom)" and the first and last day of that week as day and month.
+
+#### Scenario: On a Sunday the current week has not closed
+
+- **WHEN** today is Sunday 29/11/2026, even late at night
+- **THEN** the last closed week runs from Monday 16/11/2026 to Sunday 22/11/2026, not the week that ends that Sunday
+
+#### Scenario: On a Monday the week that ended yesterday is the last closed one
+
+- **WHEN** today is Monday 30/11/2026, from midnight on
+- **THEN** the last closed week runs from Monday 23/11/2026 to Sunday 29/11/2026
+
+#### Scenario: The last closed week crosses the turn of the year
+
+- **WHEN** today is Monday 04/01/2027
+- **THEN** the last closed week runs from Monday 28/12/2026 to Sunday 03/01/2027
+
+#### Scenario: The revenue indicators say which week they show
+
+- **WHEN** the numbers describe the week from 16/11 to 22/11
+- **THEN** the revenue indicator and the comparison indicator each show "Semana passada (seg a dom), de 16/11 a 22/11"
+
 ### Requirement: Weekly revenue indicator
 
-The app SHALL show the current week's revenue in reais with cents and, on the same indicator, its change against the previous week as a signed whole percentage.
+The app SHALL show the revenue of the last closed week in reais with cents and, on the same indicator, its change against the week before it as a signed whole percentage.
 
-#### Scenario: Revenue grows against the previous week
+#### Scenario: Revenue grows against the week before
 
-- **WHEN** the current week revenue is 4825000 cents and the previous week revenue is 4308036 cents
+- **WHEN** the last closed week revenue is 4825000 cents and the week before it had 4308036 cents
 - **THEN** the revenue indicator shows "Faturamento da semana", "R$ 48.250,00" and "+12% vs. semana anterior"
 
-#### Scenario: Revenue falls against the previous week
+#### Scenario: Revenue falls against the week before
 
-- **WHEN** the current week revenue is 3000000 cents and the previous week revenue is 4000000 cents
+- **WHEN** the last closed week revenue is 3000000 cents and the week before it had 4000000 cents
 - **THEN** the revenue indicator shows "-25% vs. semana anterior"
 
 #### Scenario: Revenue does not change
 
-- **WHEN** the current and the previous week revenues are both 4000000 cents
+- **WHEN** the last closed week and the week before it both have 4000000 cents
 - **THEN** the revenue indicator shows "0% vs. semana anterior", without a sign
 
-#### Scenario: Previous week has no revenue
+#### Scenario: The week before has no revenue
 
-- **WHEN** the previous week revenue is 0 cents
+- **WHEN** the week before the last closed week has 0 cents
 - **THEN** the revenue indicator shows "sem semana anterior para comparar" and no percentage
 
 ### Requirement: Previous week comparison indicator
 
-The app SHALL show, as an indicator of its own, the percentage change against the previous week and the previous week's revenue in reais. The percentage SHALL be rounded to the nearest whole number, with halves rounded away from zero, so a rise and a fall of the same size show the same number.
+The app SHALL show, as an indicator of its own, the percentage change of the last closed week against the week before it and the revenue of the week before it in reais. The percentage SHALL be rounded to the nearest whole number, with halves rounded away from zero, so a rise and a fall of the same size show the same number.
 
-#### Scenario: Comparison with the previous week
+#### Scenario: Comparison with the week before
 
-- **WHEN** the current week revenue is 4825000 cents and the previous week revenue is 4308036 cents
+- **WHEN** the last closed week revenue is 4825000 cents and the week before it had 4308036 cents
 - **THEN** the comparison indicator shows "Comparação com a semana anterior", "+12%" and "R$ 43.080,36 na semana anterior"
 
 #### Scenario: Halves round away from zero
@@ -63,17 +87,17 @@ The app SHALL show, as an indicator of its own, the percentage change against th
 
 #### Scenario: Nothing to compare
 
-- **WHEN** the previous week revenue is 0 cents
+- **WHEN** the week before the last closed week has 0 cents
 - **THEN** the comparison indicator shows "—" and "sem semana anterior para comparar"
 
 ### Requirement: Late customers indicator
 
-The app SHALL show how many customers have at least one overdue receivable and the total overdue amount in reais.
+The app SHALL show how many customers have at least one overdue receivable today and the total overdue amount in reais, and SHALL say that the indicator describes today's situation, not the last closed week.
 
 #### Scenario: Customers with overdue receivables
 
 - **WHEN** 6 customers are late with 1850050 cents overdue
-- **THEN** the late customers indicator shows "Clientes em atraso", "6" and "R$ 18.500,50 vencidos"
+- **THEN** the late customers indicator shows "Clientes em atraso", "Situação de hoje", "6" and "R$ 18.500,50 vencidos"
 
 #### Scenario: No late customers
 
@@ -82,12 +106,12 @@ The app SHALL show how many customers have at least one overdue receivable and t
 
 ### Requirement: At-risk customers indicator
 
-The app SHALL show how many active customers are at high and at medium churn risk. Low-risk customers SHALL NOT be counted.
+The app SHALL show how many active customers are at high and at medium churn risk today, and SHALL say that the indicator describes today's situation, not the last closed week. Low-risk customers SHALL NOT be counted.
 
 #### Scenario: Customers at risk
 
 - **WHEN** 3 customers are at high risk and 2 at medium risk
-- **THEN** the at-risk indicator shows "Clientes em risco" and "3 alto · 2 médio"
+- **THEN** the at-risk indicator shows "Clientes em risco", "Situação de hoje" and "3 alto · 2 médio"
 
 #### Scenario: No customers at risk
 
@@ -100,8 +124,8 @@ While the numbers are not served by the portal API, the app SHALL show fixed sam
 
 #### Scenario: Sample numbers on opening
 
-- **WHEN** the manager opens the app
-- **THEN** the revenue indicator shows "R$ 48.250,00" and "+12% vs. semana anterior", and each of the four indicators shows "dados de exemplo"
+- **WHEN** the manager opens the app on Tuesday 24/11/2026
+- **THEN** the revenue indicator shows "R$ 48.250,00", "+12% vs. semana anterior" and "Semana passada (seg a dom), de 16/11 a 22/11", and each of the four indicators shows "dados de exemplo"
 
 #### Scenario: Real numbers carry no sample notice
 
@@ -188,14 +212,14 @@ The app SHALL receive money as integer cents and SHALL turn it into Brazilian re
 
 ### Requirement: Accessibility
 
-Each indicator SHALL be read by screen readers as one item that joins its title, value, detail and, when present, the sample-data notice. The overview title SHALL be announced as a header.
+Each indicator SHALL be read by screen readers as one item that joins its title, the period it describes, its value, its detail and, when present, the sample-data notice. The overview title SHALL be announced as a header.
 
 #### Scenario: Screen reader reads an indicator
 
 - **WHEN** a screen reader focuses the revenue indicator showing sample data
-- **THEN** it reads "Faturamento da semana, R$ 48.250,00, +12% vs. semana anterior, dados de exemplo"
+- **THEN** it reads "Faturamento da semana, Semana passada (seg a dom), de 16/11 a 22/11, R$ 48.250,00, +12% vs. semana anterior, dados de exemplo"
 
 #### Scenario: Screen reader finds the title
 
 - **WHEN** a screen reader lists the headers of the screen
-- **THEN** it finds "Esta semana"
+- **THEN** it finds "Visão geral", a title that names no week

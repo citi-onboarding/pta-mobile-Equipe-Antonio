@@ -45,7 +45,7 @@ _Alternative:_ build them on every render. Rejected: anything that re-renders th
 
 ### D5 — Connection state from `@react-native-community/netinfo`
 
-`useIsOnline()` wraps `useNetInfo()` and returns `true`, `false` or `null` (unknown); only `false` warns. On the web the library follows the browser's online status. Version 12.0.1, the one listed for SDK 57 in `expo/bundledNativeModules.json`, added with `pnpm exec expo install` and pinned exactly (D8). It is a native module: **a new native build is required**; Expo Go already includes it.
+`useIsOnline()` wraps `useNetInfo()` and returns `true`, `false` or `null` (unknown); only `false` warns. On the web the library follows the browser's online status. Version 12.0.1, the one listed for SDK 57 in `expo/bundledNativeModules.json`, added with `pnpm exec expo install` and pinned exactly (architecture decision D8 in `docs/architecture/decisions.md`). It is a native module: **a new native build is required**; Expo Go already includes it.
 
 The hook warns (`false`) when `isConnected` is `false` or, on Android only, when `isInternetReachable` is `false`. On Android the library takes that from the operating system's own check of the network (`NET_CAPABILITY_VALIDATED`, the check behind the "connected, no internet" Wi-Fi icon), so a Wi-Fi without internet warns without extra traffic. On iOS and the web the library works reachability out with its own request to a test address, which some networks block, so there the hook keeps `isConnected`: the operating system's answer on iOS, `navigator.onLine` on the web. `null` still means unknown and never warns. Tests replace the library with its own Jest mock (`test/setup.ts`) and set the state through `setConnection` (`test/mocks/connection.ts`); every test starts online, because `jest.clearAllMocks()` keeps the value a mock returns.
 
@@ -73,6 +73,14 @@ _Alternative:_ a DistriLux palette. Not available: the client material defines n
 
 Each indicator is one accessible element whose label joins its visible texts, so a screen reader reads one sentence instead of four fragments. The overview title has the `header` role. The no-connection notice has the `alert` role, and when the connection is lost the screen calls `AccessibilityInfo.announceForAccessibility` once with the notice's text, so TalkBack and VoiceOver say it without the manager reaching it. A polite live region alone was not enough: on a Redmi Note 12 Pro 5G with Android 14, TalkBack did not announce the notice when it appeared, so the live region was removed to avoid a second reading on devices that do announce it. On the web the announcement call does nothing and the browser announces the `alert` role.
 
+### D8 — The revenue shows the last closed week
+
+DistriLux decided at the kickoff that a week runs from Monday to Sunday, that on Monday the report available is the one for the week that has just closed, and that "vendas" means revenue (RN-17). The PRD (US-013) still says "semana atual"; the PM updates it. So the two revenue indicators show the last closed week and compare it with the week before it, while the late and at-risk customers stay today's situation and say "Situação de hoje", so they are not read as last week's numbers. The overview title becomes "Visão geral", because the screen now mixes a closed week with today.
+
+A week closes when its Sunday ends: on a Sunday the week ending that day is still open and the last closed week is the one before; from Monday at midnight the week that ended on Sunday is the last closed one. `ManagerOverview` carries `weekStart` and `weekEnd`, the Monday and the Sunday as local calendar days, so that in sprint 3 the API says which week it measured; until then `sample-data.ts` derives them from today. The revenue and comparison indicators show "Semana passada (seg a dom), de DD/MM a DD/MM". The fields `weeklyRevenueCents` and `previousWeeklyRevenueCents` keep their names and change meaning (last closed week, and the week before it); `week-comparison.ts` does not change. The text "vs. semana anterior" stays: next to "Semana passada", "anterior" reads as the week before the one shown.
+
+_Alternatives:_ the current week up to today, or the same days of the previous week, or the last seven days (the options in the former open question). Rejected by DistriLux at the kickoff. Renaming the two revenue fields was also considered and left out: the meaning lives in `types.ts`, and the API that will fill them is not defined yet.
+
 ## Risks / Trade-offs
 
 - [Sample numbers read as real] → every indicator carries "dados de exemplo", driven by a flag in the data, so real data removes it without touching the screen.
@@ -89,10 +97,10 @@ Not applicable as data migration. Release: JavaScript and a native dependency, s
 
 ## Open Questions
 
-Deferrable: none changes the specs or the tasks of S1-03, all shape sprint 3. To be taken to DistriLux by the PM.
+Questions 1 and 2 are resolved and changed the specs (D8). The others are deferrable: none changes the specs or the tasks of S1-03, all shape sprint 3. To be taken to DistriLux by the PM.
 
-1. **Which week does the app show on Monday morning?** The client context describes Fernanda opening the app "Segunda, 8h, no carro" to see "o faturamento da semana". If the week starts on Monday, at that moment it holds almost no receivables and the comparison shows a fall of nearly 100%. Options: show the last complete week on Mondays; compare the current week up to today with the same days of the previous week; or define the week as the last seven days. The PRD does not define the week's boundaries.
-2. **"Vendas" or "faturamento"?** PRD 12.4 leaves open whether the numbers are invoiced revenue (receivables issued, RN-17) or the value of orders placed. The labels follow RN-17.
+1. **Which week does the app show on Monday morning?** Resolved by DistriLux at the kickoff: the last closed week, Monday to Sunday (D8).
+2. **"Vendas" or "faturamento"?** Resolved by DistriLux at the kickoff: revenue, receivables issued (RN-17) (D8).
 3. **Which time does "atualizado" mean once data is real?** US-016 asks for the time the app fetched the numbers; US-002 asks every screen for the time of the last successful ERP synchronization. They can differ by up to an hour. Showing both, or the older of the two, avoids overstating freshness.
 4. **Last numbers when the app opens offline:** US-016 asks for them "se houver". Keeping them between launches needs local storage — likely another native dependency and build — so it should be planned together with the API call.
 5. **Brand palette:** confirm the DistriLux colors, or that the CITi boilerplate's standard stays (PRD section 10).

@@ -1,9 +1,10 @@
-Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary; after review, H network without internet on Android, I screen-reader announcement.
+Each group is one phase of the CITi flow. Work moves in slices (one commit each): A money formatting, B four indicators, C sample data and update time, D literal-color check, E no-connection notice, F example removal, G change summary; after review, H network without internet on Android, I screen-reader announcement; after the manager's review, J last closed week.
 
 ## 1. SDD
 
 - [x] 1.1 Write the proposal, specification and design, tracing the task checklist and US-016
 - [x] 1.2 Validate with `pnpm spec:validate`
+- [x] 1.3 J — Update the specification and the design for the last closed week, Monday to Sunday, and today's situation on the customer indicators (D8)
 
 ## 2. Red
 
@@ -14,6 +15,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 2.5 E — Install netinfo with `pnpm exec expo install @react-native-community/netinfo` (the tests mock it); developer writes failing tests for `useIsOnline` (online, offline, unknown) and for the no-connection notice
 - [x] 2.6 H — Developer writes failing tests for an Android network without internet (warn) and for the same state on iOS and the web (no warning)
 - [x] 2.7 I — Developer writes failing tests for the announcement: said once when the connection is lost, not while online or unknown, not again on redraw
+- [x] 2.8 J — Developer writes failing tests for the last closed week (Sunday, Monday from midnight, turn of the year), the week named on both revenue indicators, "Situação de hoje" on the customer indicators, and a title that names no week
 
 ## 3. Green
 
@@ -24,6 +26,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.5 E — Add the `warning.soft` and `warning.strong` tokens; implement the hook and the notice
 - [x] 3.6 H — Read `isInternetReachable` on Android in `useIsOnline`
 - [x] 3.7 I — Announce the notice when the connection is lost; remove the live region
+- [x] 3.8 J — Add `weekStart` and `weekEnd` to `ManagerOverview`, derive them from today in `sample-data.ts`, and show the week and today's situation on the indicators
 
 ## 4. Refactor
 
