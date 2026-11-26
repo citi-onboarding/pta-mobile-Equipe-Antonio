@@ -169,15 +169,18 @@ describe("ManagerHomeScreen", () => {
       ).toBeOnTheScreen();
     });
 
-    it("says there is nothing to compare when the previous week had no revenue", async () => {
-      await renderOverview({ previousWeeklyRevenueCents: 0 });
+    it.each([0, -100])(
+      "says there is nothing to compare when the previous week had %i cents",
+      async (previousWeeklyRevenueCents) => {
+        await renderOverview({ previousWeeklyRevenueCents });
 
-      const revenue = card("card-revenue");
-      expect(
-        revenue.getByText("sem semana anterior para comparar"),
-      ).toBeOnTheScreen();
-      expect(revenue.queryByText(/%/)).not.toBeOnTheScreen();
-    });
+        const revenue = card("card-revenue");
+        expect(
+          revenue.getByText("sem semana anterior para comparar"),
+        ).toBeOnTheScreen();
+        expect(revenue.queryByText(/%/)).not.toBeOnTheScreen();
+      },
+    );
   });
 
   describe("previous week comparison indicator", () => {
@@ -241,15 +244,18 @@ describe("ManagerHomeScreen", () => {
       expect(comparison.queryByText("-0%")).not.toBeOnTheScreen();
     });
 
-    it("shows a dash when there is nothing to compare", async () => {
-      await renderOverview({ previousWeeklyRevenueCents: 0 });
+    it.each([0, -100])(
+      "shows a dash when the previous week had %i cents",
+      async (previousWeeklyRevenueCents) => {
+        await renderOverview({ previousWeeklyRevenueCents });
 
-      const comparison = card("card-comparison");
-      expect(comparison.getByText("—")).toBeOnTheScreen();
-      expect(
-        comparison.getByText("sem semana anterior para comparar"),
-      ).toBeOnTheScreen();
-    });
+        const comparison = card("card-comparison");
+        expect(comparison.getByText("—")).toBeOnTheScreen();
+        expect(
+          comparison.getByText("sem semana anterior para comparar"),
+        ).toBeOnTheScreen();
+      },
+    );
   });
 
   describe("late customers indicator", () => {
