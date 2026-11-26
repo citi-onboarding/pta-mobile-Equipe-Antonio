@@ -65,6 +65,31 @@ describe("ManagerHomeScreen", () => {
       ]);
     });
 
+    it("separates the week's indicators from today's, the week first", async () => {
+      await renderOverview();
+
+      const sections = screen
+        .getAllByTestId(/^section-/)
+        .map((element) => element.props.testID);
+      expect(sections).toEqual(["section-week", "section-today"]);
+
+      const week = within(screen.getByTestId("section-week"));
+      expect(
+        week.getByRole("header", { name: "Semana passada" }),
+      ).toBeOnTheScreen();
+      expect(week.getByTestId("card-revenue")).toBeOnTheScreen();
+      expect(week.getByTestId("card-comparison")).toBeOnTheScreen();
+      expect(week.queryByTestId("card-late")).not.toBeOnTheScreen();
+      expect(week.queryByTestId("card-risk")).not.toBeOnTheScreen();
+
+      const today = within(screen.getByTestId("section-today"));
+      expect(today.getByRole("header", { name: "Hoje" })).toBeOnTheScreen();
+      expect(today.getByTestId("card-late")).toBeOnTheScreen();
+      expect(today.getByTestId("card-risk")).toBeOnTheScreen();
+      expect(today.queryByTestId("card-revenue")).not.toBeOnTheScreen();
+      expect(today.queryByTestId("card-comparison")).not.toBeOnTheScreen();
+    });
+
     it("keeps the content clear of the system bars", async () => {
       await renderOverview();
 
@@ -480,6 +505,15 @@ describe("ManagerHomeScreen", () => {
         screen.getByRole("header", { name: "Visão geral" }),
       ).toBeOnTheScreen();
       expect(screen.queryByText("Esta semana")).not.toBeOnTheScreen();
+    });
+
+    it("announces the overview title and then the two section titles as headers", async () => {
+      await renderOverview();
+
+      const headers = screen
+        .getAllByRole("header")
+        .map((element) => element.props.children);
+      expect(headers).toEqual(["Visão geral", "Semana passada", "Hoje"]);
     });
   });
 });
