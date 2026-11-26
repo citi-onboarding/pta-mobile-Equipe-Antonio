@@ -18,9 +18,15 @@ const OVERVIEW: ManagerOverview = {
   riskCustomers: { high: 3, medium: 2 },
   updatedAt: new Date(2026, 10, 24, 14, 32),
   isSample: true,
+  weekStart: new Date(2026, 10, 16),
+  weekEnd: new Date(2026, 10, 22),
 };
 
 const NOTICE = "Sem conexão. Mostrando os últimos números carregados.";
+
+const LAST_WEEK = "Semana passada (seg a dom), de 16/11 a 22/11";
+
+const TODAY = "Situação de hoje";
 
 const NOW = new Date(2026, 10, 24, 15, 0);
 
@@ -69,6 +75,48 @@ describe("ManagerHomeScreen", () => {
       expect(style.paddingBottom).toBeGreaterThanOrEqual(
         TEST_METRICS.insets.bottom,
       );
+    });
+  });
+
+  describe("last closed week", () => {
+    it("on a Sunday, shows the week before the one that ends that day", async () => {
+      jest.setSystemTime(new Date(2026, 10, 29, 23, 59));
+      await renderWithProviders(<ManagerHomeScreen />);
+
+      const revenue = card("card-revenue");
+      expect(
+        revenue.getByText("Semana passada (seg a dom), de 16/11 a 22/11"),
+      ).toBeOnTheScreen();
+      expect(revenue.queryByText(/23\/11 a 29\/11/)).not.toBeOnTheScreen();
+    });
+
+    it("on a Monday, from midnight on, shows the week that ended yesterday", async () => {
+      jest.setSystemTime(new Date(2026, 10, 30, 0, 0));
+      await renderWithProviders(<ManagerHomeScreen />);
+
+      expect(
+        card("card-revenue").getByText(
+          "Semana passada (seg a dom), de 23/11 a 29/11",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("shows a week that crosses the turn of the year", async () => {
+      jest.setSystemTime(new Date(2027, 0, 4, 8, 0));
+      await renderWithProviders(<ManagerHomeScreen />);
+
+      expect(
+        card("card-revenue").getByText(
+          "Semana passada (seg a dom), de 28/12 a 03/01",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("says which week both revenue indicators show", async () => {
+      await renderOverview();
+
+      expect(card("card-revenue").getByText(LAST_WEEK)).toBeOnTheScreen();
+      expect(card("card-comparison").getByText(LAST_WEEK)).toBeOnTheScreen();
     });
   });
 
@@ -193,6 +241,7 @@ describe("ManagerHomeScreen", () => {
 
       const late = card("card-late");
       expect(late.getByText("Clientes em atraso")).toBeOnTheScreen();
+      expect(late.getByText(TODAY)).toBeOnTheScreen();
       expect(late.getByText("6")).toBeOnTheScreen();
       expect(late.getByText("R$ 18.500,50 vencidos")).toBeOnTheScreen();
     });
@@ -212,6 +261,7 @@ describe("ManagerHomeScreen", () => {
 
       const risk = card("card-risk");
       expect(risk.getByText("Clientes em risco")).toBeOnTheScreen();
+      expect(risk.getByText(TODAY)).toBeOnTheScreen();
       expect(risk.getByText("3 alto · 2 médio")).toBeOnTheScreen();
     });
 
@@ -229,6 +279,7 @@ describe("ManagerHomeScreen", () => {
       const revenue = card("card-revenue");
       expect(revenue.getByText("R$ 48.250,00")).toBeOnTheScreen();
       expect(revenue.getByText("+12% vs. semana anterior")).toBeOnTheScreen();
+      expect(revenue.getByText(LAST_WEEK)).toBeOnTheScreen();
       expect(screen.getAllByText("dados de exemplo")).toHaveLength(4);
       expect(screen.getByText("atualizado às 15:00")).toBeOnTheScreen();
     });
@@ -412,22 +463,23 @@ describe("ManagerHomeScreen", () => {
 
       expect(
         screen.getByLabelText(
-          "Faturamento da semana, R$ 48.250,00, +12% vs. semana anterior, dados de exemplo",
+          "Faturamento da semana, Semana passada (seg a dom), de 16/11 a 22/11, R$ 48.250,00, +12% vs. semana anterior, dados de exemplo",
         ),
       ).toBeOnTheScreen();
       expect(
         screen.getByLabelText(
-          "Clientes em risco, 3 alto · 2 médio, dados de exemplo",
+          "Clientes em risco, Situação de hoje, 3 alto · 2 médio, dados de exemplo",
         ),
       ).toBeOnTheScreen();
     });
 
-    it("announces the overview title as a header", async () => {
+    it("announces the overview title as a header that names no week", async () => {
       await renderOverview();
 
       expect(
-        screen.getByRole("header", { name: "Esta semana" }),
+        screen.getByRole("header", { name: "Visão geral" }),
       ).toBeOnTheScreen();
+      expect(screen.queryByText("Esta semana")).not.toBeOnTheScreen();
     });
   });
 });
