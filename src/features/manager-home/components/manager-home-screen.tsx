@@ -3,7 +3,7 @@ import { ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useIsOnline } from "@/shared/hooks";
-import { formatCurrency } from "@/shared/utils";
+import { formatCurrency, formatDayMonth } from "@/shared/utils";
 
 import { getSampleOverview } from "../sample-data";
 import type { ManagerOverview } from "../types";
@@ -18,9 +18,13 @@ export type ManagerHomeScreenProps = {
 
 const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
 
+const TODAY = "Situação de hoje";
+
 /**
- * The sales manager's home (US-016): the week's four indicators, in the
- * order the DocuData task lists them, and when they were obtained.
+ * The sales manager's home (US-016): the four indicators, in the order the
+ * DocuData task lists them, and when they were obtained. The revenue
+ * indicators describe the last closed week and say which one; the customer
+ * indicators describe today (design decision D8).
  *
  * Without data it shows the sample numbers. They are created once, when the
  * screen first appears, and kept: creating them on every render would move
@@ -41,6 +45,8 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
   const {
     weeklyRevenueCents,
     previousWeeklyRevenueCents,
+    weekStart,
+    weekEnd,
     lateCustomers,
     riskCustomers,
     updatedAt,
@@ -52,6 +58,7 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
     previousWeeklyRevenueCents,
   );
   const changeText = change === null ? null : formatPercent(change);
+  const lastWeek = `Semana passada (seg a dom), de ${formatDayMonth(weekStart)} a ${formatDayMonth(weekEnd)}`;
 
   return (
     <ScrollView
@@ -68,11 +75,12 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
         accessibilityRole="header"
         className="font-semibold text-2xl text-ink"
       >
-        Esta semana
+        Visão geral
       </Text>
       <IndicatorCard
         testID="card-revenue"
         title="Faturamento da semana"
+        period={lastWeek}
         value={formatCurrency(weeklyRevenueCents)}
         detail={
           changeText === null
@@ -84,6 +92,7 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
       <IndicatorCard
         testID="card-comparison"
         title="Comparação com a semana anterior"
+        period={lastWeek}
         value={changeText ?? "—"}
         detail={
           changeText === null
@@ -95,6 +104,7 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
       <IndicatorCard
         testID="card-late"
         title="Clientes em atraso"
+        period={TODAY}
         value={String(lateCustomers.count)}
         detail={
           lateCustomers.count === 0
@@ -106,6 +116,7 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
       <IndicatorCard
         testID="card-risk"
         title="Clientes em risco"
+        period={TODAY}
         value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
         isSample={isSample}
       />
