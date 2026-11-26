@@ -70,6 +70,14 @@ function makeRepo({
   return root;
 }
 
+/** Writes a file into a skill's source tree and returns its absolute path. */
+function writeSkillFile(root, name, relative, content) {
+  const file = path.join(root, ".agents", "skills", name, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content, "utf8");
+  return file;
+}
+
 /** Adds a vendored, non-CITi skill (for example `better-ui`) to a repo. */
 function addVendoredSkill(root, name = "better-ui") {
   const dir = path.join(root, ".agents", "skills", name);
@@ -198,6 +206,91 @@ describe("checkCitiSkills", () => {
     assert.equal(problems.length, 1);
     assert.ok(problems[0].includes("divergiu"));
     assert.ok(problems[0].includes(".agents/skills/"));
+  });
+
+  it("reports a copied mirror whose reference file drifted", () => {
+    const root = makeRepo();
+    const source = writeSkillFile(
+      root,
+      "citi-playbook",
+      "references/x.md",
+      "# first\n",
+    );
+
+    syncMirror({ root, mode: "copy" });
+    fs.writeFileSync(source, "# second\n", "utf8");
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/x.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("reports a file missing from a copied mirror", () => {
+    const root = makeRepo();
+    writeSkillFile(root, "citi-playbook", "references/x.md", "# first\n");
+
+    syncMirror({ root, mode: "copy" });
+    fs.rmSync(
+      path.join(claudeSkillsDir(root), "citi-playbook", "references", "x.md"),
+    );
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/x.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("reports an extra file in a copied mirror", () => {
+    const root = makeRepo();
+    writeSkillFile(root, "citi-playbook", "references/x.md", "# first\n");
+
+    syncMirror({ root, mode: "copy" });
+    fs.writeFileSync(
+      path.join(
+        claudeSkillsDir(root),
+        "citi-playbook",
+        "references",
+        "stray.md",
+      ),
+      "# only in the copy\n",
+      "utf8",
+    );
+
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 1);
+    assert.ok(
+      problems[0].includes(".claude/skills/citi-playbook/references/stray.md"),
+    );
+    assert.ok(problems[0].includes("pnpm skills:sync"));
+  });
+
+  it("lists at most five files per skill and says how many were left out", () => {
+    const root = makeRepo();
+    const sources = Array.from({ length: 8 }, (_, index) =>
+      writeSkillFile(
+        root,
+        "citi-playbook",
+        `references/r${index + 1}.md`,
+        "# first\n",
+      ),
+    );
+
+    syncMirror({ root, mode: "copy" });
+    for (const source of sources)
+      fs.writeFileSync(source, "# second\n", "utf8");
+
+    const problems = problemsOf(root);
+    const listed = problems.filter((problem) =>
+      problem.includes(".claude/skills/citi-playbook/references/"),
+    );
+    assert.equal(listed.length, 5);
+    assert.equal(problems.length, 6);
+    assert.ok(problems[5].includes("mais 3 arquivos"));
   });
 
   it("identifies an unresolved symlink as such", () => {
