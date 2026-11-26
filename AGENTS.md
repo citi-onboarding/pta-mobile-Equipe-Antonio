@@ -91,6 +91,7 @@ Full text, enforcement, and rationale: `docs/architecture/overview.md`.
 ## Interface and visual identity
 
 - Every user-visible change follows the DistriLux visual identity owned by the `citi-distrilux-design` skill: load it before writing UI code, map each color, font, radius and duration to its tokens, and keep rule R6.
+- Until the v2 token migration lands (its own OpenSpec change), code already on `develop` or in an open pull request may keep the boilerplate color classes. The migration replaces them, and new screens use the DistriLux tokens as soon as they exist. Rule R6 applies throughout.
 - The skill routes generic interface quality to the vendored skills: accessibility to `better-accessibility`, color and contrast to `better-colors`, type to `better-typography`, structure to `better-layout`, surfaces and icons to `better-ui`, motion to `better-motion`, copy to `better-writing`, and building from a design file to `build-design`.
 - Interface copy is Brazilian Portuguese and follows the voice in the skill's `references/brand.md`.
 - Check a user-visible change in both light and dark color schemes, on Android and web, before handing it off.
