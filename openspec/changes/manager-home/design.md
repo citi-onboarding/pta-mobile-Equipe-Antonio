@@ -33,7 +33,7 @@ _Alternative:_ `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 
 ### D3 — Percentage rounding
 
-The change is rounded on its absolute value and the sign applied afterwards; zero prints "0%".
+The change is rounded on its absolute value and the sign applied afterwards; zero prints "0%". A previous week of 0 cents or less gives no percentage: there is nothing to compare against, and the integer division assumes a positive divisor (from -100 to 100 cents it would print "-199%"). The revenue (RN-17) should never be negative; the guard keeps a cancellation-heavy week from showing a wrong number if the API ever sends one.
 
 _Alternative:_ `Math.round` on the signed value. Rejected: it rounds halves toward positive infinity, so +12.5% shows "+13%" and -12.5% shows "-12%", and -0.4% becomes "-0%".
 

@@ -35,6 +35,7 @@ Each group is one phase of the CITi flow. Work moves in slices (one commit each)
 - [x] 3.9 J — Wrap the week's and today's indicators in two titled sections
 - [x] 3.10 J — Replace `weekStart` and `weekEnd` with `week` in `ManagerOverview`; implement `lastClosedWeek` in Recife time and the day-month formatting from text; show the approved titles; remove "Visão geral" and the cards' period lines
 - [x] 3.11 K — Use tabular figures in the indicator values and details
+- [x] 3.12 L — Show no percentage when the previous week has 0 cents or less (review of 2026-11-26)
 
 ## 4. Refactor
 

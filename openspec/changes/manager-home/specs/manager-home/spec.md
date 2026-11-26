@@ -78,7 +78,7 @@ The app SHALL show the revenue of the last closed week in reais with cents and, 
 
 #### Scenario: The week before has no revenue
 
-- **WHEN** the week before the last closed week has 0 cents
+- **WHEN** the week before the last closed week has 0 cents or less
 - **THEN** the revenue indicator shows "sem semana anterior para comparar" and no percentage
 
 ### Requirement: Previous week comparison indicator
@@ -102,7 +102,7 @@ The app SHALL show, as an indicator of its own, the percentage change of the las
 
 #### Scenario: Nothing to compare
 
-- **WHEN** the week before the last closed week has 0 cents
+- **WHEN** the week before the last closed week has 0 cents or less
 - **THEN** the comparison indicator shows "—" and "sem semana anterior para comparar"
 
 ### Requirement: Late customers indicator
