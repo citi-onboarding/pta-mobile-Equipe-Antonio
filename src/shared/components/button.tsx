@@ -13,16 +13,18 @@ export type ButtonProps = {
 };
 
 // Colors come from the tokens through utility classes (R6) — no hex here.
+// Every label meets WCAG AA (4.5:1) at rest and while pressed, on `surface`
+// and `background`; `brand` alone (3.62–3.95:1) does not.
 const container: Record<ButtonVariant, string> = {
-  primary: "bg-brand active:bg-brand-dark",
-  secondary: "bg-surface border border-brand active:bg-background",
+  primary: "bg-brand-dark active:bg-brand-pressed",
+  secondary: "bg-surface border border-brand-dark active:bg-background",
   ghost: "bg-transparent",
 };
 
 const label: Record<ButtonVariant, string> = {
   primary: "text-ink-inverse",
-  secondary: "text-brand",
-  ghost: "text-brand",
+  secondary: "text-brand-dark",
+  ghost: "text-brand-dark",
 };
 
 export function Button({
