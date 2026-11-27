@@ -51,16 +51,16 @@ Let the sales manager see, on her phone, which active customers are at high or m
 
 ## Validations executed
 
-Run on Node 24.21.0 and pnpm 10.24.0, on the branch with every slice committed:
+Run on 2026-11-26, on Node 24.21.0 and pnpm 10.24.0, after rebasing the branch onto `develop` (S1-03 merged). The `pnpm verify` steps ran one by one, with Jest serial (`jest -i`) to stay within the machine's memory:
 
 | Command                                                   | Result                                                                                                                                                                                                           |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`                                       | `All matched files use Prettier code style!`                                                                                                                                                                     |
-| `pnpm verify`                                             | typecheck and lint clean; `Test Suites: 16 passed, 16 total`, `Tests: 154 passed, 154 total`; tooling `tests 18`, `pass 18`, `fail 0`; OpenSpec `Totals: 2 passed, 0 failed`; skills checked                     |
-| `pnpm test:coverage`                                      | All files: statements 95.18, branches 92.36, functions 91.22, lines 97.05; `features/churn-risk` 100 on every metric                                                                                             |
+| `pnpm verify`                                             | typecheck and lint clean; `Test Suites: 17 passed, 17 total`, `Tests: 178 passed, 178 total`; tooling `fail 0`; OpenSpec `Totals: 2 passed, 0 failed`; skills checked (`17 skills espelhadas`)                   |
+| `pnpm test:coverage`                                      | All files: statements 95.63, branches 92.64, functions 91.93, lines 97.35                                                                                                                                        |
 | `pnpm spec:validate` (`openspec validate --all --strict`) | `✓ change/churn-risk`, `✓ change/manager-home`, `Totals: 2 passed, 0 failed (2 items)`                                                                                                                           |
 | `pnpm build`                                              | Android, iOS and web bundled; static routes `/`, `/_sitemap`, `/churn-risk`, `/+not-found`; `Exported: dist`                                                                                                     |
-| Web export at 360×780 and 390×844 (built-in browser)      | card opens `/churn-risk` with the same "3 alto · 2 médio"; five rows, both badges, wrapped reasons; browser back and "Voltar" return to `/`; direct `/churn-risk` + "Voltar" goes to `/`; no horizontal overflow |
+| Web export at 360×780 and 390×844, before the rebase      | card opens `/churn-risk` with the same "3 alto · 2 médio"; five rows, both badges, wrapped reasons; browser back and "Voltar" return to `/`; direct `/churn-risk` + "Voltar" goes to `/`; no horizontal overflow |
 | Android by hand (Expo Go, SDK 57)                         | Pending: navigation, hardware back, badges and a long reason on a phone, plus the screenshot for the pull request                                                                                                |
 
 `pnpm run doctor` did not run: this change touches no dependency and no `app.json`.

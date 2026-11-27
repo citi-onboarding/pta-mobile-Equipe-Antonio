@@ -9,7 +9,7 @@ The sales manager (Fernanda, role MANAGER) needs to know which customers are dri
 - Cover the four states of a read: loading, success with customers, success with nobody at risk ("Nenhum cliente em risco agora"), and failure with an accessible retry action. Local samples work offline.
 - Add semantic color tokens for the high and medium bands to `src/styles/tokens.json`.
 - Add a route that only renders the list, with normal back navigation to the overview.
-- Make the "Clientes em risco" indicator of the overview open the list (integration agreed with the task owner: it ships in this pull request, because this branch already starts from S1-03). The overview indicator and the list show the same high and medium counts from the same agreed sample set: 3 high and 2 medium.
+- Make the "Clientes em risco" indicator of the overview open the list (integration agreed with the task owner: it ships in this pull request, because S1-03 is already merged into `develop` and this branch is rebased onto it). The overview indicator and the list show the same high and medium counts from the same agreed sample set: 3 high and 2 medium.
 
 ### Decisions agreed with the task owner
 
