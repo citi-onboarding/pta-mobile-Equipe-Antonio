@@ -23,7 +23,7 @@ Let the sales manager see, on her phone, which active customers are at high or m
   - `hooks/use-churn-risk.ts` reads the source and tracks loading, success, error and retry; only the most recent read may change the state.
   - `components/` draws the list, a row (one accessible element, read as "Construtora Exemplo, carteira de Patrícia, risco Alto, …") and the band badge, whose alert icon (a triangle for high, a circle for medium) is drawn with `react-native-svg`, stroked with the band's token color and hidden from screen readers.
 - **`src/shared/utils/time.ts`**: `formatCalendarDate` turns `"2026-11-23"` into `"23/11/2026"` by rearranging text, never through `Date`, and throws `RangeError` for anything that is not a real calendar date.
-- **`src/shared/components/button.tsx`**: an optional `accessibilityLabel`, so a short visible label ("Voltar") can be announced in full ("Voltar para a tela inicial"); after the pull request review, every variant draws with `brand.dark` and the primary presses to `brand.pressed`, so every label meets WCAG AA (design D10).
+- **`src/shared/components/button.tsx`**: an optional `accessibilityLabel`, so a short visible label ("Voltar") can be announced in full ("Voltar para a tela inicial"), and an optional `accessibilityHint`; after the pull request review, every variant draws with `brand.dark` and the primary presses to `brand.pressed`, so every label meets WCAG AA (design D10).
 - **`src/styles/tokens.json`**: semantic tokens `risk.high.{soft,strong}` and `risk.medium.{soft,strong}`, and `brand.pressed` (`#244A70`) for the pressed primary `Button`; existing classes are unchanged.
 - **`src/features/manager-home/`**: `IndicatorCard` takes an optional `onPress` and hint and then renders a pressable with the `button` role; `ManagerHomeScreen` takes an optional `onOpenRiskList` and passes it to the risk indicator alone. The feature does not import `churn-risk` and does not know its path (R2).
 - **Routes**: `src/app/churn-risk.tsx` renders the screen and supplies back navigation (`router.back()` with history, `router.replace("/")` without); `src/app/index.tsx` points the risk indicator at `/churn-risk`. The root layout keeps expo-router's `Slot`, which already keeps a back history (design D7).
@@ -46,7 +46,7 @@ Let the sales manager see, on her phone, which active customers are at high or m
 - **Native build**: not required. No dependency, `app.json`, config plugin or permission change: JavaScript only.
 - **API and data**: no network call and no ERP access (RN-14). In sprint 3 a portal adapter implements `ChurnRiskSource` with `httpClient` and replaces `sampleChurnRiskSource`.
 - **Environment, security and privacy**: no new variable or secret; sample records are fictional and say "Exemplo".
-- **Accessibility**: actionable controls have a role and a label; each row is one spoken sentence that names the seller through the portfolio ("carteira de Patrícia") instead of guessing a gender; the title is a header; the error is a polite alert; safe-area insets are respected. Texts this feature draws meet WCAG AA (badges 6.80:1 and 6.37:1, sample notice 4.61:1, seller and date 4.83:1, error 6.37:1), and so do its controls after the review fix: "Voltar" (ghost, `brand.dark` on `background`) 6.11:1, "Tentar novamente" (primary, `ink.inverse` on `brand.dark`) 6.66:1 and 9.18:1 pressed on `brand.pressed`; the secondary variant, unused here, 6.66:1 and 6.11:1 pressed. Before the fix they were 3.62:1 and 3.95:1. The badge icon is hidden from screen readers; the row already says "risco Alto".
+- **Accessibility**: actionable controls have a role and a label that contains their visible label (WCAG 2.5.3): "Voltar para a tela inicial", and "Tentar novamente" with the hint "Carrega a lista de clientes em risco outra vez"; the counts and the calculation dates use tabular figures; each row is one spoken sentence that names the seller through the portfolio ("carteira de Patrícia") instead of guessing a gender; the title is a header; the error is a polite alert; safe-area insets are respected. Texts this feature draws meet WCAG AA (badges 6.80:1 and 6.37:1, sample notice 4.61:1, seller and date 4.83:1, error 6.37:1), and so do its controls after the review fix: "Voltar" (ghost, `brand.dark` on `background`) 6.11:1, "Tentar novamente" (primary, `ink.inverse` on `brand.dark`) 6.66:1 and 9.18:1 pressed on `brand.pressed`; the secondary variant, unused here, 6.66:1 and 6.11:1 pressed. Before the fix they were 3.62:1 and 3.95:1. The badge icon is hidden from screen readers; the row already says "risco Alto".
 - **Compatibility and risk**: `tokens.json` keeps every existing class. The home screen's update time changes after returning from the list (accepted, design D7).
 
 ## Validations executed
@@ -71,16 +71,16 @@ Each slice (A calendar date and selection, B source and hook, C list, badge and 
 
 ### After the pull request review (2026-11-27)
 
-The review of PR #4 asked for AA contrast on the list's controls, an icon on the band badge and auditable Red evidence. Slice F (tasks group 6) ran on Node 24.21.0 and pnpm 10.24.0, with Jest serial (`-i`):
+The review of PR #4 asked for AA contrast on the list's controls, an icon on the band badge and auditable Red evidence: slice F (tasks 6.1 to 6.5). A second review of the task against the code then found two more gaps, fixed before the reply as slice G (tasks 6.6 to 6.9): the retry was announced as "Tentar carregar os clientes em risco novamente", which does not contain its visible label "Tentar novamente" (WCAG 2.5.3), and the counts and dates did not use the tabular figures the overview uses. Final gates, after both slices, on Node 24.21.0 and pnpm 10.24.0, with Jest serial (`-i`):
 
-| Command                                               | Result                                                                                                                                                                                                    |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                   | `All matched files use Prettier code style!`                                                                                                                                                              |
-| `pnpm verify` (steps one by one)                      | typecheck and lint clean; `Test Suites: 17 passed, 17 total`, `Tests: 187 passed, 187 total`; tooling `pass 29`, `fail 0`; OpenSpec `Totals: 2 passed, 0 failed (2 items)`; skills `17 skills espelhadas` |
-| `pnpm test:coverage`                                  | All files: statements 95.69, branches 92.64, functions 92.06, lines 97.39                                                                                                                                 |
-| `pnpm build`                                          | static routes `/`, `/_sitemap`, `/churn-risk`, `/+not-found`; `Exported: dist`                                                                                                                            |
-| Web, exported build at 360 and 390 px, light and dark | the list shows the triangle on "Alto", the circle on "Médio" and "Voltar" in `brand.dark`; dark mode renders the same light screen (no dark tokens until the v2 migration)                                |
-| Mutation: ghost label back to `text-brand`            | the `Button` and list contrast tests fail with `ghost: #4684C0 on #F5F5F5 3.62:1` and `Voltar: #4684C0 on #F5F5F5 3.62:1`                                                                                 |
+| Command                                               | Result                                                                                                                                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                   | `All matched files use Prettier code style!`                                                                                                                                                                        |
+| `pnpm verify` (steps one by one)                      | typecheck and lint clean; `Test Suites: 17 passed, 17 total`, `Tests: 190 passed, 190 total`; tooling `pass 29`, `fail 0`; OpenSpec `Totals: 2 passed, 0 failed (2 items)`; skills `17 skills espelhadas`           |
+| `pnpm test:coverage`                                  | All files: statements 95.71, branches 92.64, functions 92.06, lines 97.40                                                                                                                                           |
+| `pnpm build`                                          | static routes `/`, `/_sitemap`, `/churn-risk`, `/+not-found`; `Exported: dist`                                                                                                                                      |
+| Web, exported build at 360 and 390 px, light and dark | the list shows the triangle on "Alto", the circle on "Médio", "Voltar" in `brand.dark` and tabular figures in the counts and dates; dark mode renders the same light screen (no dark tokens until the v2 migration) |
+| Mutation: ghost label back to `text-brand`            | the `Button` and list contrast tests fail with `ghost: #4684C0 on #F5F5F5 3.62:1` and `Voltar: #4684C0 on #F5F5F5 3.62:1`                                                                                           |
 
 ### Red evidence
 
@@ -112,6 +112,32 @@ Tests:       1 failed, 25 skipped, 26 total
 ```
 
 The two "press shows" tests pass in Red by design: they guard against a fix that would use the same color at rest and while pressed. Green on `8c76549`: the same three commands report `5 passed`, `3 passed` and `1 passed`.
+
+**Slice G, captured during the cycle.** Tests committed in `be3f903`, before the implementation in `811ec47`:
+
+```text
+$ pnpm test src/shared/components/__tests__/button.test.tsx -t "accessibility" -i
+  ✓ announces the accessibility label and keeps the visible label
+  ✕ gives screen readers the accessibility hint
+      Expected: "Carrega a lista de clientes em risco outra vez"
+      Received: undefined
+Tests:       1 failed, 9 skipped, 1 passed, 11 total
+
+$ pnpm test src/features/churn-risk/__tests__/churn-risk-screen.test.tsx -t "retry|voice control|tabular figures" -i
+  ✕ shows an understandable error and an accessible retry when the read fails
+  ✕ loads again on retry and replaces the error with the list
+  ✕ shows the error again when the retry fails too
+  ✕ keeps the back and retry labels at WCAG AA contrast on the list, at rest and pressed
+      Unable to find an element with role: button, name: Tentar novamente
+  ✕ names each control with its visible label, so voice control finds it
+      Expected substring: "Tentar novamente"
+      Received string:    "Tentar carregar os clientes em risco novamente"
+  ✕ draws the counts and the calculation dates with tabular figures
+      Received has value: undefined
+Tests:       6 failed, 22 skipped, 28 total
+```
+
+The first `Button` test passes in Red: only its example changed, to a label that its spoken name contains. Green on `811ec47`: `2 passed` and `6 passed`; full suite `190 passed` after the refactor `87dfb72`.
 
 **Slices A to D, reproduced on 2026-11-27, after the fact.** The outputs of the original Red runs were not kept. These are **later reproductions, not captures of the original runs**: each one checks out the commit before the slice's implementation in a temporary worktree, applies the slice's test files from the implementation commit (slice B committed its tests on their own, so it runs as is), and runs `jest -i` on those files. A and C mostly fail because the module under test did not exist yet, not on an assertion; that is recorded as it happened.
 
