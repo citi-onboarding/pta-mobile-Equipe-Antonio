@@ -1,14 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { formatCalendarDate } from "@/shared/utils";
 
 import type { ListedRecord } from "../types";
 import { bandName, RiskBandBadge } from "./risk-band-badge";
-
-/** The date lines up digit by digit (citi-distrilux-design, quantities). */
-const styles = StyleSheet.create({
-  numbers: { fontVariant: ["tabular-nums"] },
-});
+import { typography } from "./typography";
 
 /**
  * One customer at risk: name, seller, band, main reason and calculation date.
@@ -47,7 +43,10 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
       <Text testID="churn-risk-reason" className="font-sans text-base text-ink">
         {record.reason}
       </Text>
-      <Text className="font-sans text-xs text-ink-muted" style={styles.numbers}>
+      <Text
+        className="font-sans text-xs text-ink-muted"
+        style={typography.numbers}
+      >
         {calculated}
       </Text>
     </View>

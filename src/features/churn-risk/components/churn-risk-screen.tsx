@@ -1,10 +1,4 @@
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/shared/components";
@@ -12,6 +6,7 @@ import { Button } from "@/shared/components";
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type { ChurnRiskSource } from "../types";
 import { ChurnRiskRow } from "./churn-risk-row";
+import { typography } from "./typography";
 
 export type ChurnRiskScreenProps = {
   /** Where the records come from; the local samples by default. */
@@ -30,11 +25,6 @@ const RETRY = {
   label: "Tentar novamente",
   hint: "Carrega a lista de clientes em risco outra vez",
 };
-
-/** Counts line up digit by digit (citi-distrilux-design, quantities). */
-const styles = StyleSheet.create({
-  numbers: { fontVariant: ["tabular-nums"] },
-});
 
 /**
  * The failed read: a plain-language message, announced as a polite alert,
@@ -105,7 +95,7 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
         <>
           <Text
             className="font-medium text-base text-ink"
-            style={styles.numbers}
+            style={typography.numbers}
           >
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>

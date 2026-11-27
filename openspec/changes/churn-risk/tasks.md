@@ -45,5 +45,5 @@ Slice F covers the three points of Kaio's review: control contrast, the badge ic
 - [x] 6.6 SDD — A second review of the task against the code found two more gaps: the retry's spoken name does not contain its visible label (WCAG 2.5.3), and the counts and dates do not use tabular figures (brand rule, as in the overview). Update the specification and design D9
 - [x] 6.7 Red — Developer writes failing tests: the retry button is named "Tentar novamente" with its hint, every control's spoken name contains its visible label, the shared `Button` forwards `accessibilityHint`, and the counts and dates use tabular figures
 - [x] 6.8 Green — Add the optional `accessibilityHint` to the shared `Button`; rename the retry and give it the hint; apply tabular figures to the counts and dates
-- [ ] 6.9 Refactor — Keep every test green before and after
+- [x] 6.9 Refactor — Keep every test green before and after
 - [ ] 6.10 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; review the badge and buttons with `citi-distrilux-design` in light and dark color schemes on Android and the web, and replace the screenshots in the pull request
