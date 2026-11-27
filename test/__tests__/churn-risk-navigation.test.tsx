@@ -47,7 +47,8 @@ const COUNTS = /^\d+ alto · \d+ médio$/;
 async function openFrom(initialUrl: string) {
   const rendered = renderRouter(ROUTES, { initialUrl });
   await (rendered as unknown as Promise<unknown>);
-  await screen.findByRole("header");
+  // The home screen has one header per section; the list has one.
+  await screen.findAllByRole("header");
   return { pathname: () => rendered.getPathname() };
 }
 
@@ -77,7 +78,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: BACK }));
 
-    expect(await screen.findByText("Esta semana")).toBeOnTheScreen();
+    expect(await screen.findByText("Hoje")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(4);
     // Back pops the list instead of stacking a second home screen on it.
@@ -95,7 +96,7 @@ describe("navigation between the home screen and the at-risk list", () => {
       router.back();
     });
 
-    expect(await screen.findByText("Esta semana")).toBeOnTheScreen();
+    expect(await screen.findByText("Hoje")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
   });
 
@@ -105,7 +106,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: BACK }));
 
-    expect(await screen.findByText("Esta semana")).toBeOnTheScreen();
+    expect(await screen.findByText("Hoje")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
   });
 });
