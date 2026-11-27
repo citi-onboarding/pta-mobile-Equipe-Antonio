@@ -61,6 +61,8 @@ nativewind-boilerplate/
 ├─ test/
 │  ├─ setup.ts                  # global mocks for native modules
 │  ├─ render.tsx                # render already wrapped in the providers
+│  ├─ literal-colors.ts         # the R6 scan: literal colors in a feature's source
+│  ├─ contrast.ts               # WCAG contrast of token classes (pairsBelowAA)
 │  ├─ __tests__/                # suites that span more than one feature
 │  │  ├─ literal-colors.test.ts #   the R6 color scan itself
 │  │  └─ churn-risk-navigation.test.tsx  # home ↔ churn-risk through the real routes;

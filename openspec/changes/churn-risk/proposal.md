@@ -4,10 +4,11 @@ The sales manager (Fernanda, role MANAGER) needs to know which customers are dri
 
 ## What Changes
 
-- Add the `churn-risk` capability: a read-only list of active customers at high or medium churn risk. Each row shows the customer, the responsible seller, the risk band (a colored badge with its name written in it), the main reason in plain language and the date the risk was calculated.
+- Add the `churn-risk` capability: a read-only list of active customers at high or medium churn risk. Each row shows the customer, the responsible seller, the risk band (a colored badge with an alert icon and its name written in it), the main reason in plain language and the date the risk was calculated.
 - Mark the list as sample data ("dados de exemplo") while the records are fixed, and distinguish the calculation date of each record from the moment the screen is opened.
 - Cover the four states of a read: loading, success with customers, success with nobody at risk ("Nenhum cliente em risco agora"), and failure with an accessible retry action. Local samples work offline.
 - Add semantic color tokens for the high and medium bands to `src/styles/tokens.json`.
+- Bring the shared `Button` labels to WCAG AA contrast with `brand.dark` and a new `brand.pressed` token (added after the pull request review).
 - Add a route that only renders the list, with normal back navigation to the overview.
 - Make the "Clientes em risco" indicator of the overview open the list (integration agreed with the task owner: it ships in this pull request, because S1-03 is already merged into `develop` and this branch is rebased onto it). The overview indicator and the list show the same high and medium counts from the same agreed sample set: 3 high and 2 medium.
 
@@ -56,7 +57,7 @@ None. `openspec/specs/` holds no capability yet: `manager-home` is still an acti
 - **Navigation and deep links:** one new route, `/churn-risk`; the root layout keeps expo-router's `Slot`, which already keeps a back history, so the system back, the browser's back and a visible back control all return to the overview. The URL is reachable on the web.
 - **API contract:** none yet. The record has the shape RN-20 gives the model's output, so sprint 3 replaces only the source (a portal adapter).
 - **Environment, security and privacy:** no secrets, no new `EXPO_PUBLIC_*` variable, no personal data (names are fictional and carry the word "Exemplo"). No ERP access (RN-14). No device permission and no on-device persistence.
-- **Accessibility:** every actionable control has an accessibility role and label; each badge writes the band name, so color is never the only signal; the texts this feature draws meet WCAG AA contrast; safe-area insets are respected. Known limitation: the shared `Button`, used here for "Voltar" and "Tentar novamente", draws its label at 3.62:1 (ghost) and 3.95:1 (primary), below AA; it predates this change and is fixed in a separate task (design, Risks).
+- **Accessibility:** every actionable control has an accessibility role and label; each badge shows an alert icon and writes the band name, so color is never the only signal; the texts this feature draws and the labels of its controls meet WCAG AA contrast, the latter after moving the shared `Button` to `brand.dark` (design D10); safe-area insets are respected.
 - **Platforms:** Android and web are verified locally at two sizes each; iOS cannot be verified on Windows.
 - **Native build:** not required. No dependency, `app.json`, config plugin or permission changes: JavaScript only.
 - **Documentation:** change summary in `docs/changes/churn-risk.md`. ADR not applicable: the change is local to one feature, reversible, and its one trade-off (the source boundary) is recorded in the design.

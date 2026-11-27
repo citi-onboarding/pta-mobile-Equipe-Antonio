@@ -21,19 +21,19 @@ Let the sales manager see, on her phone, which active customers are at high or m
   - `select-at-risk.ts` keeps the most recent record per customer (the first one on a tie, at the customer's first position), then keeps active customers at high or medium risk, high before medium in the source order, and counts both bands from that same result.
   - `sample-data.ts` holds six fictional records (sellers by first name from the client context, customers named by segment with "Exemplo"); listed, they make 3 high and 2 medium, the counts the home screen shows. `source.ts` serves them locally with `isSample: true`.
   - `hooks/use-churn-risk.ts` reads the source and tracks loading, success, error and retry; only the most recent read may change the state.
-  - `components/` draws the list, a row (one accessible element, read as "Construtora Exemplo, carteira de Patrícia, risco Alto, …") and the band badge.
+  - `components/` draws the list, a row (one accessible element, read as "Construtora Exemplo, carteira de Patrícia, risco Alto, …") and the band badge, whose alert icon (a triangle for high, a circle for medium) is drawn with `react-native-svg`, stroked with the band's token color and hidden from screen readers.
 - **`src/shared/utils/time.ts`**: `formatCalendarDate` turns `"2026-11-23"` into `"23/11/2026"` by rearranging text, never through `Date`, and throws `RangeError` for anything that is not a real calendar date.
-- **`src/shared/components/button.tsx`**: an optional `accessibilityLabel`, so a short visible label ("Voltar") can be announced in full ("Voltar para a tela inicial").
-- **`src/styles/tokens.json`**: semantic tokens `risk.high.{soft,strong}` and `risk.medium.{soft,strong}`; existing classes are unchanged.
+- **`src/shared/components/button.tsx`**: an optional `accessibilityLabel`, so a short visible label ("Voltar") can be announced in full ("Voltar para a tela inicial"); after the pull request review, every variant draws with `brand.dark` and the primary presses to `brand.pressed`, so every label meets WCAG AA (design D10).
+- **`src/styles/tokens.json`**: semantic tokens `risk.high.{soft,strong}` and `risk.medium.{soft,strong}`, and `brand.pressed` (`#244A70`) for the pressed primary `Button`; existing classes are unchanged.
 - **`src/features/manager-home/`**: `IndicatorCard` takes an optional `onPress` and hint and then renders a pressable with the `button` role; `ManagerHomeScreen` takes an optional `onOpenRiskList` and passes it to the risk indicator alone. The feature does not import `churn-risk` and does not know its path (R2).
 - **Routes**: `src/app/churn-risk.tsx` renders the screen and supplies back navigation (`router.back()` with history, `router.replace("/")` without); `src/app/index.tsx` points the risk indicator at `/churn-risk`. The root layout keeps expo-router's `Slot`, which already keeps a back history (design D7).
-- **Tests**: `test/mocks/manual-async.ts`, an async fake the test settles by hand, drives every read state without network, timers or delay; `test/__tests__/churn-risk-navigation.test.tsx` renders the real routes and checks that the home indicator and the list agree on the counts.
+- **Tests**: `test/mocks/manual-async.ts`, an async fake the test settles by hand, drives every read state without network, timers or delay; `test/__tests__/churn-risk-navigation.test.tsx` renders the real routes and checks that the home indicator and the list agree on the counts; `test/contrast.ts` resolves rendered token classes to their values and lists every text pair below AA (`pairsBelowAA`), for the `Button` and the list.
 
 ## Resulting behavior
 
 - On the home screen, the "Clientes em risco" indicator is a button ("abre a lista de clientes em risco"); the other three indicators stay as text.
 - Tapping it opens "Clientes em risco": "3 alto · 2 médio", "dados de exemplo", and five rows. The first row shows "Construtora Exemplo", "Patrícia", an "Alto" badge and "comprou 60% menos nos últimos 3 meses"; every row ends with "calculado em 23/11/2026".
-- Badges write "Alto" (red tokens) or "Médio" (amber tokens), so color is never the only signal. Long reasons and names wrap.
+- Badges show an alert triangle and "Alto" (red tokens) or an alert circle and "Médio" (amber tokens), so color is never the only signal. Long reasons and names wrap.
 - While the read is pending, a spinner labeled "Carregando clientes em risco…" is the only content. With no eligible customer, the list says "Nenhum cliente em risco agora" (and "dados de exemplo" for an empty sample).
 - A failed read shows "Não foi possível carregar os clientes em risco." as a polite alert and a "Tentar novamente" button; a successful retry replaces the error with the list.
 - "Voltar", the Android back and the browser's back return to the home screen; opened directly at `/churn-risk`, "Voltar" goes to the home screen. Returning re-creates the home screen, so its "atualizado às" shows the time of return.
@@ -41,12 +41,12 @@ Let the sales manager see, on her phone, which active customers are at high or m
 ## Impact
 
 - **Navigation and deep links**: one new route, `/churn-risk`, reachable on the web and exported as a static route. The root layout is unchanged (`Slot`). S1-09 will move the route into the manager route group.
-- **Components**: `IndicatorCard` and `Button` gained optional props; callers that do not pass them behave as before.
+- **Components**: `IndicatorCard` and `Button` gained optional props; callers that do not pass them behave as before. The `Button` looks darker in every variant (`brand.dark`); the list is its only caller in this app, and every derived project gets the AA colors.
 - **Platforms**: Android and web, checked by hand on 2026-11-26 after the rebase onto `develop`, in light and dark system modes (see Validations). iOS cannot be verified on Windows.
 - **Native build**: not required. No dependency, `app.json`, config plugin or permission change: JavaScript only.
 - **API and data**: no network call and no ERP access (RN-14). In sprint 3 a portal adapter implements `ChurnRiskSource` with `httpClient` and replaces `sampleChurnRiskSource`.
 - **Environment, security and privacy**: no new variable or secret; sample records are fictional and say "Exemplo".
-- **Accessibility**: actionable controls have a role and a label; each row is one spoken sentence that names the seller through the portfolio ("carteira de Patrícia") instead of guessing a gender; the title is a header; the error is a polite alert; safe-area insets are respected. Texts this feature draws meet WCAG AA (badges 6.80:1 and 6.37:1, sample notice 4.61:1, seller and date 4.83:1, error 6.37:1). **Known limitation**: the shared `Button` labels are below AA (ghost 3.62:1, primary 3.95:1); this predates the change and is fixed in a separate task.
+- **Accessibility**: actionable controls have a role and a label; each row is one spoken sentence that names the seller through the portfolio ("carteira de Patrícia") instead of guessing a gender; the title is a header; the error is a polite alert; safe-area insets are respected. Texts this feature draws meet WCAG AA (badges 6.80:1 and 6.37:1, sample notice 4.61:1, seller and date 4.83:1, error 6.37:1), and so do its controls after the review fix: "Voltar" (ghost, `brand.dark` on `background`) 6.11:1, "Tentar novamente" (primary, `ink.inverse` on `brand.dark`) 6.66:1 and 9.18:1 pressed on `brand.pressed`; the secondary variant, unused here, 6.66:1 and 6.11:1 pressed. Before the fix they were 3.62:1 and 3.95:1. The badge icon is hidden from screen readers; the row already says "risco Alto".
 - **Compatibility and risk**: `tokens.json` keeps every existing class. The home screen's update time changes after returning from the list (accepted, design D7).
 
 ## Validations executed
@@ -69,13 +69,68 @@ The empty state, the error and the retry cannot be reached by hand while the sam
 
 Each slice (A calendar date and selection, B source and hook, C list, badge and tokens, D route and home indicator) ran Red, Green and Refactor with a confirmation between phases. Mutations checked the tests: 12, 10, 14 and 7 mutations in slices A to D; every survivor led to a fix — a redundant guard removed (A), tests added for the century leap year (A), a stale failed read (B), the row being one accessible element (C) and back not stacking a second home screen (D). In slice D the surviving `Stack` → `Slot` mutation showed that the `Slot` already keeps the back history, and the task owner chose to keep it.
 
+### After the pull request review (2026-11-27)
+
+The review of PR #4 asked for AA contrast on the list's controls, an icon on the band badge and auditable Red evidence. Slice F (tasks group 6) ran on Node 24.21.0 and pnpm 10.24.0, with Jest serial (`-i`):
+
+| Command                                               | Result                                                                                                                                                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                   | `All matched files use Prettier code style!`                                                                                                                                                              |
+| `pnpm verify` (steps one by one)                      | typecheck and lint clean; `Test Suites: 17 passed, 17 total`, `Tests: 187 passed, 187 total`; tooling `pass 29`, `fail 0`; OpenSpec `Totals: 2 passed, 0 failed (2 items)`; skills `17 skills espelhadas` |
+| `pnpm test:coverage`                                  | All files: statements 95.69, branches 92.64, functions 92.06, lines 97.39                                                                                                                                 |
+| `pnpm build`                                          | static routes `/`, `/_sitemap`, `/churn-risk`, `/+not-found`; `Exported: dist`                                                                                                                            |
+| Web, exported build at 360 and 390 px, light and dark | the list shows the triangle on "Alto", the circle on "Médio" and "Voltar" in `brand.dark`; dark mode renders the same light screen (no dark tokens until the v2 migration)                                |
+| Mutation: ghost label back to `text-brand`            | the `Button` and list contrast tests fail with `ghost: #4684C0 on #F5F5F5 3.62:1` and `Voltar: #4684C0 on #F5F5F5 3.62:1`                                                                                 |
+
+### Red evidence
+
+**Slice F, captured during the cycle.** Tests committed in `c518f7e`, before the implementation in `8c76549`:
+
+```text
+$ pnpm test src/shared/components/__tests__/button.test.tsx -t "label contrast" -i
+  ✕ keeps the primary label at WCAG AA contrast, at rest and while pressed
+      + "#FFFFFF on #4684C0: 3.95:1"
+  ✕ keeps the secondary label at WCAG AA contrast, at rest and while pressed
+      + "#4684C0 on #FFFFFF: 3.95:1", "#4684C0 on #F5F5F5: 3.62:1"
+  ✕ keeps the ghost label at WCAG AA contrast, at rest and while pressed
+  ✓ changes the primary fill while pressed, so the press shows
+  ✓ changes the secondary fill while pressed, so the press shows
+Tests:       3 failed, 5 skipped, 2 passed, 10 total
+
+$ pnpm test src/features/churn-risk/__tests__/churn-risk-screen.test.tsx -t "icon" -i
+  ✕ draws the high band, Alto, with an alert triangle icon in its token color
+      Unable to find an element with testID: risk-band-icon-triangle
+  ✕ draws the medium band, Médio, with an alert circle icon in its token color
+      Unable to find an element with testID: risk-band-icon-circle
+  ✕ hides the band icon from screen readers, which hear the band name
+Tests:       3 failed, 23 skipped, 26 total
+
+$ pnpm test src/features/churn-risk/__tests__/churn-risk-screen.test.tsx -t "WCAG AA contrast on the list" -i
+  ✕ keeps the back and retry labels at WCAG AA contrast on the list, at rest and pressed
+      + "Voltar: #4684C0 on #F5F5F5 3.62:1", "Tentar novamente: #FFFFFF on #4684C0 3.95:1"
+Tests:       1 failed, 25 skipped, 26 total
+```
+
+The two "press shows" tests pass in Red by design: they guard against a fix that would use the same color at rest and while pressed. Green on `8c76549`: the same three commands report `5 passed`, `3 passed` and `1 passed`.
+
+**Slices A to D, reproduced on 2026-11-27, after the fact.** The outputs of the original Red runs were not kept. These are **later reproductions, not captures of the original runs**: each one checks out the commit before the slice's implementation in a temporary worktree, applies the slice's test files from the implementation commit (slice B committed its tests on their own, so it runs as is), and runs `jest -i` on those files. A and C mostly fail because the module under test did not exist yet, not on an assertion; that is recorded as it happened.
+
+| Slice | Production code at | Tests from | Command                                                                                                                                                                               | Result                                                                                                                                                                                                                                                                                                                    |
+| ----- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A     | `1375d72`          | `e22f16c`  | `jest -i src/shared/utils/__tests__/time.test.ts src/features/churn-risk/__tests__/select-at-risk.test.ts`                                                                            | `Tests: 6 failed, 4 passed, 10 total`. `Cannot find module '../select-at-risk'`; `TypeError: (0 , _time.formatCalendarDate) is not a function`, and for the invalid dates `Expected constructor: RangeError`, `Received constructor: TypeError`. The 4 passing tests cover the functions that already existed             |
+| B     | `6afb082`          | `6afb082`  | `jest -i src/features/churn-risk/__tests__/source.test.ts src/features/churn-risk/__tests__/use-churn-risk.test.ts`                                                                   | `Tests: 15 failed, 15 total`, all on assertions against the stubs, e.g. `Expected: true`, `Received: false` (sample flag), `Expected: "success"`, `Received: "loading"`, `Expected length: 5`, `Received length: 0`                                                                                                       |
+| C     | `17e87d4`          | `515217d`  | `jest -i src/features/churn-risk/__tests__/{churn-risk-screen.test.tsx,no-literal-colors.test.ts,use-churn-risk.test.ts} src/shared/components/__tests__/button.test.tsx`             | `Tests: 2 failed, 13 passed, 15 total`. The list suite does not run: `Cannot find module '../index'`. On assertions: `Unable to find an element with role: button, name: Tentar carregar os clientes em risco novamente` (`Button`) and the color scan, `Received: ["hooks/use-churn-risk.ts", …]` without the components |
+| D     | `515217d`          | `cb4e02d`  | `jest -i src/features/churn-risk/__tests__/churn-risk-screen.test.tsx src/features/manager-home/__tests__/manager-home-screen.test.tsx test/__tests__/churn-risk-navigation.test.tsx` | `Tests: 2 failed, 70 passed, 72 total`. On assertions: `Unable to find an element with role: button, name: Clientes em risco, 3 alto · 2 médio, dados de exemplo`. The navigation suite does not run: `Could not locate module @/app/churn-risk`. The list suite's changes were test adjustments and pass                 |
+
+The full outputs are attached to the pull request.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/churn-risk/proposal.md`
 - Specification: `openspec/changes/churn-risk/specs/churn-risk/spec.md`
-- Design: `openspec/changes/churn-risk/design.md` (D1–D9, risks, open questions)
+- Design: `openspec/changes/churn-risk/design.md` (D1–D10, risks, open questions)
 - Tasks: `openspec/changes/churn-risk/tasks.md`
-- ADR: Not applicable. The change adds one feature behind its own `index.ts`, a route, four color tokens and two optional props on shared components, all reversible by reverting the pull request. The source contract (`ChurnRiskSource`) is internal to the feature, not an API contract: the portal API and its `openapi.json` define the real contract in sprint 3. No dependency or provider is added, no security, privacy or compatibility invariant is set, and the one contested choice (`Slot` versus `Stack`) is local, reversible and recorded in design D7 (`docs/adr/README.md`).
+- ADR: Not applicable. The change adds one feature behind its own `index.ts`, a route, five color tokens, two optional props on shared components and AA colors for the shared `Button` (`brand.dark`, `brand.pressed`), all reversible by reverting the pull request; the v2 token migration replaces the `Button` colors anyway (design D10). The source contract (`ChurnRiskSource`) is internal to the feature, not an API contract: the portal API and its `openapi.json` define the real contract in sprint 3. No dependency or provider is added, no security, privacy or compatibility invariant is set, and the one contested choice (`Slot` versus `Stack`) is local, reversible and recorded in design D7 (`docs/adr/README.md`).
 
 ## Usage
 
