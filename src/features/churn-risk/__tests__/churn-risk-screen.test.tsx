@@ -1,7 +1,13 @@
 import type { ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 
-import { AA_TEXT, classColor, contrast, tokenColor } from "@test/contrast";
+import {
+  AA_TEXT,
+  classColor,
+  contrast,
+  pairsBelowAA,
+  tokenColor,
+} from "@test/contrast";
 import {
   act,
   fireEvent,
@@ -342,14 +348,8 @@ describe("ChurnRiskScreen", () => {
         return [resting, pressed].map((fill) => ({ label, ink, fill }));
       });
 
-      const belowAA = controls
-        .filter(({ ink, fill }) => contrast(ink, fill) < AA_TEXT)
-        .map(
-          ({ label, ink, fill }) =>
-            `${label}: ${ink} on ${fill} ${contrast(ink, fill).toFixed(2)}:1`,
-        );
       expect(controls).toHaveLength(4);
-      expect(belowAA).toEqual([]);
+      expect(pairsBelowAA(controls)).toEqual([]);
     });
 
     it("offers no actions beyond going back on a loaded list", async () => {

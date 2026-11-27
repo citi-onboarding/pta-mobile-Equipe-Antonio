@@ -63,3 +63,20 @@ export function contrast(first: string, second: string): number {
 
 /** WCAG AA minimum for normal-size text (1.4.3). */
 export const AA_TEXT = 4.5;
+
+export type TextPair = { label: string; ink: string; fill: string };
+
+/**
+ * The pairs whose text falls below AA, each listed once, as
+ * "Voltar: #4684C0 on #F5F5F5 3.62:1". Expect `[]`: a failure names every
+ * pair that broke and by how much.
+ */
+export function pairsBelowAA(pairs: readonly TextPair[]): string[] {
+  const failures = pairs
+    .filter(({ ink, fill }) => contrast(ink, fill) < AA_TEXT)
+    .map(
+      ({ label, ink, fill }) =>
+        `${label}: ${ink} on ${fill} ${contrast(ink, fill).toFixed(2)}:1`,
+    );
+  return [...new Set(failures)];
+}

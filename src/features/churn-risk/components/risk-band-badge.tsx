@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 import { colors } from "@/styles/tokens";
 
@@ -36,10 +36,27 @@ const BADGE: Record<
 export const bandName = (band: ListedBand) => BADGE[band].name;
 
 /**
- * An alert mark in a 24-unit box: a triangle or a circle around an
- * exclamation point. The shape tells the bands apart without color (design D6).
+ * Each icon as two strokes in a 24-unit box: the outline, and the exclamation
+ * point placed inside it (a dot is a zero-length segment with a round cap).
+ */
+const MARKS: Record<IconShape, { outline: string; exclamation: string }> = {
+  triangle: {
+    outline: "M12 3 22 20.5H2Z",
+    exclamation: "M12 9.5v4.5M12 17.5h0",
+  },
+  circle: {
+    outline: "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Z",
+    exclamation: "M12 7.5v5M12 16.5h0",
+  },
+};
+
+/**
+ * An alert mark: a triangle or a circle around an exclamation point. The
+ * shape tells the bands apart without color (design D6).
  */
 function AlertIcon({ shape, color }: { shape: IconShape; color: string }) {
+  const { outline, exclamation } = MARKS[shape];
+
   return (
     <Svg
       testID={`risk-band-icon-${shape}`}
@@ -53,16 +70,8 @@ function AlertIcon({ shape, color }: { shape: IconShape; color: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {shape === "triangle" ? (
-        <Path d="M12 3 22 20.5H2Z" />
-      ) : (
-        <Circle cx={12} cy={12} r={9.5} />
-      )}
-      <Path
-        d={
-          shape === "triangle" ? "M12 9.5v4.5M12 17.5h0" : "M12 7.5v5M12 16.5h0"
-        }
-      />
+      <Path d={outline} />
+      <Path d={exclamation} />
     </Svg>
   );
 }

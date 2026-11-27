@@ -1,4 +1,4 @@
-import { AA_TEXT, classColor, contrast, tokenColor } from "@test/contrast";
+import { classColor, pairsBelowAA, tokenColor } from "@test/contrast";
 import { fireEvent, renderWithProviders, screen } from "@test/render";
 
 import { Button, type ButtonVariant } from "../button";
@@ -86,14 +86,13 @@ describe("Button", () => {
           fill ? [fill] : SURFACES.map((surface) => tokenColor(surface)!);
 
         expect(label).toBeDefined();
-        const belowAA = [...behind(resting), ...behind(pressed)]
-          .filter((fill) => contrast(label!, fill) < AA_TEXT)
-          .map(
-            (fill) =>
-              `${label} on ${fill}: ${contrast(label!, fill).toFixed(2)}:1`,
-          );
+        const pairs = [...behind(resting), ...behind(pressed)].map((fill) => ({
+          label: variant,
+          ink: label!,
+          fill,
+        }));
 
-        expect(belowAA).toEqual([]);
+        expect(pairsBelowAA(pairs)).toEqual([]);
       },
     );
 
