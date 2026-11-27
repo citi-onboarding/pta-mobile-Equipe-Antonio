@@ -28,7 +28,8 @@ const FIRST_ROW_SPOKEN =
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
-const RETRY = "Tentar carregar os clientes em risco novamente";
+const RETRY = "Tentar novamente";
+const RETRY_HINT = "Carrega a lista de clientes em risco outra vez";
 const BACK = "Voltar para a tela inicial";
 const SAMPLE_NOTICE = "dados de exemplo";
 
@@ -336,7 +337,7 @@ describe("ChurnRiskScreen", () => {
 
       const controls = [
         { name: BACK, label: "Voltar" },
-        { name: RETRY, label: "Tentar novamente" },
+        { name: RETRY, label: RETRY },
       ].flatMap(({ name, label }) => {
         const container = screen.getByRole("button", { name }).props.className;
         const ink = classColor(
@@ -350,6 +351,35 @@ describe("ChurnRiskScreen", () => {
 
       expect(controls).toHaveLength(4);
       expect(pairsBelowAA(controls)).toEqual([]);
+    });
+
+    it("names each control with its visible label, so voice control finds it", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("offline"));
+
+      for (const visible of ["Voltar", RETRY]) {
+        const control = screen
+          .getAllByRole("button")
+          .find((button) => within(button).queryByText(visible));
+        expect(control).toBeDefined();
+        expect(control!.props.accessibilityLabel).toContain(visible);
+      }
+      expect(
+        screen.getByRole("button", { name: RETRY }).props.accessibilityHint,
+      ).toBe(RETRY_HINT);
+    });
+
+    it("draws the counts and the calculation dates with tabular figures", async () => {
+      await renderList({});
+      const counts = await screen.findByText("3 alto · 2 médio");
+      const dates = screen.getAllByText("calculado em 23/11/2026");
+
+      for (const text of [counts, ...dates]) {
+        expect(StyleSheet.flatten(text.props.style)?.fontVariant).toContain(
+          "tabular-nums",
+        );
+      }
+      expect(dates).toHaveLength(5);
     });
 
     it("offers no actions beyond going back on a loaded list", async () => {

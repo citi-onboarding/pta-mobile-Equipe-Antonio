@@ -208,7 +208,7 @@ The list SHALL tell the manager what is happening with the read of the records. 
 
 ### Requirement: Layout and accessibility
 
-Every actionable control SHALL have an accessibility role and an accessibility label, and its visible label SHALL meet WCAG AA contrast (at least 4.5:1) against the surface behind it, at rest and while pressed. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The seller SHALL be announced without assuming a gender, as the customer's portfolio ("carteira de Patrícia"). The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area.
+Every actionable control SHALL have an accessibility role and an accessibility label that contains its visible label, so a person who sees "Tentar novamente" can say it to voice control (WCAG 2.5.3); what the control does beyond its label SHALL be given as an accessibility hint. Its visible label SHALL meet WCAG AA contrast (at least 4.5:1) against the surface behind it, at rest and while pressed. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The seller SHALL be announced without assuming a gender, as the customer's portfolio ("carteira de Patrícia"). The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area. The counts and the calculation dates SHALL use tabular figures, so their digits line up from row to row.
 
 #### Scenario: Screen reader reads a row
 
@@ -223,12 +223,22 @@ Every actionable control SHALL have an accessibility role and an accessibility l
 #### Scenario: Retry action is a labeled button
 
 - **WHEN** the read fails and a screen reader lists the actionable controls
-- **THEN** it finds a button labeled "Tentar carregar os clientes em risco novamente"
+- **THEN** it finds a button labeled "Tentar novamente", with the hint "Carrega a lista de clientes em risco outra vez"
 
 #### Scenario: Control labels are readable
 
 - **WHEN** the list shows its back control, and the read fails and shows its retry action
 - **THEN** each label has a contrast of at least 4.5:1 against the surface behind it, at rest and while the control is pressed
+
+#### Scenario: Spoken names contain the visible labels
+
+- **WHEN** the list shows its back control, and the read fails and shows its retry action
+- **THEN** the spoken name of each control contains its visible label: "Voltar" in "Voltar para a tela inicial", and "Tentar novamente"
+
+#### Scenario: Numbers use tabular figures
+
+- **WHEN** the list shows its counts and the calculation date of each row
+- **THEN** they are drawn with tabular figures
 
 #### Scenario: Overview indicator is a labeled button
 

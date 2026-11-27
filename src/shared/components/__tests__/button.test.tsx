@@ -43,18 +43,27 @@ describe("Button", () => {
 
   it("announces the accessibility label and keeps the visible label", async () => {
     await renderWithProviders(
-      <Button
-        label="Tentar novamente"
-        accessibilityLabel="Tentar carregar os clientes em risco novamente"
-      />,
+      <Button label="Voltar" accessibilityLabel="Voltar para a tela inicial" />,
     );
 
     expect(
-      screen.getByRole("button", {
-        name: "Tentar carregar os clientes em risco novamente",
-      }),
+      screen.getByRole("button", { name: "Voltar para a tela inicial" }),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Tentar novamente")).toBeOnTheScreen();
+    expect(screen.getByText("Voltar")).toBeOnTheScreen();
+  });
+
+  it("gives screen readers the accessibility hint", async () => {
+    await renderWithProviders(
+      <Button
+        label="Tentar novamente"
+        accessibilityHint="Carrega a lista de clientes em risco outra vez"
+        testID="btn"
+      />,
+    );
+
+    expect(screen.getByTestId("btn").props.accessibilityHint).toBe(
+      "Carrega a lista de clientes em risco outra vez",
+    );
   });
 
   describe("label contrast", () => {
