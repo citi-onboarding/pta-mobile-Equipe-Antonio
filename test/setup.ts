@@ -6,6 +6,8 @@
  * for reasons unrelated to what it is testing.
  */
 
+import { setConnection } from "./mocks/connection";
+
 jest.mock("expo-splash-screen", () => ({
   preventAutoHideAsync: jest.fn().mockResolvedValue(undefined),
   hideAsync: jest.fn().mockResolvedValue(undefined),
@@ -23,6 +25,16 @@ jest.mock("@expo-google-fonts/barlow", () => ({
   Barlow_500Medium: "Barlow_500Medium",
   Barlow_600SemiBold: "Barlow_600SemiBold",
 }));
+
+// The library's own mock. Tests change the state with `setConnection`.
+jest.mock("@react-native-community/netinfo", () =>
+  jest.requireActual("@react-native-community/netinfo/jest/netinfo-mock.js"),
+);
+
+// Every test starts online, whatever the previous test left behind.
+beforeEach(() => {
+  setConnection(true);
+});
 
 // Every test starts with clean mocks.
 afterEach(() => {

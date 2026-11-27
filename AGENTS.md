@@ -17,7 +17,7 @@ Context for AI agents working in this repository. Read it before writing code.
 - Layout: `src/app` routes, `src/features` domain modules, `src/shared` reusable code, `src/services` the boundary with the outside world, `src/providers` the provider tree, `src/config` typed env, `src/styles` design tokens, `test/` Jest setup and shared mocks.
 - Aliases `@/*`, `@/assets/*`, and `@test/*` must agree in `tsconfig.json` and `jest.config.js`.
 - **Barrel files are required here.** Every feature exposes its public API through `index.ts` (R3). This is this repository's decision (D18); the CITi web boilerplates forbid barrels. Do not "fix" one convention into the other.
-- `src/features/example/` is a disposable reference. Deleting it and pointing `src/app/index.tsx` at another screen must not break lint, typecheck, or tests; do not add real code to it.
+- The template's `src/features/example/` was removed in task S1-03; `src/features/manager-home/` is the first real feature and `src/app/index.tsx` renders it. Deleting any feature folder must not break lint, typecheck, or tests.
 - Keep the checkout outside OneDrive-synced folders and away from paths with spaces or accents: `pnpm install` and Metro's file watching fail there.
 - iOS cannot be verified on Windows; the local matrix is Android and web.
 
@@ -66,7 +66,7 @@ Full text, enforcement, and rationale: `docs/architecture/overview.md`.
 - Work in a strict Red → Green → Refactor cycle.
 - Never move from Red to Green, or from Green to Refactor, without explicit confirmation from the user.
 - Before asking for that confirmation, explain in Brazilian Portuguese everything the next phase will change.
-- **Red:** write the tests first with Jest and React Native Testing Library, rendering through `@test/render`. Simulate the network with `@test/mocks/http` — never stub `httpClient` and never mock the unit under test. Run the narrowest command, `pnpm test -- <path> -t "<name>"`, and confirm it fails on the assertion.
+- **Red:** write the tests first with Jest and React Native Testing Library, rendering through `@test/render`. Simulate the network with `@test/mocks/http` — never stub `httpClient` and never mock the unit under test. Run the narrowest command, `pnpm test <path> -t "<name>"`, and confirm it fails on the assertion.
 - **Green:** write the minimum production code that makes the failing test pass.
 - **Refactor:** improve structure without changing behavior; the same tests stay green throughout.
 - No production code exists without a test that requires it.

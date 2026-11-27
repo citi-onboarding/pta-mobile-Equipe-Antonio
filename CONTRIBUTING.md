@@ -107,7 +107,7 @@ repository tooling live in `tests/tooling/` and run with `node --test`. See
 Run the narrowest relevant test while developing:
 
 ```bash
-pnpm test -- src/features/example/__tests__/use-post.test.tsx -t "refetches"
+pnpm test src/features/manager-home/__tests__/manager-home-screen.test.tsx -t "connection"
 ```
 
 Before opening a pull request, run:

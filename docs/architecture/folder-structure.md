@@ -11,16 +11,16 @@ nativewind-boilerplate/
 │  │  └─ index.tsx              #   the "/" route — just calls the screen
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
-│  │  └─ example/               # ⚠️ DELETE when starting your project
+│  │  └─ manager-home/          # the manager's home screen (S1-03)
 │  │     ├─ components/         #   what draws
-│  │     ├─ hooks/              #   the screen's state
-│  │     ├─ services/           #   the domain's API calls
+│  │     ├─ *.ts                #   the screen's rules (percent, update time, sample data)
 │  │     ├─ types.ts            #   the domain's types
 │  │     ├─ __tests__/          #   R7: every feature is born with tests
 │  │     └─ index.ts            #   public API — the only allowed import (R3)
 │  │
 │  ├─ shared/                   # reusable across features
 │  │  ├─ components/            #   UI primitives (Button, …)
+│  │  ├─ hooks/                 #   hooks any screen can use (useIsOnline)
 │  │  └─ utils/                 #   pure functions
 │  │
 │  ├─ services/                 # the boundary with the outside world
@@ -52,7 +52,8 @@ nativewind-boilerplate/
 │  ├─ setup.ts                  # global mocks for native modules
 │  ├─ render.tsx                # render already wrapped in the providers
 │  └─ mocks/                    # mocks shared between suites
-│     └─ http.ts                #   fetch mock + response builders
+│     ├─ http.ts                #   fetch mock + response builders
+│     └─ connection.ts          #   connection state for netinfo (setConnection)
 │
 ├─ docs/
 │  ├─ architecture/             # stays in the derived project

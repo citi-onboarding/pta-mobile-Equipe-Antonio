@@ -4,8 +4,9 @@
 > setup was never completed — that is the point.
 >
 > **Status (Equipe Antonio):** identity, README, OpenSpec context, and branch
-> conventions are done. Still open: brand assets and tokens, and removing
-> `src/features/example` (task S1-03 in DocuData), plus branch protection.
+> conventions are done. The example feature was removed and `src/app/index.tsx`
+> points at the manager's home (task S1-03 in DocuData). Still open: brand
+> assets and tokens, plus branch protection.
 
 This project came from the CITi mobile boilerplate. Everything below carries the
 template's identity, not yours. Work top to bottom; it takes about 20 minutes.
@@ -37,8 +38,8 @@ follows. If you change the font family, update the imports in
 
 ## 3. Remove the template's leftovers
 
-- [ ] `rm -rf src/features/example` — the reference feature
-- [ ] Point `src/app/index.tsx` at your own first screen
+- [x] `rm -rf src/features/example` — the reference feature
+- [x] Point `src/app/index.tsx` at your own first screen
 - [ ] Keep `openspec/`, `docs/adr/`, `docs/changes/` and `docs/templates/` — they
       are the project's own specification and decision history from day one
 
