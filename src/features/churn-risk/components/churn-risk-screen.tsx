@@ -1,4 +1,10 @@
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/shared/components";
@@ -19,10 +25,16 @@ const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
 const SAMPLE_NOTICE = "dados de exemplo";
 const BACK = { label: "Voltar", spoken: "Voltar para a tela inicial" };
+/** The spoken name keeps the visible label, for voice control (WCAG 2.5.3). */
 const RETRY = {
   label: "Tentar novamente",
-  spoken: "Tentar carregar os clientes em risco novamente",
+  hint: "Carrega a lista de clientes em risco outra vez",
 };
+
+/** Counts line up digit by digit (citi-distrilux-design, quantities). */
+const styles = StyleSheet.create({
+  numbers: { fontVariant: ["tabular-nums"] },
+});
 
 /**
  * The failed read: a plain-language message, announced as a polite alert,
@@ -41,7 +53,8 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
       </View>
       <Button
         label={RETRY.label}
-        accessibilityLabel={RETRY.spoken}
+        accessibilityLabel={RETRY.label}
+        accessibilityHint={RETRY.hint}
         onPress={onRetry}
       />
     </View>
@@ -90,7 +103,10 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
 
       {state.status === "success" ? (
         <>
-          <Text className="font-medium text-base text-ink">
+          <Text
+            className="font-medium text-base text-ink"
+            style={styles.numbers}
+          >
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
           {state.isSample ? (
