@@ -1,6 +1,7 @@
+import { AA_TEXT, classColor, contrast, tokenColor } from "@test/contrast";
 import { fireEvent, renderWithProviders, screen } from "@test/render";
 
-import { Button } from "../button";
+import { Button, type ButtonVariant } from "../button";
 
 describe("Button", () => {
   it("shows the label and fires onPress", async () => {
@@ -54,5 +55,56 @@ describe("Button", () => {
       }),
     ).toBeOnTheScreen();
     expect(screen.getByText("Tentar novamente")).toBeOnTheScreen();
+  });
+
+  describe("label contrast", () => {
+    /** The surfaces a screen draws a button on. */
+    const SURFACES = ["surface", "background"] as const;
+
+    /**
+     * The label, resting and pressed colors a variant renders, from its token
+     * classes. A transparent container shows whatever surface is behind it.
+     */
+    async function renderedColors(variant: ButtonVariant) {
+      await renderWithProviders(
+        <Button label="Salvar" variant={variant} testID="btn" />,
+      );
+      const container = screen.getByTestId("btn").props.className;
+      const resting = classColor(container, "bg-");
+      return {
+        label: classColor(screen.getByText("Salvar").props.className, "text-"),
+        resting,
+        pressed: classColor(container, "active:bg-") ?? resting,
+      };
+    }
+
+    it.each(["primary", "secondary", "ghost"] as const)(
+      "keeps the %s label at WCAG AA contrast, at rest and while pressed",
+      async (variant) => {
+        const { label, resting, pressed } = await renderedColors(variant);
+        const behind = (fill: string | undefined) =>
+          fill ? [fill] : SURFACES.map((surface) => tokenColor(surface)!);
+
+        expect(label).toBeDefined();
+        const belowAA = [...behind(resting), ...behind(pressed)]
+          .filter((fill) => contrast(label!, fill) < AA_TEXT)
+          .map(
+            (fill) =>
+              `${label} on ${fill}: ${contrast(label!, fill).toFixed(2)}:1`,
+          );
+
+        expect(belowAA).toEqual([]);
+      },
+    );
+
+    it.each(["primary", "secondary"] as const)(
+      "changes the %s fill while pressed, so the press shows",
+      async (variant) => {
+        const { resting, pressed } = await renderedColors(variant);
+
+        expect(resting).toBeDefined();
+        expect(pressed).not.toBe(resting);
+      },
+    );
   });
 });

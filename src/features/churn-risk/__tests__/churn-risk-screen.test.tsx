@@ -1,9 +1,11 @@
 import type { ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 
+import { AA_TEXT, classColor, contrast, tokenColor } from "@test/contrast";
 import {
   act,
   fireEvent,
+  isHiddenFromAccessibility,
   renderWithProviders,
   screen,
   TEST_METRICS,
@@ -11,8 +13,6 @@ import {
 } from "@test/render";
 import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
-
-import { colors } from "@/styles/tokens";
 
 import { ChurnRiskScreen } from "../index";
 import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
@@ -58,38 +58,6 @@ async function renderWithManualSource() {
 }
 
 const rows = () => screen.queryAllByTestId("churn-risk-row");
-
-/** Walks the color tokens, e.g. "risk.high.soft". */
-function tokenColor(path: string): string | undefined {
-  const value = path
-    .split(".")
-    .reduce<unknown>(
-      (node, key) =>
-        node !== null && typeof node === "object"
-          ? (node as Record<string, unknown>)[key]
-          : undefined,
-      colors,
-    );
-  return typeof value === "string" ? value : undefined;
-}
-
-/** WCAG 2 relative luminance of a "#RRGGBB" color. */
-function luminance(hex: string): number {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
-    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return channel <= 0.03928
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(first: string, second: string): number {
-  const [lighter = 0, darker = 0] = [luminance(first), luminance(second)].sort(
-    (a, b) => b - a,
-  );
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 describe("ChurnRiskScreen", () => {
   describe("sample list", () => {
@@ -182,11 +150,45 @@ describe("ChurnRiskScreen", () => {
 
         expect(soft).toMatch(/^#[0-9A-F]{6}$/i);
         expect(strong).toMatch(/^#[0-9A-F]{6}$/i);
-        expect(contrast(soft!, strong!)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(soft!, strong!)).toBeGreaterThanOrEqual(AA_TEXT);
       }
       expect(tokenColor("risk.high.soft")).not.toBe(
         tokenColor("risk.medium.soft"),
       );
+    });
+
+    it.each([
+      ["high", "Alto", "triangle", "circle"],
+      ["medium", "Médio", "circle", "triangle"],
+    ] as const)(
+      "draws the %s band, %s, with an alert %s icon in its token color",
+      async (band, name, shape, otherShape) => {
+        const { settle } = await renderWithManualSource();
+        await settle(0, { records: [record("c", band)], isSample: false });
+
+        const badge = screen.getByTestId("risk-band-badge");
+        const icon = within(badge).getByTestId(`risk-band-icon-${shape}`, {
+          includeHiddenElements: true,
+        });
+        expect(icon.props.color).toBe(tokenColor(`risk.${band}.strong`));
+        expect(
+          within(badge).queryByTestId(`risk-band-icon-${otherShape}`, {
+            includeHiddenElements: true,
+          }),
+        ).not.toBeOnTheScreen();
+        expect(within(badge).getByText(name)).toBeOnTheScreen();
+      },
+    );
+
+    it("hides the band icon from screen readers, which hear the band name", async () => {
+      await renderList({});
+      const firstRow = (await screen.findAllByTestId("churn-risk-row"))[0]!;
+
+      const icon = within(firstRow).getByTestId("risk-band-icon-triangle", {
+        includeHiddenElements: true,
+      });
+      expect(isHiddenFromAccessibility(icon)).toBe(true);
+      expect(firstRow).toHaveAccessibleName(FIRST_ROW_SPOKEN);
     });
   });
 
@@ -316,6 +318,38 @@ describe("ChurnRiskScreen", () => {
 
       expect(longReason.length).toBeGreaterThanOrEqual(120);
       expect(screen.getByText(longReason).props.numberOfLines).toBeUndefined();
+    });
+
+    it("keeps the back and retry labels at WCAG AA contrast on the list, at rest and pressed", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("offline"));
+      const screenFill = classColor(
+        screen.getByTestId("churn-risk").props.className,
+        "bg-",
+      )!;
+
+      const controls = [
+        { name: BACK, label: "Voltar" },
+        { name: RETRY, label: "Tentar novamente" },
+      ].flatMap(({ name, label }) => {
+        const container = screen.getByRole("button", { name }).props.className;
+        const ink = classColor(
+          screen.getByText(label).props.className,
+          "text-",
+        )!;
+        const resting = classColor(container, "bg-") ?? screenFill;
+        const pressed = classColor(container, "active:bg-") ?? resting;
+        return [resting, pressed].map((fill) => ({ label, ink, fill }));
+      });
+
+      const belowAA = controls
+        .filter(({ ink, fill }) => contrast(ink, fill) < AA_TEXT)
+        .map(
+          ({ label, ink, fill }) =>
+            `${label}: ${ink} on ${fill} ${contrast(ink, fill).toFixed(2)}:1`,
+        );
+      expect(controls).toHaveLength(4);
+      expect(belowAA).toEqual([]);
     });
 
     it("offers no actions beyond going back on a loaded list", async () => {

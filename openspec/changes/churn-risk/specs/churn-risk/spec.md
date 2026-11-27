@@ -54,22 +54,27 @@ The list SHALL show each active customer at high or medium risk exactly once. It
 
 ### Requirement: Risk band badge
 
-The list SHALL show the band of each customer as a badge that writes the band name, "Alto" or "Médio", in the visible text. The badge colors SHALL come from the design tokens, with a different color for each band, and color SHALL NOT be the only way to tell the bands apart. Text and background in the badge SHALL meet WCAG AA contrast.
+The list SHALL show the band of each customer as a badge that writes the band name, "Alto" or "Médio", in the visible text, next to an icon: an alert triangle for high and an alert circle for medium. The badge colors SHALL come from the design tokens, with a different color for each band, and color SHALL NOT be the only way to tell the bands apart. Text and background in the badge SHALL meet WCAG AA contrast; the icon SHALL take the color of the band's text. The icon SHALL be hidden from screen readers, because the band name already says the band.
 
 #### Scenario: High band badge
 
 - **WHEN** a customer is at high risk
-- **THEN** its row shows a badge with the text "Alto"
+- **THEN** its row shows a badge with an alert triangle icon and the text "Alto"
 
 #### Scenario: Medium band badge
 
 - **WHEN** a customer is at medium risk
-- **THEN** its row shows a badge with the text "Médio"
+- **THEN** its row shows a badge with an alert circle icon and the text "Médio"
 
 #### Scenario: Bands look different
 
 - **WHEN** the list shows a high-risk and a medium-risk customer
-- **THEN** their badges use different colors, both taken from the design tokens
+- **THEN** their badges use different colors, both taken from the design tokens, and different icon shapes
+
+#### Scenario: Badge icon is not announced
+
+- **WHEN** a screen reader reaches a badge icon
+- **THEN** the icon is hidden from it, and the row still announces the band by its name
 
 ### Requirement: Calculation date
 
@@ -203,7 +208,7 @@ The list SHALL tell the manager what is happening with the read of the records. 
 
 ### Requirement: Layout and accessibility
 
-Every actionable control SHALL have an accessibility role and an accessibility label. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The seller SHALL be announced without assuming a gender, as the customer's portfolio ("carteira de Patrícia"). The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area.
+Every actionable control SHALL have an accessibility role and an accessibility label, and its visible label SHALL meet WCAG AA contrast (at least 4.5:1) against the surface behind it, at rest and while pressed. Each row SHALL be read by screen readers as one item that joins customer, seller, band, reason and calculation date. The seller SHALL be announced without assuming a gender, as the customer's portfolio ("carteira de Patrícia"). The list title SHALL be announced as a header. The loading state SHALL be announced and the error SHALL be announced as an alert. The content SHALL stay clear of the phone's status bar and navigation area.
 
 #### Scenario: Screen reader reads a row
 
@@ -219,6 +224,11 @@ Every actionable control SHALL have an accessibility role and an accessibility l
 
 - **WHEN** the read fails and a screen reader lists the actionable controls
 - **THEN** it finds a button labeled "Tentar carregar os clientes em risco novamente"
+
+#### Scenario: Control labels are readable
+
+- **WHEN** the list shows its back control, and the read fails and shows its retry action
+- **THEN** each label has a contrast of at least 4.5:1 against the surface behind it, at rest and while the control is pressed
 
 #### Scenario: Overview indicator is a labeled button
 

@@ -105,6 +105,10 @@ Four tokens are added to `src/styles/tokens.json` under `risk`, so the screen ne
 
 The medium pair repeats the values of `warning.soft` and `warning.strong` on purpose: "no connection" and "medium risk" only happen to share a color today, and a later palette change (DESIGN.md is due 30/11) must be able to move one without the other. The band is never told by color alone: the badge always writes "Alto" or "Médio". The scan in `test/literal-colors.ts` is applied to the new feature, as `manager-home` does.
 
+**Badge icon (added after the pull request review).** The `citi-distrilux-design` rule for status asks for an icon _and_ a text label. The badge draws a 14-point icon before the name: an alert triangle for high and an alert circle for medium, so the shape tells the bands apart too, for people who do not tell red from amber. The icons are drawn in the feature with `react-native-svg`, already a dependency (no new package, no native build), as two stroked outlines with an exclamation mark, in a 24-unit box. `Svg` takes no `className`, so the stroke comes from the raw token through `@/styles/tokens` (`colors.risk.<band>.strong`, the same color as the text, 6.80:1 and 6.37:1 on the badge background); that import is how `tokens.ts` says native props get token values (R6). The icon sits in a view hidden from screen readers (`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`): the row is already one spoken sentence with "risco Alto", and an icon has nothing to add.
+
+_Alternative:_ an icon library (`@expo/vector-icons`, `lucide-react-native`). Rejected: a new dependency for two glyphs, and the v2 `StatusChip` of the design skill will own the icon set for every status.
+
 _Alternative:_ reuse `danger` (`#B91C1C`, 5.30:1 on `#FEE2E2`) and `warning`. Rejected: `danger` means a failure or block in the rest of the app, and it falls short of the 6:1 margin the other tokens keep.
 
 ### D7 — Navigation and the overview indicator
@@ -146,6 +150,25 @@ The spoken row names the seller as the customer's portfolio, "carteira de Patrí
 
 Long reasons wrap (no `numberOfLines`), because the reason is the main point of the row; the row grows. Long customer names wrap too. Both are checked by hand at 360 and 390 px (Android and web) and tested for presence with a 120-character reason.
 
+### D10 — Contrast of the shared `Button` (added after the pull request review)
+
+The list is the first screen that uses the shared `Button`, and its labels fell short of WCAG AA: "Voltar" (ghost, `brand` on `background`) 3.62:1 and "Tentar novamente" (primary, `ink.inverse` on `brand`) 3.95:1. The review asked to fix these uses without bringing the whole v2 token migration forward. The task owner chose to fix the `Button` itself, since this screen is its only caller, and to add one token for the pressed state:
+
+| Variant     | At rest                                                  | Pressed                                  |
+| ----------- | -------------------------------------------------------- | ---------------------------------------- |
+| `primary`   | `ink.inverse` on `brand.dark`: 6.66:1                    | `ink.inverse` on `brand.pressed`: 9.18:1 |
+| `secondary` | `brand.dark` on `surface`: 6.66:1                        | `brand.dark` on `background`: 6.11:1     |
+| `ghost`     | `brand.dark` on `surface` 6.66:1, on `background` 6.11:1 | unchanged (no pressed background)        |
+
+- New token `brand.pressed` (`#244A70`). The primary already used `brand.dark` for its pressed state; once `brand.dark` is the resting fill, the press needs a darker step, or the feedback would disappear (or lighten the fill and break AA while the finger is down, as `active:opacity-80` would at 4.31:1).
+- The secondary border moves to `brand.dark` with its text; the old `brand` border was a non-text boundary at 3.95:1, which passes, but one blue per variant reads as one control.
+- Disabled (`opacity-50`) is unchanged: WCAG 1.4.3 exempts inactive controls.
+- `brand` (`#4684C0`) stays in the tokens: nothing in the app reads it as text any more, and the v2 migration renames it.
+- A `Button` test resolves each variant's classes to their token values and checks 4.5:1, so a palette change that breaks AA fails a test, not a screen.
+- v2 migration: the map in `citi-distrilux-design` `references/mobile.md` (`brand.dark → azulHover`) predates this change. With it, the `Button` maps to `bg-azul active:bg-azul-hover` as that reference already prescribes, so `brand.dark` and `brand.pressed` map to `azul` and `azulHover` when the `Button` moves. The migration change must note this; the skill's canonical source lives outside this repository.
+
+_Alternatives:_ (a) `active:opacity-80` instead of a new token: rejected, 4.31:1 while pressed. (b) New AA variants used only by this screen: rejected by the task owner; the default variants would stay below AA for the next screen that uses them.
+
 ## Risks / Trade-offs
 
 - [Sample records read as real customers] → every name contains "Exemplo", ids are `sample-…`, and the "dados de exemplo" notice is driven by `isSample`, so real data removes it without touching the screen.
@@ -154,7 +177,7 @@ Long reasons wrap (no `numberOfLines`), because the reason is the main point of 
 - [Hand-built date formatting drifts from the locale] → tests cover single digits, a leap day, an impossible date and a malformed string.
 - [The overview is re-created when the manager returns] → with the `Slot`, returning shows a new "atualizado às"; the sample numbers are the same. Accepted by the task owner (D7); the navigation test and the manual check on Android and the web cover back navigation.
 - [A failed read looks the same as an empty list] → they are different states with different texts; the error has an action, the empty state has none, and the tests assert the other state is absent in each.
-- [The shared `Button` misses WCAG AA contrast] → measured while implementing: `brand` on `background` is 3.62:1 (ghost, "Voltar") and `ink.inverse` on `brand` 3.95:1 (primary, "Tentar novamente"; secondary is 3.95:1 too). The flaw predates this change; this is the first screen that uses the `Button`. Changing it alters a shared look every derived project inherits, and the palette waits on DESIGN.md (30/11), so it is fixed in a separate task (`brand.dark` gives 6.11:1 and 6.66:1). The texts this feature draws meet AA: badges 6.80:1 and 6.37:1, the sample notice 4.61:1, seller and date 4.83:1, the error 6.37:1.
+- [The shared `Button` missed WCAG AA contrast] → measured while implementing (ghost 3.62:1, primary and secondary 3.95:1) and first left to a separate task; the pull request review asked to fix it here, so D10 moves the `Button` to `brand.dark` with a `brand.pressed` token (6.11:1 to 9.18:1). The `Button` now looks darker for every derived project; the v2 migration replaces these colors anyway. The other texts this feature draws meet AA: badges 6.80:1 and 6.37:1, the sample notice 4.61:1, seller and date 4.83:1, the error 6.37:1.
 - [A stale read overwrites a newer one] → the hook ignores reads that are no longer the latest; a test resolves the first read after the second.
 
 ## Migration Plan
