@@ -12,6 +12,7 @@ export type Environment = "development" | "staging" | "production";
 
 export type Env = {
   apiBaseUrl: string;
+  hasConfiguredApi: boolean;
   environment: Environment;
   isProduction: boolean;
 };
@@ -33,9 +34,17 @@ export function required(name: string, value: string | undefined): string {
 const environment = (process.env.EXPO_PUBLIC_ENV ??
   "development") as Environment;
 
+const DEMO_API_URL = "https://jsonplaceholder.typicode.com";
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
+  /\/+$/,
+  "",
+);
+
 export const env: Env = {
-  apiBaseUrl:
-    process.env.EXPO_PUBLIC_API_URL ?? "https://jsonplaceholder.typicode.com",
+  apiBaseUrl: configuredApiUrl || DEMO_API_URL,
+  hasConfiguredApi: Boolean(
+    configuredApiUrl && configuredApiUrl !== DEMO_API_URL,
+  ),
   environment,
   isProduction: environment === "production",
 };

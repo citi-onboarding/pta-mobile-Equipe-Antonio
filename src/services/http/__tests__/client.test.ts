@@ -1,6 +1,7 @@
+import { env } from "@/config/env";
 import { jsonResponse, mockFetch, textResponse } from "@test/mocks/http";
 
-import { httpClient } from "../client";
+import { bindHttpSession, httpClient } from "../client";
 import { HttpError } from "../http-error";
 
 /**
@@ -21,7 +22,7 @@ describe("httpClient", () => {
     await httpClient.get("/posts/1");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://jsonplaceholder.typicode.com/posts/1",
+      `${env.apiBaseUrl}/posts/1`,
       expect.objectContaining({ method: "GET" }),
     );
   });
@@ -36,6 +37,29 @@ describe("httpClient", () => {
       expect.anything(),
     );
   });
+
+  it.each(["get", "post", "put", "patch", "delete"] as const)(
+    "attaches the active session to DistriLux %s requests",
+    async (method) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}));
+      const unbind = bindHttpSession("test-manager-token", jest.fn());
+
+      try {
+        await httpClient[method]("/api/v1/manager-data");
+        expect(fetchMock).toHaveBeenCalledWith(
+          `${env.apiBaseUrl}/api/v1/manager-data`,
+          expect.objectContaining({
+            method: method.toUpperCase(),
+            headers: expect.objectContaining({
+              Authorization: "Bearer test-manager-token",
+            }),
+          }),
+        );
+      } finally {
+        unbind();
+      }
+    },
+  );
 
   it("returns the parsed JSON", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: 7, title: "Hello" }));

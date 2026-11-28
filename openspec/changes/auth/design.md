@@ -1,0 +1,30 @@
+## Context
+
+The mobile app uses Expo Router, the existing `AppProviders` tree, and a central HTTP client that accepts relative or absolute requests. S1-03 is integrated. Local route integration uses the verified S1-08 PR #4 head (`1cdcc44`) in `integration/s1-09-on-s1-08` while the PR awaits integration into `develop`. The S1-01 contract in the sibling backend's `openapi.json` exposes login and current-user validation. PRD US-016 supplies the manager restriction and offline expectations, US-001 supplies the shared credentials feedback, and §8 defines the eight-hour idle policy.
+
+## Goals / Non-Goals
+
+- Centralize active-session state while keeping auth presentation, native storage and transport within their existing layer boundaries.
+- Keep the same paths, content, connection feedback and back behavior for the existing manager features.
+- Use the available last dashboard data. A new persistent business-data cache, shared token migration, and changes to the portal or API are outside this change.
+
+## Decisions
+
+1. **Use the shared auth contract.** The feature service posts `{ email, password }` to `/api/v1/auth/login`, validates `{ token, user: { id, email, role } }` at runtime and lets only `MANAGER` establish an app session. Use `useLogin`-style screen state under `src/features/auth/hooks/`, presentation under `components/`, and expose the public UI via the barrel. A dedicated backend login route would duplicate the shared credentials flow and is outside the agreed contract. Authentication requires an explicit EXPO_PUBLIC_API_URL. The HTTP client retains its demo default for non-auth callers.
+2. **Keep native storage below the feature.** Install the Expo SDK-compatible `expo-secure-store` with `pnpm exec expo install expo-secure-store`, verify the exact version pin, and use `src/services/storage/secure-session.ts` to persist the opaque token alone. Use an in-memory web implementation for local verification. Plain device or browser storage would expose a reusable credential. The native addition requires a new build. No biometric prompt or new permission is required.
+3. **Validate before granting access.** Compose `src/providers/session-provider.tsx` inside `AppProviders`. Distinguish restoring, offline restoration, authenticated and unauthenticated states. Validate a saved token against `GET /api/v1/auth/me` at launch and on foreground entry, and revalidate on restored connectivity or deliberate retry when blocked. Do not use a client countdown or periodic polling. The API does not expose an expiry timestamp and successful current-user checks renew the server idle deadline.
+4. **Tie HTTP invalidation to the issuing session.** Add scoped authorization in `src/services/http/`; keep a public sign-in path and preserve existing request construction and errors. Attach the token automatically only on authenticated requests to the configured API origin. The validation request uses the candidate token before it becomes active. A 401 from the current authenticated request clears the matching session. Late responses cannot clear a newer session, and network errors and login 401 keep their own handling. Avoid dependencies from transport to feature, provider or router. Adding headers call by call would make session behavior inconsistent.
+5. **Expose only navigation state to routing.** Place `/login` at `src/app/login.tsx`; move the home and the actual S1-08 route under `src/app/(manager)/` with a guarded layout. Preserve `/`, `/churn-risk`, the risk-card link and the fallback to home. During cold-start offline restoration, a saved token previously accepted for a manager permits only a read-only presentation of any existing last dashboard snapshot with its original fetch time. Use the existing dashboard presentation without interactive manager navigation. The S1-03 sample source timestamps a fresh read with the current time, so calling it again cannot stand in for a historical snapshot. Show the notice and retry when a snapshot is unavailable. A confirmed invalid session closes the offline view. This preserves offline feedback without opening full manager navigation through a stale token.
+6. **Use the current mobile tokens for the local integration.** The requester approved using the PR #4 tokens while the v2 migration remains separate. Reuse the shared `Button`, `background` and `surface` for containers, `brand.dark` for the input border, `ink` and `ink.muted` for text, and `danger` for errors. Use the existing Barlow roles, visible labels, safe-area insets and text feedback. Keep the presentation ready to adopt the shared v2 colors and typography when the migration lands.
+
+## Risks / Trade-offs
+
+- A failed save or a slow validation response can reveal a protected destination early. Keep active state unpublished until acceptance and test delayed writes and navigation.
+- A failed native deletion can leave stale bytes on device. Clear in-memory access immediately, handle the deletion error and revalidate on every cold start before granting protected access.
+- Cached numbers may outlive an API session while offline. Limit offline restoration to available read-only numbers, keep the original timestamp and revalidate at the first opportunity.
+- The shared HTTP client supports absolute addresses and multiple callers. Check the destination origin and bind unauthorized responses to the session that issued them.
+- Verify real navigation against the S1-08 PR head in the local integration worktree. When preparing the S1-09 PR, transfer only S1-09 changes to the current integration base and verify the result. The separate migration owns the v2 presentation.
+
+## Migration Plan
+
+Build a fresh native binary with SecureStore after the changes are integrated. Existing devices without a saved token start at sign-in. Set a physical device's development API URL to the computer's LAN IP and the actual API port. Record the session and routing decision in an ADR during closure and the actual tests and platform checks in the change summary and PR.

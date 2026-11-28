@@ -1,0 +1,187 @@
+import * as SecureStore from "expo-secure-store";
+import { AppState, Pressable, Text } from "react-native";
+
+import { env } from "@/config/env";
+import { httpClient } from "@/services/http";
+import { setConnection } from "@test/mocks/connection";
+import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { act, fireEvent, renderWithProviders, screen } from "@test/render";
+
+import { SessionProvider, useSession } from "../session-provider";
+
+const fetchMock = mockFetch();
+const read = jest.mocked(SecureStore.getItemAsync);
+const write = jest.mocked(SecureStore.setItemAsync);
+const clear = jest.mocked(SecureStore.deleteItemAsync);
+const user = {
+  id: "test-user",
+  email: "manager@example.test",
+  role: "MANAGER",
+};
+
+beforeEach(() => {
+  read.mockReset().mockResolvedValue("original-token");
+  write.mockReset().mockResolvedValue(undefined);
+  clear.mockReset().mockResolvedValue(undefined);
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+function SessionProbe() {
+  const { status, signIn, retry } = useSession();
+
+  return (
+    <>
+      <Text>{status}</Text>
+      <Pressable accessibilityRole="button" onPress={retry}>
+        <Text>Retry</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => signIn("new-token")}>
+        <Text>Start session</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function renderSession() {
+  return renderWithProviders(
+    <SessionProvider>
+      <SessionProbe />
+    </SessionProvider>,
+  );
+}
+
+async function restoreManager() {
+  fetchMock.mockResolvedValueOnce(jsonResponse(user));
+  await renderSession();
+  expect(await screen.findByText("authenticated")).toBeOnTheScreen();
+}
+
+describe("SessionProvider", () => {
+  it("waits for current-user validation before attaching the restored token", async () => {
+    let reply!: (response: ReturnType<typeof jsonResponse>) => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          reply = resolve;
+        }),
+    );
+    await renderSession();
+
+    expect(screen.getByText("restoring")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${env.apiBaseUrl}/api/v1/auth/me`,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer original-token",
+        }),
+      }),
+    );
+
+    await act(async () => reply(jsonResponse(user)));
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+  });
+
+  it.each([
+    jsonResponse({}, { status: 401 }),
+    jsonResponse({ ...user, role: "FINANCE" }),
+  ])("clears a rejected candidate without activating it", async (response) => {
+    fetchMock.mockResolvedValueOnce(response);
+
+    await renderSession();
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(clear).toHaveBeenCalledWith("distrilux.manager.session");
+  });
+
+  it("uses no network on offline restore and validates again on retry", async () => {
+    setConnection(false);
+    await renderSession();
+
+    expect(await screen.findByText("offline")).toBeOnTheScreen();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(user));
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("authenticated")).toBeOnTheScreen();
+  });
+
+  it("checks the current token again when returning to the foreground", async () => {
+    const subscribe = jest.spyOn(AppState, "addEventListener");
+    await restoreManager();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    const listener = subscribe.mock.calls.find(
+      ([event]) => event === "change",
+    )?.[1];
+    expect(listener).toBeDefined();
+    await act(async () => {
+      listener?.("background");
+      listener?.("active");
+    });
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("attaches authorization to the API only, and keeps access after HTTP 503", async () => {
+    await restoreManager();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}));
+
+    await expect(httpClient.get("/api/v1/manager-data")).rejects.toMatchObject({
+      status: 503,
+    });
+    await httpClient.get("https://other.example.test/data");
+
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe(
+      "Bearer original-token",
+    );
+    expect(fetchMock.mock.calls[2][1].headers).not.toHaveProperty(
+      "Authorization",
+    );
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it("does not invalidate the new session when an older 401 arrives", async () => {
+    await restoreManager();
+    let reply!: (response: ReturnType<typeof jsonResponse>) => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          reply = resolve;
+        }),
+    );
+    const oldRequest = httpClient
+      .get("/older")
+      .catch((error: unknown) => error);
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await act(async () => {
+      await expect(httpClient.get("/newer")).rejects.toMatchObject({
+        status: 401,
+      });
+    });
+    expect(screen.getByText("signed-out")).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Start session" }),
+    );
+    expect(await screen.findByText("authenticated")).toBeOnTheScreen();
+    expect(write).toHaveBeenCalledWith(
+      "distrilux.manager.session",
+      "new-token",
+      expect.anything(),
+    );
+    await act(async () => {
+      reply(jsonResponse({}, { status: 401 }));
+      await expect(oldRequest).resolves.toMatchObject({ status: 401 });
+    });
+
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+});
