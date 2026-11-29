@@ -7,7 +7,7 @@ The sales manager needs to open the DistriLux mobile app with her portal credent
 - Add manager-only sign-in with the shared DistriLux API. Display “O app é exclusivo da gerência” for any other valid role without retaining credentials or the rejected session.
 - Persist the accepted token using native encrypted storage. Restore and validate it on launch, use it for authenticated requests to the configured API, and invalidate it on expiry.
 - Protect the manager home and churn-risk list, including direct links and back navigation. Keep their current public paths, links and sample data.
-- Show the offline notice and any available last dashboard numbers with their original timestamp during offline restoration. Show the notice and retry when no snapshot exists.
+- Show the offline notice and a retry during offline restoration. The app stores no dashboard numbers, so showing the last ones at startup waits for the data cache of a later change.
 - Provide accessible Portuguese labels, loading and error feedback in the DistriLux visual system. Verify Android and web at two sizes in both system themes.
 
 ## Capabilities

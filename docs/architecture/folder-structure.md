@@ -8,8 +8,11 @@ nativewind-boilerplate/
 ├─ src/
 │  ├─ app/                      # expo-router — ROUTES AND LAYOUTS ONLY (R1)
 │  │  ├─ _layout.tsx            #   mounts the providers, renders <Slot/>
-│  │  ├─ index.tsx              #   the "/" route — calls the screen, says where the risk card leads
-│  │  └─ churn-risk.tsx         #   the "/churn-risk" route — the list, with back navigation
+│  │  ├─ login.tsx              #   the public "/login" route
+│  │  └─ (manager)/             #   routes behind the manager session
+│  │     ├─ _layout.tsx         #     session guard and stack without headers
+│  │     ├─ index.tsx           #     "/", the screen and where the risk card leads
+│  │     └─ churn-risk.tsx      #     "/churn-risk", the list, with back navigation
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
 │  │  ├─ manager-home/          # the manager's home screen (S1-03)

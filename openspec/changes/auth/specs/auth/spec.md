@@ -33,6 +33,11 @@ The app SHALL sign the sales manager in with the same email and password as the 
 - **WHEN** a user navigates the sign-in form by assistive technology or by keyboard on web and submits
 - **THEN** fields have spoken labels, the password is masked, pending and error states are communicated in text, and repeated activation during one request starts no second submission
 
+#### Scenario: Sign-in errors are spoken
+
+- **WHEN** a sign-in attempt shows an error while a screen reader is on
+- **THEN** the app asks the screen reader to say it once, and again when a new attempt ends in the same error
+
 ### Requirement: Restore the manager's session
 
 On Android and iOS the app SHALL persist only the accepted session token in encrypted device storage and confirm the user's role with the API before granting manager access. A browser session SHALL last for the current page lifetime.
@@ -52,6 +57,21 @@ On Android and iOS the app SHALL persist only the accepted session token in encr
 - **WHEN** the app cannot read a saved token or cannot securely save a successful sign-in
 - **THEN** protected content remains closed and a successful retry can establish a session
 
+#### Scenario: Validation answers with something that is not a user
+
+- **WHEN** the current-user check succeeds with a body that is not a portal user
+- **THEN** the app keeps the saved token; content that was still closed stays closed and offers a retry, and a session already open stays open
+
+#### Scenario: Retrying gives feedback
+
+- **WHEN** the manager retries a blocked validation
+- **THEN** the app says it is checking the session until the check settles
+
+#### Scenario: A blocked session is spoken
+
+- **WHEN** the app reports that it could not check the session while a screen reader is on
+- **THEN** the app asks the screen reader to say the notice once, and again if a retry ends in the same notice
+
 #### Scenario: Web reload
 
 - **WHEN** an authenticated browser page reloads
@@ -70,6 +90,11 @@ Only a confirmed manager SHALL navigate the dashboard and the at-risk customer l
 
 - **WHEN** an authenticated manager opens the at-risk list from the dashboard and goes back
 - **THEN** the list opens at its existing address and back returns to the dashboard
+
+#### Scenario: Going back keeps what was loaded
+
+- **WHEN** the manager returns from the at-risk list to the dashboard
+- **THEN** the dashboard shows the same numbers with the same update time
 
 #### Scenario: The active session expires
 
@@ -92,12 +117,12 @@ The app SHALL send the active token as a Bearer credential on authenticated requ
 
 ### Requirement: Offline restoration
 
-If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and any available last dashboard numbers and their original fetch time. The offline numbers SHALL be read-only while validation is pending.
+If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated. The app does not store dashboard numbers, so none are shown at startup.
 
-#### Scenario: Offline startup with and without prior data
+#### Scenario: Offline startup with a saved session
 
 - **WHEN** the app opens offline with a saved manager token
-- **THEN** it shows a no-connection notice and any available last dashboard numbers with their original timestamp, or the notice and a retry action if no data is available, and the at-risk list remains closed
+- **THEN** it shows a no-connection notice and a retry action, keeps the token, and the dashboard and the at-risk list remain closed
 
 #### Scenario: Offline startup without a saved session
 

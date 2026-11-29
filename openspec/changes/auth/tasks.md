@@ -33,3 +33,13 @@
 - [ ] 5.3 Exercise the manager and seller acceptance journeys on a physical device in Expo Go and record the result.
 - [x] 5.4 Record the proposed session ADR and validation in the change summary. Complete the independent Gate 2 review.
 - [ ] 5.5 Send the S1-09 pull request to `develop` for Bruno and Antonio after resolving the integration base, with the Gate 1 exception and native rebuild requirement.
+
+## 6. Final review fixes
+
+- [x] 6.1 SDD: update proposal, specification and design for the review findings (offline startup, unreadable validation answer, retry feedback, spoken errors, back navigation).
+- [ ] 6.2 Red: write the failing tests for the findings and the guards for the stack navigation, and record the output.
+- [ ] 6.3 Green: implement the fixes and rerun the same command.
+- [ ] 6.4 Refactor, or record that none is needed.
+- [ ] 6.5 Run formatting, typecheck, lint, tests with coverage, `spec:validate`, export and doctor.
+- [ ] 6.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
+- [ ] 6.7 Update the change summary, architecture documents, README and ADR-0002.
