@@ -1,4 +1,5 @@
-import { Text } from "react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, Text } from "react-native";
 
 import { Button } from "@/shared/components";
 
@@ -11,6 +12,18 @@ export function SessionFeedback({
   status: "restoring" | "offline" | "unavailable";
   onRetry: () => void;
 }) {
+  const title =
+    status === "offline"
+      ? "Sem conexão"
+      : status === "unavailable"
+        ? "Não foi possível verificar a sessão"
+        : null;
+
+  // A live region alone is not announced on Android (manager-home design D7).
+  useEffect(() => {
+    if (title) AccessibilityInfo.announceForAccessibility(title);
+  }, [title]);
+
   if (status === "restoring") {
     return (
       <AuthFrame>
@@ -28,14 +41,15 @@ export function SessionFeedback({
     <AuthFrame>
       <Text
         accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
         className="font-semibold text-xl text-ink"
       >
-        {status === "offline"
-          ? "Sem conexão"
-          : "Não foi possível verificar a sessão"}
+        {title}
       </Text>
-      <Button label="Tentar novamente" onPress={onRetry} />
+      <Button
+        accessibilityLabel="Tentar novamente"
+        label="Tentar novamente"
+        onPress={onRetry}
+      />
     </AuthFrame>
   );
 }

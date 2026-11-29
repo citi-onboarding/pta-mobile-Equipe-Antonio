@@ -1,4 +1,4 @@
-import { useLogin } from "@/features/auth";
+import { useLogin } from "../hooks/use-login";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, renderHook, waitFor } from "@test/render";
 

@@ -26,8 +26,8 @@ describe("authentication API configuration", () => {
 
       await jest.isolateModulesAsync(async () => {
         const { login } =
-          jest.requireActual<typeof import("@/features/auth")>(
-            "@/features/auth",
+          jest.requireActual<typeof import("../services/login")>(
+            "../services/login",
           );
         const { getCurrentRole } = jest.requireActual<
           typeof import("@/services/session/current-user")

@@ -197,7 +197,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const retry = useCallback(() => {
-    if (candidate.current) void validate(candidate.current);
+    const session = candidate.current;
+    if (!session) return;
+
+    if (confirmed.current !== session) setStatus("restoring");
+    void validate(session);
   }, [validate]);
 
   return (

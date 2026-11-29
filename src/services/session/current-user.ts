@@ -28,6 +28,23 @@ export function readPortalRole(user: unknown) {
   }
 }
 
+/**
+ * Whether the answer is a portal user at all. A 200 that is not one (an HTML
+ * page, an empty body) says nothing about the session, so it must not end it.
+ */
+function isPortalUser(user: unknown) {
+  return (
+    typeof user === "object" &&
+    user !== null &&
+    "id" in user &&
+    typeof user.id === "string" &&
+    "email" in user &&
+    typeof user.email === "string" &&
+    "role" in user &&
+    typeof user.role === "string"
+  );
+}
+
 export async function getCurrentRole(token: string) {
   if (!env.hasConfiguredApi) {
     throw new Error("Configure EXPO_PUBLIC_API_URL to use the DistriLux API.");
@@ -37,5 +54,8 @@ export async function getCurrentRole(token: string) {
     headers: { Authorization: `Bearer ${token}` },
     useSession: false,
   });
+  if (!isPortalUser(user)) {
+    throw new Error("Unexpected current-user response.");
+  }
   return readPortalRole(user);
 }

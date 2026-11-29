@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/shared/components";
 
@@ -17,10 +17,17 @@ export function LoginScreen({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const passwordInput = useRef<TextInput>(null);
+  const [attempt, setAttempt] = useState(0);
   const { status, error, submit } = useLogin(onSignIn);
   const isSubmitting = status === "submitting";
 
+  // A live region alone is not announced on Android (manager-home design D7).
+  useEffect(() => {
+    if (error) AccessibilityInfo.announceForAccessibility(error);
+  }, [error, attempt]);
+
   function submitForm() {
+    setAttempt((count) => count + 1);
     void submit({ email, password }).then((outcome) => {
       if (outcome === "manager-required") {
         setEmail("");
@@ -79,7 +86,6 @@ export function LoginScreen({
       {error ? (
         <Text
           accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
           className="font-sans text-base text-danger"
         >
           {error}
