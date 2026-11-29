@@ -1,16 +1,16 @@
 /**
  * WCAG 2 contrast checks against the design tokens (rule R6).
  *
- * Components take colors through utility classes (`bg-brand-dark`,
- * `text-ink-inverse`), so a test reads the classes a component rendered,
- * resolves them to the token values and measures the contrast between them.
+ * Read the color utilities a component rendered and resolve their token
+ * values in the given scheme before measuring contrast.
  */
+import type { ThemeScheme } from "@/styles/theme";
 import { colors } from "@/styles/tokens";
 
-/** Walks the color tokens, e.g. "risk.high.soft"; a group yields its DEFAULT. */
-export function tokenColor(path: string): string | undefined {
+/** Legacy lookup for the feature classes that are still being migrated. */
+function legacyTokenColor(path: string): string | undefined {
   const value = path
-    .split(".")
+    .split(/[.-]/)
     .reduce<unknown>(
       (node, key) =>
         node !== null && typeof node === "object"
@@ -25,20 +25,32 @@ export function tokenColor(path: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** Resolves a role like `surface-raised` or a fixed brand color. */
+export function tokenColor(
+  path: string,
+  scheme: ThemeScheme = "light",
+): string | undefined {
+  const key = path.replace(/-([a-z])/g, (_, letter: string) =>
+    letter.toUpperCase(),
+  );
+  const palette: Partial<Record<string, string>> = colors[scheme];
+  const brand: Partial<Record<string, string>> = colors.brand;
+  return palette[key] ?? brand[key] ?? legacyTokenColor(path);
+}
+
 /**
- * The token color named by the first class with the given prefix that names a
- * color token, e.g. `classColor("bg-brand active:bg-brand-dark", "active:bg-")`
- * → the value of `brand.dark`. Classes with the prefix that name no color
- * (`text-base`, `bg-transparent`) are skipped; undefined when none is left.
+ * Finds the first matching utility that names a color in the given scheme.
+ * Non-color utilities like `text-base` and `bg-transparent` are skipped.
  */
 export function classColor(
   className: unknown,
   prefix: string,
+  scheme: ThemeScheme = "light",
 ): string | undefined {
   return String(className ?? "")
     .split(/\s+/)
     .filter((item) => item.startsWith(prefix))
-    .map((item) => tokenColor(item.slice(prefix.length).replaceAll("-", ".")))
+    .map((item) => tokenColor(item.slice(prefix.length), scheme))
     .find((value) => value !== undefined);
 }
 
@@ -68,8 +80,7 @@ export type TextPair = { label: string; ink: string; fill: string };
 
 /**
  * The pairs whose text falls below AA, each listed once, as
- * "Voltar: #4684C0 on #F5F5F5 3.62:1". Expect `[]`: a failure names every
- * pair that broke and by how much.
+ * including the observed ratio. Expect `[]` when the text meets AA.
  */
 export function pairsBelowAA(pairs: readonly TextPair[]): string[] {
   const failures = pairs

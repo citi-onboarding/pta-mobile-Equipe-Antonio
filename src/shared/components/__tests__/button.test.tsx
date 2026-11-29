@@ -1,5 +1,10 @@
-import { classColor, pairsBelowAA, tokenColor } from "@test/contrast";
-import { fireEvent, renderWithProviders, screen } from "@test/render";
+import { AccessibilityInfo, DeviceEventEmitter, Platform } from "react-native";
+import { getAnimatedStyle } from "react-native-reanimated";
+
+import { classColor, contrast, pairsBelowAA, tokenColor } from "@test/contrast";
+import { act, fireEvent, renderWithProviders, screen } from "@test/render";
+
+import { colors } from "@/styles/tokens";
 
 import { Button, type ButtonVariant } from "../button";
 
@@ -66,52 +71,197 @@ describe("Button", () => {
     );
   });
 
-  describe("label contrast", () => {
-    /** The surfaces a screen draws a button on. */
-    const SURFACES = ["surface", "background"] as const;
+  describe.each(["light", "dark"] as const)("%s appearance", (scheme) => {
+    const surfaces = [colors[scheme].surface, colors[scheme].surfaceRaised];
 
-    /**
-     * The label, resting and pressed colors a variant renders, from its token
-     * classes. A transparent container shows whatever surface is behind it.
-     */
-    async function renderedColors(variant: ButtonVariant) {
+    async function renderVariant(variant: ButtonVariant) {
       await renderWithProviders(
         <Button label="Salvar" variant={variant} testID="btn" />,
+        { scheme },
       );
-      const container = screen.getByTestId("btn").props.className;
-      const resting = classColor(container, "bg-");
       return {
-        label: classColor(screen.getByText("Salvar").props.className, "text-"),
-        resting,
-        pressed: classColor(container, "active:bg-") ?? resting,
+        container: String(screen.getByTestId("btn").props.className),
+        label: String(screen.getByText("Salvar").props.className),
       };
     }
 
-    it.each(["primary", "secondary", "ghost"] as const)(
-      "keeps the %s label at WCAG AA contrast, at rest and while pressed",
-      async (variant) => {
-        const { label, resting, pressed } = await renderedColors(variant);
-        const behind = (fill: string | undefined) =>
-          fill ? [fill] : SURFACES.map((surface) => tokenColor(surface)!);
+    it.each([
+      ["primary", "azul", "azul-hover", "on-azul"],
+      ["secondary", "transparent", "surface-alt", "ink"],
+      ["ghost", "transparent", null, "azul"],
+    ] as const)(
+      "keeps the %s brand label at WCAG AA contrast, at rest and while pressed",
+      async (variant, fillRole, pressedRole, labelRole) => {
+        const { container, label } = await renderVariant(variant);
+        const ink = classColor(label, "text-", scheme);
+        const resting = classColor(container, "bg-", scheme);
+        const pressed = classColor(container, "active:bg-", scheme) ?? resting;
+        const behind = (fill: string | undefined) => (fill ? [fill] : surfaces);
 
-        expect(label).toBeDefined();
-        const pairs = [...behind(resting), ...behind(pressed)].map((fill) => ({
-          label: variant,
-          ink: label!,
-          fill,
-        }));
-
-        expect(pairsBelowAA(pairs)).toEqual([]);
+        expect(ink).toBeDefined();
+        expect(
+          pairsBelowAA(
+            [...behind(resting), ...behind(pressed)].map((fill) => ({
+              label: `${variant} in ${scheme}`,
+              ink: ink!,
+              fill,
+            })),
+          ),
+        ).toEqual([]);
+        expect(container.split(/\s+/)).toContain(`bg-${fillRole}`);
+        expect(label.split(/\s+/)).toEqual(
+          expect.arrayContaining([
+            `text-${labelRole}`,
+            "font-display",
+            "text-base",
+            "leading-5",
+          ]),
+        );
+        if (pressedRole) {
+          expect(container.split(/\s+/)).toContain(`active:bg-${pressedRole}`);
+        }
       },
     );
 
     it.each(["primary", "secondary"] as const)(
       "changes the %s fill while pressed, so the press shows",
       async (variant) => {
-        const { resting, pressed } = await renderedColors(variant);
+        const { container } = await renderVariant(variant);
+        const resting = classColor(container, "bg-", scheme);
+        const pressed = classColor(container, "active:bg-", scheme);
+        expect(pressed).toBeDefined();
+        expect(resting ? [resting] : surfaces).not.toContain(pressed);
+      },
+    );
 
-        expect(resting).toBeDefined();
-        expect(pressed).not.toBe(resting);
+    it("outlines the secondary action at 3:1 or greater on both surfaces", async () => {
+      const { container } = await renderVariant("secondary");
+      const border = classColor(container, "border-", scheme);
+
+      expect(container.split(/\s+/)).toContain("border-line-forte");
+      expect(border).toBe(tokenColor("line-forte", scheme));
+      for (const surface of surfaces) {
+        expect(contrast(border!, surface)).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it.each(["primary", "secondary"] as const)(
+      "uses the theme color for the %s loading indicator",
+      async (variant) => {
+        await renderWithProviders(
+          <Button label="Salvar" variant={variant} loading testID="btn" />,
+          { scheme },
+        );
+
+        expect(screen.getByTestId("btn-loading").props.color).toBe(
+          variant === "primary" ? colors[scheme].onAzul : colors[scheme].azul,
+        );
+      },
+    );
+  });
+
+  describe("press feedback", () => {
+    function scale() {
+      const surface =
+        screen.queryByTestId("btn-motion") ?? screen.getByTestId("btn");
+      const { transform } = getAnimatedStyle(surface);
+      return Array.isArray(transform)
+        ? (transform.find((part) => "scale" in part)?.scale ?? 1)
+        : 1;
+    }
+
+    async function advanceAnimation(milliseconds: number) {
+      await act(() => {
+        jest.advanceTimersByTime(milliseconds);
+      });
+    }
+
+    async function pressIn() {
+      await fireEvent(screen.getByTestId("btn"), "pressIn");
+      await advanceAnimation(175);
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest
+        .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+        .mockResolvedValue(false);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    it("animates the enabled button to 0.96 and fires onPress once", async () => {
+      const onPress = jest.fn();
+      await renderWithProviders(
+        <Button label="Salvar" onPress={onPress} testID="btn" />,
+      );
+      const button = screen.getByTestId("btn");
+      expect(scale()).toBe(1);
+      await fireEvent(button, "pressIn");
+      await advanceAnimation(75);
+      expect(scale()).toBeLessThan(1);
+      expect(scale()).toBeGreaterThan(0.96);
+
+      await advanceAnimation(100);
+      expect(scale()).toBeCloseTo(0.96, 5);
+      await fireEvent(button, "pressOut");
+      await fireEvent.press(button);
+      await advanceAnimation(175);
+      expect(scale()).toBe(1);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it("activates without scaling when reduced motion is enabled at mount", async () => {
+      jest
+        .mocked(AccessibilityInfo.isReduceMotionEnabled)
+        .mockResolvedValue(true);
+      const onPress = jest.fn();
+      await renderWithProviders(
+        <Button label="Salvar" onPress={onPress} testID="btn" />,
+      );
+      await pressIn();
+      expect(scale()).toBe(1);
+      await fireEvent.press(screen.getByTestId("btn"));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops scaling on the next press after reduced motion changes", async () => {
+      await renderWithProviders(<Button label="Salvar" testID="btn" />);
+      await pressIn();
+      expect(scale()).toBeCloseTo(0.96, 5);
+      await fireEvent(screen.getByTestId("btn"), "pressOut");
+      await advanceAnimation(175);
+
+      await act(() => {
+        const event =
+          Platform.OS === "android"
+            ? "reduceMotionDidChange"
+            : "reduceMotionChanged";
+        DeviceEventEmitter.emit(event, true);
+      });
+      await pressIn();
+      expect(scale()).toBe(1);
+    });
+
+    it.each(["disabled", "loading"] as const)(
+      "skips scaling and activation when %s",
+      async (state) => {
+        const onPress = jest.fn();
+        await renderWithProviders(
+          <Button
+            label="Salvar"
+            onPress={onPress}
+            testID="btn"
+            {...{ [state]: true }}
+          />,
+        );
+        await pressIn();
+        expect(scale()).toBe(1);
+        await fireEvent.press(screen.getByTestId("btn"));
+        expect(onPress).not.toHaveBeenCalled();
       },
     );
   });

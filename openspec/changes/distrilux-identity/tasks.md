@@ -24,7 +24,7 @@
 
 ## 5. Red, Green, and Refactor for buttons (T05, T08)
 
-- [ ] 5.1 Red: Extend the existing button tests with resting and pressed contrast, border contrast, reduced motion, and enabled/disabled/loading press assertions. Run the focused tests with Reanimated's Jest setup.
+- [x] 5.1 Red: Extend the existing button tests with resting and pressed contrast, border contrast, reduced motion, and enabled/disabled/loading press assertions. Run the focused tests with Reanimated's Jest setup.
 - [ ] 5.2 Green: Apply the brand variants, scheme-aware spinner, and press feedback. Keep the legacy contrast lookup while churn still uses v1. Rerun the focused tests.
 - [ ] 5.3 Refactor: Review press state and subscription cleanup and rerun the same tests.
 
