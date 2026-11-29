@@ -74,13 +74,13 @@ describe("ChurnRiskScreen", () => {
       expect(await screen.findByText(SAMPLE_NOTICE)).toBeOnTheScreen();
     });
 
-    it("shows Construtora Exemplo, Patrícia, Alto and the reason on the first row", async () => {
+    it("shows Construtora Exemplo, Carteira de Patrícia, Alto and the reason on the first row", async () => {
       await renderList({});
       await screen.findByText("Construtora Exemplo");
 
       const first = within(rows()[0]!);
       expect(first.getByText("Construtora Exemplo")).toBeOnTheScreen();
-      expect(first.getByText("Patrícia")).toBeOnTheScreen();
+      expect(first.getByText("Carteira de Patrícia")).toBeOnTheScreen();
       expect(first.getByText("Alto")).toBeOnTheScreen();
       expect(
         first.getByText("comprou 60% menos nos últimos 3 meses"),
@@ -196,6 +196,38 @@ describe("ChurnRiskScreen", () => {
       });
       expect(isHiddenFromAccessibility(icon)).toBe(true);
       expect(firstRow).toHaveAccessibleName(FIRST_ROW_SPOKEN);
+    });
+  });
+
+  describe("seller label", () => {
+    it("labels the seller of every row as the owner of the portfolio", async () => {
+      await renderList({});
+      await screen.findByText("Construtora Exemplo");
+
+      const sellers = ["Patrícia", "Juliana", "Carla", "Rodrigo", "Marcos"];
+      expect(rows()).toHaveLength(sellers.length);
+      rows().forEach((row, index) => {
+        expect(
+          within(row).getByText(`Carteira de ${sellers[index]}`),
+        ).toBeOnTheScreen();
+      });
+    });
+  });
+
+  describe("unreadable data", () => {
+    it("shows the error and the retry instead of a date it cannot print", async () => {
+      const { settle } = await renderWithManualSource();
+
+      await settle(0, {
+        records: [
+          { ...record("c", "high"), calculatedOn: "2026-11-23T00:00:00Z" },
+        ],
+        isSample: false,
+      });
+
+      expect(screen.getByText(ERROR)).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: RETRY })).toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
     });
   });
 

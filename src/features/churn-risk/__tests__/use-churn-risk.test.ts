@@ -158,4 +158,57 @@ describe("useChurnRisk", () => {
 
     expect(result.current.state.status).toBe("success");
   });
+
+  it("reports an error when the reading has no list of records", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).resolve({ isSample: false } as ChurnRiskReading);
+    });
+
+    expect(result.current.state).toEqual({ status: "error" });
+  });
+
+  it("reports an error when a listed date is not a calendar date", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).resolve({
+        records: [
+          { ...record("h", "high"), calculatedOn: "2026-11-23T00:00:00Z" },
+        ],
+        isSample: false,
+      });
+    });
+
+    expect(result.current.state).toEqual({ status: "error" });
+  });
+
+  it("succeeds when only records it does not list have bad dates", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+    const inactive = record("i", "high");
+
+    await act(async () => {
+      read(0).resolve({
+        records: [
+          record("h", "high"),
+          { ...record("l", "low"), calculatedOn: "23/11/2026" },
+          {
+            ...inactive,
+            customer: { ...inactive.customer, isActive: false },
+            calculatedOn: "23/11/2026",
+          },
+        ],
+        isSample: false,
+      });
+    });
+
+    const { state } = result.current;
+    expect(state.status).toBe("success");
+    if (state.status !== "success") return;
+    expect(ids(state.records)).toEqual(["h"]);
+  });
 });
