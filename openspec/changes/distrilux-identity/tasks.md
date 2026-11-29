@@ -6,7 +6,7 @@
 
 ## 2. Red, Green, and Refactor for the v2 palette (T01, T02)
 
-- [ ] 2.1 Red: Write and run the tests for palette symmetry, hex values, fixed brand constants, and generated Tailwind utilities. Keep the check for legacy key removal for the final cycle.
+- [x] 2.1 Red: Write and run the tests for palette symmetry, hex values, fixed brand constants, and generated Tailwind utilities. Keep the check for legacy key removal for the final cycle.
 - [ ] 2.2 Green: Add the v2 palette alongside v1. Merge the temporary brand keys and generate v2 Tailwind colors from the light palette. Rerun the focused tests.
 - [ ] 2.3 Refactor: Review the utility mapping and rerun the same tests.
 
