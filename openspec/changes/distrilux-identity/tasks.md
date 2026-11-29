@@ -37,7 +37,7 @@
 ## 7. Red, Green, and Refactor for the logo (T10)
 
 - [x] 7.1 Red: Write and run tests for the artwork, accessible image names, theme fills, and the widths around the two size boundaries.
-- [ ] 7.2 Green: Add the shared logo using the DistriLux paths and apply the size and clear-space rules. Rerun the focused tests.
+- [x] 7.2 Green: Add the shared logo using the DistriLux paths and apply the size and clear-space rules. Rerun the focused tests.
 - [ ] 7.3 Refactor: Review logo sizing and rerun the same tests.
 
 ## 8. Red, Green, and Refactor for feature presentation (T07, T11, T12, T15)
