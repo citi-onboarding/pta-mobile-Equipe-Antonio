@@ -1,0 +1,220 @@
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { AppState } from "react-native";
+
+import { bindHttpSession, HttpError } from "@/services/http";
+import { getCurrentRole } from "@/services/session/current-user";
+import { secureSession } from "@/services/storage/secure-session";
+import { useIsOnline } from "@/shared/hooks";
+
+type Session = { token: string };
+
+type SessionStatus =
+  "restoring" | "signed-out" | "authenticated" | "offline" | "unavailable";
+
+type SessionContextValue = {
+  status: SessionStatus;
+  signIn: (token: string) => Promise<void>;
+  retry: () => void;
+};
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const online = useIsOnline();
+  const [status, setStatus] = useState<SessionStatus>("restoring");
+  const candidate = useRef<Session | null>(null);
+  const confirmed = useRef<Session | null>(null);
+  const validating = useRef<Session | null>(null);
+  const retryAfterReconnect = useRef<Session | null>(null);
+  const unbind = useRef<(() => void) | undefined>(undefined);
+  const storageOperation = useRef<Promise<void>>(Promise.resolve());
+  const connection = useRef(online);
+  const mounted = useRef(false);
+
+  const updateStorage = useCallback((operation: () => Promise<void>) => {
+    const next = storageOperation.current.then(operation);
+    storageOperation.current = next.catch(() => {});
+    return next;
+  }, []);
+
+  const invalidate = useCallback(
+    (session: Session) => {
+      if (candidate.current !== session) return;
+
+      candidate.current = null;
+      confirmed.current = null;
+      unbind.current?.();
+      unbind.current = undefined;
+      setStatus("signed-out");
+      // In-memory access closes immediately. If native deletion fails, a later
+      // startup still needs to validate the saved token with the API.
+      void updateStorage(secureSession.clear).catch(() => {});
+    },
+    [updateStorage],
+  );
+
+  const authenticate = useCallback(
+    (session: Session) => {
+      if (confirmed.current === session) return;
+      confirmed.current = session;
+      unbind.current?.();
+      unbind.current = bindHttpSession(session.token, () =>
+        invalidate(session),
+      );
+      setStatus("authenticated");
+    },
+    [invalidate],
+  );
+
+  const validate = useCallback(
+    async function validateCandidate(
+      session: Session,
+      fromReconnect = false,
+    ): Promise<void> {
+      if (validating.current === session) {
+        if (fromReconnect) retryAfterReconnect.current = session;
+        return;
+      }
+      validating.current = session;
+
+      try {
+        const role = await getCurrentRole(session.token);
+        if (candidate.current !== session) return;
+
+        if (role === "MANAGER") authenticate(session);
+        else invalidate(session);
+      } catch (error) {
+        if (candidate.current !== session) return;
+
+        if (error instanceof HttpError && error.status === 401) {
+          invalidate(session);
+        } else if (confirmed.current !== session) {
+          setStatus(connection.current === false ? "offline" : "unavailable");
+        }
+      } finally {
+        if (validating.current === session) validating.current = null;
+        if (retryAfterReconnect.current === session) {
+          retryAfterReconnect.current = null;
+          if (
+            candidate.current === session &&
+            confirmed.current !== session &&
+            connection.current === true
+          ) {
+            void validateCandidate(session);
+          }
+        }
+      }
+    },
+    [authenticate, invalidate],
+  );
+
+  useEffect(() => {
+    const wasOffline = connection.current === false;
+    connection.current = online;
+    const session = candidate.current;
+    if (!session) return;
+
+    if (online === false && confirmed.current !== session) {
+      setStatus("offline");
+    } else if (wasOffline && online === true && confirmed.current !== session) {
+      void validate(session, true);
+    }
+  }, [online, validate]);
+
+  useEffect(() => {
+    mounted.current = true;
+    let cancelled = false;
+
+    async function restore() {
+      const token = await secureSession.read().catch(() => null);
+      if (cancelled) return;
+
+      if (!token) {
+        setStatus("signed-out");
+        return;
+      }
+
+      const session = { token };
+      candidate.current = session;
+      if (connection.current === false) setStatus("offline");
+      else void validate(session);
+    }
+
+    void restore();
+    return () => {
+      cancelled = true;
+      mounted.current = false;
+      candidate.current = null;
+      confirmed.current = null;
+      unbind.current?.();
+      unbind.current = undefined;
+    };
+  }, [validate]);
+
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      const enteringForeground = previous !== "active" && next === "active";
+      previous = next;
+
+      if (
+        enteringForeground &&
+        candidate.current &&
+        connection.current !== false
+      ) {
+        void validate(candidate.current);
+      }
+    });
+    return () => subscription.remove();
+  }, [validate]);
+
+  const signIn = useCallback(
+    async (token: string) => {
+      const session = { token };
+
+      await updateStorage(async () => {
+        try {
+          await secureSession.write(token);
+        } catch (error) {
+          await secureSession.clear().catch(() => {});
+          throw error;
+        }
+      });
+
+      if (!mounted.current) return;
+      candidate.current = session;
+      authenticate(session);
+    },
+    [authenticate, updateStorage],
+  );
+
+  const retry = useCallback(() => {
+    const session = candidate.current;
+    if (!session) return;
+
+    if (confirmed.current !== session) setStatus("restoring");
+    void validate(session);
+  }, [validate]);
+
+  return (
+    <SessionContext.Provider value={{ status, signIn, retry }}>
+      {children}
+    </SessionContext.Provider>
+  );
+}
+
+export function useSession() {
+  const session = useContext(SessionContext);
+  if (!session) {
+    throw new Error("useSession must be used within SessionProvider.");
+  }
+  return session;
+}

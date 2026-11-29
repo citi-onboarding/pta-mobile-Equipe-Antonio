@@ -1,0 +1,45 @@
+## 1. SDD
+
+- [x] 1.1 Create the `auth` proposal, capability specification, design and task list for S1-09. Record the Gate 1 exception, offline decision and server-detected expiry.
+- [x] 1.2 Record Antonio's pre-implementation reading, the manager's approval and the one-hour pairing with Bruno and Antonio. The requester confirmed all three.
+- [x] 1.3 Confirm S1-08 PR #4 and use its head commit in the local integration worktree for route testing.
+- [x] 1.4 Record the requester's approval to use the current tokens locally and leave the v2 adaptation to the separate design migration.
+
+## 2. Red
+
+- [x] 2.1 With the developer, write failing Jest tests for manager sign-in, role denial, validation, transport errors, accessible feedback and single submission. Fake the API at the fetch boundary.
+- [x] 2.2 Cover native persistence, restart, failed storage operations, role revalidation, browser reload and Bearer scoping using the route, provider and storage suites.
+- [x] 2.3 Write the Red cases for offline restoration without a snapshot, preservation of already loaded data and its timestamp, retry and reconnect, three expiry detection points and stale unauthorized responses.
+- [x] 2.4 Write and run real-route tests for both manager destinations, direct links, post-expiry history and home-to-risk navigation using S1-08 PR #4.
+- [x] 2.5 Run the relevant focused tests and record the Red evidence before requesting explicit confirmation for Green. On the S1-08 base, all four existing navigation cases passed and the three new access cases failed on the missing guard.
+- [x] 2.6 Run the focused Red suite for the login hook: field validation, duplicate submission, session persistence and retry behavior.
+
+## 3. Green
+
+- [x] 3.1 Implement and verify the manager-only API boundary and secure token storage. Install and pin the Expo-compatible SecureStore dependency.
+- [x] 3.2 Integrate the session provider, authenticated transport, session restoration, offline session state, foreground handling and invalidation. Verify them independently of UI routes.
+- [x] 3.3 Implement the login hook and rerun the focused Red suite.
+- [x] 3.4 Integrate the protected routes on the S1-08 worktree and build the login and offline feedback UI with the current tokens. The five focused suites passed all 50 tests.
+
+## 4. Refactor
+
+- [x] 4.1 Request the original task from the user and review the implementation and tests against all nine checklist items.
+- [x] 4.2 Consolidate test setup, add regressions for clearing denied credentials and reconnecting during validation, and verify the transport scenarios. The four regression suites passed 52 tests after the fixes.
+
+## 5. Consolidation
+
+- [x] 5.1 Run the formatting, verification, coverage, export and doctor commands. Record results, including the baseline Expo patch mismatch reported by doctor.
+- [x] 5.2 Verify web login and access at 390 and 1280 px, including keyboard focus, password masking and reloading a protected link. The current token use is the agreed interim design.
+- [x] 5.3 Exercise the manager and seller acceptance journeys on a physical device in Expo Go and record the result.
+- [x] 5.4 Record the proposed session ADR and validation in the change summary. Complete the independent Gate 2 review.
+- [x] 5.5 Send the S1-09 pull request to `develop` for Antonio (reviewer and approver) after resolving the integration base, with the Gate 1 exception and native rebuild requirement.
+
+## 6. Final review fixes
+
+- [x] 6.1 SDD: update proposal, specification and design for the review findings (offline startup, unreadable validation answer, retry feedback, spoken errors, back navigation).
+- [x] 6.2 Red: write the failing tests for the findings and the guards for the stack navigation, and record the output.
+- [x] 6.3 Green: implement the fixes and rerun the same command.
+- [x] 6.4 Refactor, or record that none is needed.
+- [x] 6.5 Run formatting, typecheck, lint, tests with coverage, `spec:validate`, export and doctor.
+- [x] 6.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
+- [x] 6.7 Update the change summary, architecture documents, README and ADR-0002.

@@ -74,6 +74,20 @@ never sees it.
 Only `EXPO_PUBLIC_*` variables reach the bundle, and they are inlined into it at
 build time: they are **public by definition**. Never put a secret there.
 
+### Sign in from a physical phone
+
+Connect the phone and the computer to the same network. Start the DistriLux API
+so it is reachable from that network. In the mobile app's `.env`, set
+`EXPO_PUBLIC_API_URL=http://<computer-LAN-IP>:3001` using the API's actual
+port, then restart Expo and scan its QR code in Expo Go. On the phone,
+`localhost` points to the phone itself.
+
+Sign in with the manager's portal credentials. Close and reopen the app to
+check session restoration, then check that a non-manager account sees
+“O app é exclusivo da gerência”. A browser reload requires sign-in again.
+To use the web build against a local API, the API's `CORS_ORIGINS` must include
+`http://localhost:8081`.
+
 ## AI-assisted workflow
 
 Work starts as an OpenSpec change in `openspec/changes/`, its scenarios become

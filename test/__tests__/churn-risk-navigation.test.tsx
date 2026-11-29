@@ -1,3 +1,5 @@
+import * as SecureStore from "expo-secure-store";
+import { router } from "expo-router";
 import {
   act,
   fireEvent,
@@ -6,11 +8,10 @@ import {
   within,
 } from "expo-router/testing-library";
 
-import { router } from "expo-router";
-
-import RootLayout from "@/app/_layout";
-import ChurnRiskRoute from "@/app/churn-risk";
-import Index from "@/app/index";
+import { env } from "@/config/env";
+import { httpClient } from "@/services/http";
+import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { waitFor } from "@test/render";
 
 /**
  * The home screen and the at-risk list live in two features that may not
@@ -30,14 +31,22 @@ jest.mock(
   () => jest.requireActual("react-native-safe-area-context/jest/mock").default,
 );
 
-const ROUTES = {
-  _layout: RootLayout,
-  index: Index,
-  "churn-risk": ChurnRiskRoute,
-};
-
+const fetchMock = mockFetch();
+const readToken = jest.mocked(SecureStore.getItemAsync);
+const clearToken = jest.mocked(SecureStore.deleteItemAsync);
 const BACK = "Voltar para a tela inicial";
 const COUNTS = /^\d+ alto · \d+ médio$/;
+const manager = {
+  id: "219c9d13-31a3-49f5-8d28-30b0c933428d",
+  email: "manager@example.test",
+  role: "MANAGER",
+};
+
+beforeEach(() => {
+  readToken.mockReset().mockResolvedValue("churn-risk-manager-token");
+  clearToken.mockReset().mockResolvedValue(undefined);
+  fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+});
 
 /**
  * `renderRouter` calls Testing Library's `render`, which is async from version
@@ -45,10 +54,8 @@ const COUNTS = /^\d+ alto · \d+ médio$/;
  * the router helpers attached. Await the render, keep the helpers.
  */
 async function openFrom(initialUrl: string) {
-  const rendered = renderRouter(ROUTES, { initialUrl });
+  const rendered = renderRouter("./src/app", { initialUrl });
   await (rendered as unknown as Promise<unknown>);
-  // The home screen has one header per section; the list has one.
-  await screen.findAllByRole("header");
   return { pathname: () => rendered.getPathname() };
 }
 
@@ -60,20 +67,36 @@ afterEach(() => {
 describe("navigation between the home screen and the at-risk list", () => {
   it("opens the list from the risk indicator with the counts it showed", async () => {
     const app = await openFrom("/");
-    const indicatorCounts = within(screen.getByTestId("card-risk")).getByText(
-      COUNTS,
-    ).props.children;
+    const riskIndicator = await screen.findByTestId("card-risk");
+    const indicatorCounts =
+      within(riskIndicator).getByText(COUNTS).props.children;
 
-    await fireEvent.press(screen.getByTestId("card-risk"));
+    await fireEvent.press(riskIndicator);
 
     expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/churn-risk");
     expect(screen.getByText(indicatorCounts)).toBeOnTheScreen();
   });
 
+  it("keeps the update time of the home screen after going back", async () => {
+    await openFrom("/");
+    const card = await screen.findByTestId("card-risk");
+    jest.setSystemTime(new Date(2030, 0, 1, 9, 0));
+    const before = screen.getByText(/atualizado/).props.children;
+
+    await fireEvent.press(card);
+    await screen.findByText("Construtora Exemplo");
+    jest.setSystemTime(new Date(2030, 0, 1, 11, 30));
+    await act(async () => {
+      router.back();
+    });
+
+    expect((await screen.findByText(/atualizado/)).props.children).toBe(before);
+  });
+
   it("returns to the home screen from the back button", async () => {
     const app = await openFrom("/");
-    await fireEvent.press(screen.getByTestId("card-risk"));
+    await fireEvent.press(await screen.findByTestId("card-risk"));
     await screen.findByText("Construtora Exemplo");
 
     await fireEvent.press(screen.getByRole("button", { name: BACK }));
@@ -87,7 +110,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
   it("returns to the home screen with the platform's back navigation", async () => {
     const app = await openFrom("/");
-    await fireEvent.press(screen.getByTestId("card-risk"));
+    await fireEvent.press(await screen.findByTestId("card-risk"));
     await screen.findByText("Construtora Exemplo");
 
     // The same navigation action the Android back button and the browser's
@@ -108,5 +131,64 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     expect(await screen.findByText("Hoje")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
+  });
+});
+
+describe("manager access to the at-risk list", () => {
+  it("redirects a signed-out deep link to login before rendering customers", async () => {
+    readToken.mockResolvedValue(null);
+    const app = await openFrom("/churn-risk");
+
+    expect(screen.queryByText("Construtora Exemplo")).toBeNull();
+    await waitFor(() => expect(app.pathname()).toBe("/login"));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("holds a direct link until the saved token is confirmed as manager", async () => {
+    let approveSession!: (response: ReturnType<typeof jsonResponse>) => void;
+    fetchMock.mockReset().mockImplementationOnce(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          approveSession = resolve;
+        }),
+    );
+    const app = await openFrom("/churn-risk");
+
+    expect(screen.queryByText("Construtora Exemplo")).toBeNull();
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${env.apiBaseUrl}/api/v1/auth/me`,
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: "Bearer churn-risk-manager-token",
+          }),
+        }),
+      ),
+    );
+    await act(async () => approveSession(jsonResponse(manager)));
+
+    expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    expect(app.pathname()).toBe("/churn-risk");
+  });
+
+  it("does not reopen the at-risk list from history after expiry", async () => {
+    const app = await openFrom("/");
+    await fireEvent.press(await screen.findByTestId("card-risk"));
+    expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await act(async () => {
+      await expect(httpClient.get("/api/v1/auth/me")).rejects.toMatchObject({
+        status: 401,
+      });
+    });
+
+    await waitFor(() => expect(app.pathname()).toBe("/login"));
+    expect(screen.queryByText("Construtora Exemplo")).toBeNull();
+    expect(clearToken).toHaveBeenCalledWith("distrilux.manager.session");
+
+    if (router.canGoBack()) await act(async () => router.back());
+    await waitFor(() => expect(app.pathname()).toBe("/login"));
+    expect(screen.queryByText("Construtora Exemplo")).toBeNull();
   });
 });

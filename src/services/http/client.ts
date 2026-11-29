@@ -12,12 +12,39 @@ import { HttpError } from "./http-error";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
+type HttpSession = { token: string; onUnauthorized: () => void };
+let activeSession: HttpSession | undefined;
+
+export function bindHttpSession(token: string, onUnauthorized: () => void) {
+  const session = { token, onUnauthorized };
+  activeSession = session;
+  return () => {
+    if (activeSession === session) activeSession = undefined;
+  };
+}
+
+function sessionFor(url: string, headers: Record<string, string>) {
+  if (
+    !activeSession ||
+    Object.keys(headers).some((name) => name.toLowerCase() === "authorization")
+  ) {
+    return undefined;
+  }
+  try {
+    return new URL(url).origin === new URL(env.apiBaseUrl).origin
+      ? activeSession
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
+  useSession?: boolean;
 };
 
 async function request<T>(
@@ -29,6 +56,7 @@ async function request<T>(
     body,
     headers = {},
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    useSession = true,
     signal,
   } = options;
 
@@ -40,6 +68,8 @@ async function request<T>(
 
   const url = path.startsWith("http") ? path : `${env.apiBaseUrl}${path}`;
 
+  const session = useSession ? sessionFor(url, headers) : undefined;
+
   let response: Response;
   try {
     response = await fetch(url, {
@@ -49,6 +79,7 @@ async function request<T>(
         Accept: "application/json",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
+        ...(session && { Authorization: `Bearer ${session.token}` }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -63,6 +94,10 @@ async function request<T>(
     );
   } finally {
     clearTimeout(timeout);
+  }
+
+  if (response.status === 401 && session && activeSession === session) {
+    session.onUnauthorized();
   }
 
   const payload = await parseBody(response);

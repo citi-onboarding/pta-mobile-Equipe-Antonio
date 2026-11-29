@@ -37,6 +37,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#F5F5F5"
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
       ]
     ],
     "experiments": {

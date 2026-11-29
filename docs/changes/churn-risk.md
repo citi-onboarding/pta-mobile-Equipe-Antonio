@@ -29,6 +29,13 @@ Let the sales manager see, on her phone, which active customers are at high or m
 - **Routes**: `src/app/churn-risk.tsx` renders the screen and supplies back navigation (`router.back()` with history, `router.replace("/")` without); `src/app/index.tsx` points the risk indicator at `/churn-risk`. The root layout keeps expo-router's `Slot`, which already keeps a back history (design D7).
 - **Tests**: `test/mocks/manual-async.ts`, an async fake the test settles by hand, drives every read state without network, timers or delay; `test/__tests__/churn-risk-navigation.test.tsx` renders the real routes and checks that the home indicator and the list agree on the counts; `test/contrast.ts` resolves rendered token classes to their values and lists every text pair below AA (`pairsBelowAA`), for the `Button` and the list.
 
+## Later changes
+
+S1-09 moved the routes into `src/app/(manager)/`, whose layout uses a stack
+without headers: home stays mounted under the list, so coming back keeps its
+"atualizado às" time. This replaces what design D7 and the behavior below say
+about home being created again.
+
 ## Resulting behavior
 
 - On the home screen, the "Clientes em risco" indicator is a button ("abre a lista de clientes em risco"); the other three indicators stay as text.
