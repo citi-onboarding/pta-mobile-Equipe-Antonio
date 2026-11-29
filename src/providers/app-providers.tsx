@@ -34,6 +34,15 @@ import { ThemeProvider } from "./theme-provider";
 
 SplashScreen.preventAutoHideAsync();
 
+const fonts = {
+  Barlow_400Regular,
+  Barlow_500Medium,
+  Barlow_600SemiBold,
+  Saira_600SemiBold,
+  Saira_700Bold,
+  Saira_800ExtraBold,
+};
+
 export type AppProvidersProps = {
   children: ReactNode;
   /**
@@ -47,14 +56,7 @@ export function AppProviders({
   children,
   initialMetrics = initialWindowMetrics,
 }: AppProvidersProps) {
-  const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Saira_600SemiBold,
-    Saira_700Bold,
-    Saira_800ExtraBold,
-  });
+  const [fontsLoaded, fontError] = useFonts(fonts);
   const fontsReady = fontsLoaded || fontError !== null;
   const { surface } = useTokens();
 
