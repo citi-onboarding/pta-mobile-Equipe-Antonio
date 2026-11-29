@@ -1,6 +1,6 @@
 ---
 title: ADR-0002
-status: proposed
+status: accepted
 date: 2026-11-28
 owners: []
 tags: [mobile, auth, security]

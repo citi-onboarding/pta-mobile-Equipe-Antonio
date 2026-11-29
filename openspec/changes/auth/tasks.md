@@ -37,9 +37,9 @@
 ## 6. Final review fixes
 
 - [x] 6.1 SDD: update proposal, specification and design for the review findings (offline startup, unreadable validation answer, retry feedback, spoken errors, back navigation).
-- [ ] 6.2 Red: write the failing tests for the findings and the guards for the stack navigation, and record the output.
-- [ ] 6.3 Green: implement the fixes and rerun the same command.
-- [ ] 6.4 Refactor, or record that none is needed.
-- [ ] 6.5 Run formatting, typecheck, lint, tests with coverage, `spec:validate`, export and doctor.
-- [ ] 6.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
-- [ ] 6.7 Update the change summary, architecture documents, README and ADR-0002.
+- [x] 6.2 Red: write the failing tests for the findings and the guards for the stack navigation, and record the output.
+- [x] 6.3 Green: implement the fixes and rerun the same command.
+- [x] 6.4 Refactor, or record that none is needed.
+- [x] 6.5 Run formatting, typecheck, lint, tests with coverage, `spec:validate`, export and doctor.
+- [x] 6.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
+- [x] 6.7 Update the change summary, architecture documents, README and ADR-0002.

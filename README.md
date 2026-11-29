@@ -85,6 +85,8 @@ port, then restart Expo and scan its QR code in Expo Go. On the phone,
 Sign in with the manager's portal credentials. Close and reopen the app to
 check session restoration, then check that a non-manager account sees
 “O app é exclusivo da gerência”. A browser reload requires sign-in again.
+To use the web build against a local API, the API's `CORS_ORIGINS` must include
+`http://localhost:8081`.
 
 ## AI-assisted workflow
 

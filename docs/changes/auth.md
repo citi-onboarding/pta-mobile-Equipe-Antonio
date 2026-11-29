@@ -1,8 +1,8 @@
 ---
 change_id: auth
-date: 2026-11-28
+date: 2026-11-29
 status: in-progress
-owners: []
+owners: [Alam]
 tags: [mobile, auth, navigation]
 related_adrs: [ADR-0002]
 openspec_change: openspec/changes/auth/
@@ -22,9 +22,14 @@ destinations and return to sign-in when the session expires.
 - Added a provider for native restoration, foreground checks and expiry. The
   existing HTTP client attaches the token to the configured DistriLux API.
 - Moved the existing home and at-risk routes into the protected manager group
-  using S1-08 PR #4 as the local integration base.
+  built by S1-08 (PR #4, now in `develop`).
 - Cleared form inputs after role denial and protected reconnection from dropping
   a retry while an offline validation is in flight.
+- Final review: the manager group uses a stack without headers; a successful
+  current-user answer that is not a user keeps the saved token; a retry says it
+  is checking; sign-in and blocked-session errors are announced to screen
+  readers without a live region; the feature barrel no longer exports what only
+  tests used.
 
 ## Resulting behavior
 
@@ -39,6 +44,14 @@ destinations and return to sign-in when the session expires.
   invalidate a newer session.
 - When a saved token cannot be checked offline, the app shows the connection
   notice and retry. Already displayed numbers retain their original update time.
+  No dashboard numbers are stored, so none are shown at startup.
+- A successful validation answer that is not a user (an HTML page, an empty body,
+  unrelated JSON) keeps the token: closed content stays closed with a retry, and
+  an open session stays open. A role the app does not know still ends the session.
+- Retrying a blocked validation shows “Verificando sua sessão…” until it settles.
+- Sign-in errors and the blocked-session notice are announced once, and again
+  when a new attempt ends in the same message.
+- Returning from the at-risk list keeps the dashboard and its update time.
 
 ## Impact
 
@@ -51,16 +64,91 @@ design migration.
 
 ## Validations executed
 
-| Command or check                                  | Result                                                                                                                                                                                                                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                               | Prettier found all files formatted.                                                                                                                                                                                                                                 |
-| `pnpm verify`                                     | Types and lint passed. Jest reported 25 suites and 255 tests passed. All 29 tooling tests, three strict OpenSpec changes and the skill checks passed.                                                                                                               |
-| `pnpm test:coverage --runInBand --watchman=false` | 255 tests passed. Global coverage was 95.28% statements, 90.24% branches, 93.45% functions and 97.43% lines.                                                                                                                                                        |
-| `pnpm build`                                      | Exported Android, iOS and web, including the public `/login` and `/churn-risk` paths.                                                                                                                                                                               |
-| `pnpm run doctor`                                 | 20 of 21 checks passed. Expo Doctor expects the Expo patch `57.0.34` while the current `develop` baseline pins `57.0.33`. No SecureStore version mismatch was reported.                                                                                             |
-| Web, local S1-01 fixture                          | Checked the form at 390 and 1280 px, keyboard focus and password masking, seller denial, manager navigation to the risk list, and a reload redirect to sign-in.                                                                                                     |
-| Independent Gate 2 review                         | Passed after the credential-clearing and reconnect fixes and the expanded Bearer tests.                                                                                                                                                                             |
-| Physical Expo Go                                  | Pending. The Android device reached the project through the temporary tunnel, but its Expo Go supported SDK 58 and could not install the SDK 57 build required by the project. Repeat the exercise on a compatible Android device with the synthetic S1-01 fixture. |
+Gates run on 2026-11-29, after the final review fixes, on top of `develop`.
+
+| Command or check          | Result                                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`       | Passed.                                                                                                                                        |
+| `pnpm verify`             | Typecheck, lint, 26 suites and 273 Jest tests, 29 tooling tests, three strict OpenSpec changes and the skill checks passed.                    |
+| `pnpm test:coverage -i`   | 273 tests passed, twice. Coverage: 95.72% statements, 92.13% branches, 93.69% functions, 97.78% lines.                                         |
+| `pnpm build`              | Export passed.                                                                                                                                 |
+| `pnpm run doctor`         | 20 of 21 checks. Doctor expects Expo `57.0.34`; `develop` pins `57.0.33`.                                                                      |
+| Timeouts on a loaded host | The parallel `pnpm test:coverage` run had 5 tests exceed the 5 s limit, and one cold-cache run had 1. No assertion failed; serial runs passed. |
+
+### Physical device
+
+Bruno tested commit `68c8677`, **before the final review fixes**, in Expo Go on
+Android: manager sign-in, session restored after reopening, seller denial and the
+at-risk list
+([report](https://github.com/citi-onboarding/pta-mobile-Equipe-Antonio/pull/5#issuecomment-7244168053)).
+The device model and the Expo Go version were not reported. The report says the
+fields are cleared after the seller denial, but its screenshot shows both still
+filled. **Pending:** repeat on Android with the final code.
+
+### Web, local API
+
+Headless Edge against the DistriLux API (`develop`, `6a0e550`) on a disposable
+database, on 2026-11-29.
+
+- 390 px light and 1280 px dark: redirect to sign-in, empty-field error, wrong
+  credentials, seller denial with empty fields, offline sign-in, manager
+  sign-in, return from the list by button and by browser with the same update
+  time, offline notice on the dashboard, session deleted while on the list, no
+  content on browser back, direct link and reload asking for sign-in.
+- 390 px dark and 1280 px light: redirect and empty-field error only.
+- The app looks the same in both color schemes: the current tokens have no dark
+  variant until the v2 migration.
+- Not checked on web: the offline-restoration, unverified-session and retry
+  screens (a reload drops the in-memory token; covered by Jest), keyboard focus
+  after these fixes, and everything native.
+
+### Red, Green and Refactor of the original work (later reproduction)
+
+Reproduced on 2026-11-29, not recorded while the work was done: code of
+`1cdcc44` with the tests, `package.json` and lockfile of `68c8677`.
+
+```text
+$ pnpm test -i
+Test Suites: 10 failed, 15 passed, 25 total
+Tests:       39 failed, 190 passed, 229 total
+```
+
+Failing suites: `configuration`, `login`, `use-login`, `session-provider`,
+`client`, `secure-session`, `secure-session.web`, `churn-risk-navigation`,
+`manager-login` and `manager-session`. Part of the failures are modules that did
+not exist yet, not assertions.
+
+During the work, the author recorded three failing authorization scenarios and 19
+passing tests before the guard, 50 focused tests after Green and 52 after the
+Gate 2 fixes. That Gate 2 review happened before the final review fixes.
+
+### Final review fixes
+
+Red:
+
+```text
+$ pnpm test -i
+Test Suites: 4 failed, 22 passed, 26 total
+Tests:       11 failed, 262 passed, 273 total
+```
+
+All by assertion: five provider cases (three unreadable answers, an open session,
+the retry), the update time after going back, two sign-in announcements and three
+session-feedback announcements. Two guards passed already, on purpose: an unknown
+role ends the session, and an expired session drops the open list and starts
+again at home.
+
+Green:
+
+```text
+$ pnpm test -i
+Test Suites: 26 passed, 26 total
+Tests:       273 passed, 273 total
+```
+
+The first Green run had one cold-cache timeout (272 of 273); two reruns passed.
+
+Refactor: no refactor needed.
 
 ## Related artifacts
 
@@ -79,8 +167,7 @@ after changing the value.
 
 ## Implementation notes
 
-The implementation is stacked on S1-08 PR #4, commit `1cdcc44`. Its initial
-draft pull request uses the S1-08 branch as the review base. After PR #4
-merges, verify the diff and retarget the S1-09 pull request to `develop`.
-The physical test and human review by Bruno and Antonio remain pending.
-The change is active in OpenSpec.
+The branch was rebased onto `develop` after S1-08 was merged. Not in this change:
+a data cache to show the last numbers at startup, and sign-out, so a persistent
+server failure on validation has no way out in the app. The change is active in
+OpenSpec.

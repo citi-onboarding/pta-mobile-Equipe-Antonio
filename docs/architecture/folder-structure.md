@@ -15,6 +15,7 @@ nativewind-boilerplate/
 │  │     └─ churn-risk.tsx      #     "/churn-risk", the list, with back navigation
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
+│  │  ├─ auth/                  # manager sign-in and session feedback (S1-09)
 │  │  ├─ manager-home/          # the manager's home screen (S1-03)
 │  │  │  ├─ components/         #   what draws
 │  │  │  ├─ *.ts                #   the screen's rules (percent, update time, sample data)
@@ -37,9 +38,12 @@ nativewind-boilerplate/
 │  │  └─ utils/                 #   pure functions
 │  │
 │  ├─ services/                 # the boundary with the outside world
-│  │  └─ http/                  #   client, timeout, error mapping (R5)
+│  │  ├─ http/                  #   client, timeout, error mapping (R5)
+│  │  ├─ session/               #   who the current user is
+│  │  └─ storage/               #   the encrypted session token (memory on web)
 │  │
 │  ├─ providers/                # composition of the provider tree
+│  │  └─ session-provider.tsx   #   restores, validates and ends the session
 │  ├─ config/                   # typed env, feature flags
 │  └─ styles/
 │     ├─ tokens.json            # ⚠️ REPLACE with your project's identity (R6)
