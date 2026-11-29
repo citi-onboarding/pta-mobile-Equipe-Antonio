@@ -48,6 +48,29 @@ describe("DistriLux v2 palette", () => {
     expect(tokens.colors.brand).toMatchObject(expectedBrand);
   });
 
+  it("retires every v1 color and exposes only the v2 groups", () => {
+    expect(Object.keys(tokens.colors).sort()).toEqual([
+      "brand",
+      "dark",
+      "light",
+    ]);
+    expect(Object.keys(tokens.colors.light).sort()).toEqual(
+      [...themeRoles].sort(),
+    );
+    expect(Object.keys(tokens.colors.dark).sort()).toEqual(
+      [...themeRoles].sort(),
+    );
+    expect(Object.keys(tokens.colors.brand).sort()).toEqual(
+      [...brandRoles].sort(),
+    );
+    expect(tokens.radius).toEqual({
+      sm: "6px",
+      md: "10px",
+      lg: "16px",
+      full: "9999px",
+    });
+  });
+
   it("maps theme roles to CSS variables and reads fixed colors from tokens", () => {
     const configPath = `${process.cwd()}/tailwind.config.js`;
     const config = jest.requireActual<Config>(configPath);
