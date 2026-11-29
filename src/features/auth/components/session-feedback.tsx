@@ -41,7 +41,7 @@ export function SessionFeedback({
     <AuthFrame>
       <Text
         accessibilityRole="alert"
-        className="font-semibold text-xl text-ink"
+        className="font-display text-2xl text-ink"
       >
         {title}
       </Text>

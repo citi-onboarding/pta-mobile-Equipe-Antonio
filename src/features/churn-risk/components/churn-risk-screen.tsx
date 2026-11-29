@@ -1,7 +1,8 @@
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/shared/components";
+import { Button, StatusIcon } from "@/shared/components";
+import { useTokens } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type { ChurnRiskSource } from "../types";
@@ -37,9 +38,12 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
         accessible
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        className="rounded-lg bg-warning-soft p-4"
+        className="flex-row items-start gap-2 rounded-lg bg-warn-bg p-4"
       >
-        <Text className="font-sans text-base text-warning-strong">{ERROR}</Text>
+        <StatusIcon tone="warn" />
+        <Text className="min-w-0 flex-1 font-sans text-base text-warn">
+          {ERROR}
+        </Text>
       </View>
       <Button
         label={RETRY.label}
@@ -58,12 +62,13 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
  */
 export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
   const insets = useSafeAreaInsets();
+  const { azul } = useTokens();
   const { state, retry } = useChurnRisk(source);
 
   return (
     <ScrollView
       testID="churn-risk"
-      className="flex-1 bg-background"
+      className="flex-1 bg-surface"
       contentContainerClassName="gap-3 px-4"
       style={{
         paddingTop: insets.top + 16,
@@ -80,13 +85,13 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
       </View>
       <Text
         accessibilityRole="header"
-        className="font-semibold text-2xl text-ink"
+        className="font-display text-2xl text-ink"
       >
         Clientes em risco
       </Text>
 
       {state.status === "loading" ? (
-        <ActivityIndicator accessibilityLabel={LOADING} />
+        <ActivityIndicator accessibilityLabel={LOADING} color={azul} />
       ) : null}
 
       {state.status === "error" ? <ReadError onRetry={retry} /> : null}
@@ -100,9 +105,12 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
           {state.isSample ? (
-            <Text className="font-sans text-xs text-warning">
-              {SAMPLE_NOTICE}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <StatusIcon tone="warn" />
+              <Text className="shrink font-medium text-sm text-warn">
+                {SAMPLE_NOTICE}
+              </Text>
+            </View>
           ) : null}
           {state.records.length === 0 ? (
             <Text className="font-sans text-base text-ink">{EMPTY}</Text>

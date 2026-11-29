@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { cardClassName, StatusIcon } from "@/shared/components";
 export type IndicatorCardProps = {
   testID: string;
   title: string;
@@ -13,7 +14,7 @@ export type IndicatorCardProps = {
 };
 
 const SAMPLE_NOTICE = "dados de exemplo";
-const CARD = "gap-1 rounded-lg border border-line bg-surface p-4";
+const CARD = `gap-1 ${cardClassName}`;
 
 /**
  * Money and counts use tabular figures, so their digits line up
@@ -47,17 +48,24 @@ export function IndicatorCard({
 
   const content = (
     <>
-      <Text className="font-medium text-sm text-ink-muted">{title}</Text>
+      <Text className="font-display-semibold text-[13px] leading-4 text-ink-muted">
+        {title}
+      </Text>
       <Text className="font-semibold text-3xl text-ink" style={styles.numbers}>
         {value}
       </Text>
       {detail ? (
-        <Text className="font-sans text-sm text-ink" style={styles.numbers}>
+        <Text className="font-medium text-sm text-ink" style={styles.numbers}>
           {detail}
         </Text>
       ) : null}
       {isSample ? (
-        <Text className="font-sans text-xs text-warning">{SAMPLE_NOTICE}</Text>
+        <View className="flex-row items-center gap-2">
+          <StatusIcon tone="warn" />
+          <Text className="shrink font-medium text-sm text-warn">
+            {SAMPLE_NOTICE}
+          </Text>
+        </View>
       ) : null}
     </>
   );
@@ -70,7 +78,7 @@ export function IndicatorCard({
         accessibilityLabel={spoken}
         accessibilityHint={accessibilityHint}
         onPress={onPress}
-        className={`${CARD} active:bg-background`}
+        className={`${CARD} active:bg-surface-alt`}
       >
         {content}
       </Pressable>

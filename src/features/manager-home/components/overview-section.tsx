@@ -21,7 +21,7 @@ export function OverviewSection({
     <View testID={testID} className="gap-3">
       <Text
         accessibilityRole="header"
-        className="font-semibold text-lg text-ink"
+        className="font-display-semibold text-lg text-ink"
       >
         {title}
       </Text>

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 
+import { StatusIcon } from "@/shared/components";
 const TITLE = "Sem conexão";
 const MESSAGE = "Mostrando os últimos números carregados.";
 const NOTICE = `${TITLE}. ${MESSAGE}`;
@@ -25,12 +26,15 @@ export function OfflineNotice() {
       accessible
       accessibilityRole="alert"
       accessibilityLabel={NOTICE}
-      className="gap-1 rounded-lg bg-warning-soft p-4"
+      className="flex-row items-start gap-2 rounded-lg bg-warn-bg p-4"
     >
-      <Text className="font-semibold text-base text-warning-strong">
-        {TITLE}
-      </Text>
-      <Text className="font-sans text-sm text-warning-strong">{MESSAGE}</Text>
+      <StatusIcon tone="warn" />
+      <View className="min-w-0 flex-1 gap-1">
+        <Text className="font-display-semibold text-base text-warn">
+          {TITLE}
+        </Text>
+        <Text className="font-medium text-sm text-warn">{MESSAGE}</Text>
+      </View>
     </View>
   );
 }

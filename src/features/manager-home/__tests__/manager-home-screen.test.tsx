@@ -49,6 +49,62 @@ afterEach(() => {
 
 describe("ManagerHomeScreen", () => {
   describe("overview layout", () => {
+    it("shows one accessible DistriLux logo on the overview", async () => {
+      await renderOverview();
+
+      const overview = within(screen.getByTestId("manager-home"));
+      expect(overview.queryAllByRole("image")).toHaveLength(1);
+      expect(
+        overview.getByRole("image", { name: "DistriLux" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("uses the v2 page, section headings, and shared indicator cards", async () => {
+      await renderWithProviders(
+        <ManagerHomeScreen overview={OVERVIEW} onOpenRiskList={jest.fn()} />,
+      );
+
+      expect(
+        screen.getByTestId("manager-home").props.className.split(/\s+/),
+      ).toContain("bg-surface");
+      for (const name of [LAST_WEEK, "Hoje"]) {
+        expect(
+          screen.getByRole("header", { name }).props.className.split(/\s+/),
+        ).toEqual(
+          expect.arrayContaining([
+            "font-display-semibold",
+            "text-lg",
+            "text-ink",
+          ]),
+        );
+      }
+      for (const indicator of screen.getAllByTestId(/^card-/)) {
+        expect(indicator.props.className.split(/\s+/)).toEqual(
+          expect.arrayContaining([
+            "rounded-lg",
+            "border",
+            "border-line",
+            "bg-surface-raised",
+            "p-6",
+          ]),
+        );
+      }
+      expect(
+        screen.getByTestId("card-risk").props.className.split(/\s+/),
+      ).toContain("active:bg-surface-alt");
+      expect(
+        card("card-revenue")
+          .getByText("Faturamento da semana")
+          .props.className.split(/\s+/),
+      ).toEqual(
+        expect.arrayContaining([
+          "font-display-semibold",
+          "text-[13px]",
+          "leading-4",
+        ]),
+      );
+    });
+
     it("shows the four indicators in the order the task lists them", async () => {
       await renderOverview();
 
@@ -97,6 +153,32 @@ describe("ManagerHomeScreen", () => {
         TEST_METRICS.insets.bottom,
       );
     });
+  });
+
+  it("uses the caution tone and icon for the sample and offline notices", async () => {
+    setConnection(false);
+    await renderOverview();
+
+    const revenue = card("card-revenue");
+    expect(
+      revenue.getByText("dados de exemplo").props.className.split(/\s+/),
+    ).toContain("text-warn");
+    expect(
+      revenue.getByTestId("status-chip-icon-warn", {
+        includeHiddenElements: true,
+      }),
+    ).toBeOnTheScreen();
+
+    const offline = screen.getByRole("alert", { name: NOTICE });
+    expect(offline.props.className.split(/\s+/)).toContain("bg-warn-bg");
+    expect(
+      within(offline).getByText("Sem conexão").props.className.split(/\s+/),
+    ).toContain("text-warn");
+    expect(
+      within(offline).getByTestId("status-chip-icon-warn", {
+        includeHiddenElements: true,
+      }),
+    ).toBeOnTheScreen();
   });
 
   describe("last closed week", () => {

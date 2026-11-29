@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Logo } from "@/shared/components";
 import { useIsOnline } from "@/shared/hooks";
 import { formatCurrency } from "@/shared/utils";
 
@@ -69,13 +70,14 @@ export function ManagerHomeScreen({
   return (
     <ScrollView
       testID="manager-home"
-      className="flex-1 bg-background"
+      className="flex-1 bg-surface"
       contentContainerClassName="gap-3 px-4"
       style={{
         paddingTop: insets.top + 16,
         paddingBottom: insets.bottom + 16,
       }}
     >
+      <Logo width={144} />
       {isOnline === false ? <OfflineNotice /> : null}
       <OverviewSection testID="section-week" title={weekTitle}>
         <IndicatorCard
@@ -124,7 +126,7 @@ export function ManagerHomeScreen({
           }
         />
       </OverviewSection>
-      <Text className="text-center font-sans text-sm text-ink">
+      <Text className="text-center font-medium text-sm text-ink">
         {describeUpdateTime(updatedAt, new Date())}
       </Text>
     </ScrollView>

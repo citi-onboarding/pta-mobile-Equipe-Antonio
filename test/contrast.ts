@@ -7,24 +7,6 @@
 import type { ThemeScheme } from "@/styles/theme";
 import { colors } from "@/styles/tokens";
 
-/** Legacy lookup for the feature classes that are still being migrated. */
-function legacyTokenColor(path: string): string | undefined {
-  const value = path
-    .split(/[.-]/)
-    .reduce<unknown>(
-      (node, key) =>
-        node !== null && typeof node === "object"
-          ? (node as Record<string, unknown>)[key]
-          : undefined,
-      colors,
-    );
-  if (value !== null && typeof value === "object") {
-    const fallback = (value as Record<string, unknown>).DEFAULT;
-    return typeof fallback === "string" ? fallback : undefined;
-  }
-  return typeof value === "string" ? value : undefined;
-}
-
 /** Resolves a role like `surface-raised` or a fixed brand color. */
 export function tokenColor(
   path: string,
@@ -35,7 +17,7 @@ export function tokenColor(
   );
   const palette: Partial<Record<string, string>> = colors[scheme];
   const brand: Partial<Record<string, string>> = colors.brand;
-  return palette[key] ?? brand[key] ?? legacyTokenColor(path);
+  return palette[key] ?? brand[key];
 }
 
 /**

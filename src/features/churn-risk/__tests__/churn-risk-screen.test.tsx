@@ -20,6 +20,9 @@ import {
 import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
 
+import type { ThemeScheme } from "@/styles/theme";
+import { colors } from "@/styles/tokens";
+
 import { ChurnRiskScreen } from "../index";
 import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
 
@@ -32,6 +35,7 @@ const RETRY = "Tentar novamente";
 const RETRY_HINT = "Carrega a lista de clientes em risco outra vez";
 const BACK = "Voltar para a tela inicial";
 const SAMPLE_NOTICE = "dados de exemplo";
+const SCHEMES = ["light", "dark"] as const;
 
 function record(
   id: string,
@@ -47,14 +51,20 @@ function record(
   };
 }
 
-function renderList(props: Partial<ComponentProps<typeof ChurnRiskScreen>>) {
-  return renderWithProviders(<ChurnRiskScreen onBack={jest.fn()} {...props} />);
+function renderList(
+  props: Partial<ComponentProps<typeof ChurnRiskScreen>>,
+  scheme?: ThemeScheme,
+) {
+  return renderWithProviders(
+    <ChurnRiskScreen onBack={jest.fn()} {...props} />,
+    { scheme },
+  );
 }
 
 /** Renders the list with a source the test settles by hand. */
-async function renderWithManualSource() {
+async function renderWithManualSource(scheme?: ThemeScheme) {
   const { fn: source, call } = manualAsync<ChurnRiskReading>();
-  await renderList({ source });
+  await renderList({ source }, scheme);
   const settle = async (index: number, outcome: ChurnRiskReading | Error) => {
     await act(async () => {
       if (outcome instanceof Error) call(index).reject(outcome);
@@ -133,53 +143,70 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("risk band badge", () => {
-    it.each([
-      ["high", "Alto"],
-      ["medium", "Médio"],
-    ] as const)(
-      "draws the %s band with its own token colors and its name",
-      async (band, name) => {
-        const { settle } = await renderWithManualSource();
-        await settle(0, { records: [record("c", band)], isSample: false });
+    it.each(SCHEMES)(
+      "draws both bands with their own status tokens and names in %s appearance",
+      async (scheme) => {
+        const { settle } = await renderWithManualSource(scheme);
+        await settle(0, {
+          records: [record("h", "high"), record("m", "medium")],
+          isSample: false,
+        });
 
-        const badge = screen.getByTestId("risk-band-badge");
-        expect(badge.props.className).toContain(`bg-risk-${band}-soft`);
-        expect(within(badge).getByText(name).props.className).toContain(
-          `text-risk-${band}-strong`,
+        for (const [id, name, tone] of [
+          ["h", "Alto", "bad"],
+          ["m", "Médio", "warn"],
+        ] as const) {
+          const row = screen.getByLabelText(new RegExp(`^Cliente ${id},`));
+          const badge = within(row).getByTestId("risk-band-badge");
+          const label = within(badge).getByText(name);
+          expect(badge.props.className.split(/\s+/)).toContain(`bg-${tone}-bg`);
+          expect(label.props.className.split(/\s+/)).toContain(`text-${tone}`);
+          expect(
+            `${badge.props.className} ${label.props.className}`,
+          ).not.toContain("azul");
+          expect(classColor(badge.props.className, "bg-", scheme)).toBe(
+            tokenColor(`${tone}-bg`, scheme),
+          );
+          expect(classColor(label.props.className, "text-", scheme)).toBe(
+            tokenColor(tone, scheme),
+          );
+        }
+      },
+    );
+
+    it.each(SCHEMES)(
+      "takes both badge colors from the tokens, with WCAG AA contrast in %s",
+      (scheme) => {
+        for (const tone of ["bad", "warn"]) {
+          const soft = tokenColor(`${tone}-bg`, scheme);
+          const strong = tokenColor(tone, scheme);
+
+          expect(soft).toMatch(/^#[0-9A-F]{6}$/i);
+          expect(strong).toMatch(/^#[0-9A-F]{6}$/i);
+          expect(contrast(soft!, strong!)).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+        expect(tokenColor("bad-bg", scheme)).not.toBe(
+          tokenColor("warn-bg", scheme),
         );
       },
     );
 
-    it("takes both badge colors from the tokens, with WCAG AA contrast", () => {
-      for (const band of ["high", "medium"]) {
-        const soft = tokenColor(`risk.${band}.soft`);
-        const strong = tokenColor(`risk.${band}.strong`);
-
-        expect(soft).toMatch(/^#[0-9A-F]{6}$/i);
-        expect(strong).toMatch(/^#[0-9A-F]{6}$/i);
-        expect(contrast(soft!, strong!)).toBeGreaterThanOrEqual(AA_TEXT);
-      }
-      expect(tokenColor("risk.high.soft")).not.toBe(
-        tokenColor("risk.medium.soft"),
-      );
-    });
-
     it.each([
-      ["high", "Alto", "triangle", "circle"],
-      ["medium", "Médio", "circle", "triangle"],
+      ["high", "Alto", "triangle", "bad", "warn"],
+      ["medium", "Médio", "circle", "warn", "bad"],
     ] as const)(
       "draws the %s band, %s, with an alert %s icon in its token color",
-      async (band, name, shape, otherShape) => {
+      async (band, name, _shape, tone, otherTone) => {
         const { settle } = await renderWithManualSource();
         await settle(0, { records: [record("c", band)], isSample: false });
 
         const badge = screen.getByTestId("risk-band-badge");
-        const icon = within(badge).getByTestId(`risk-band-icon-${shape}`, {
+        const icon = within(badge).getByTestId(`status-chip-icon-${tone}`, {
           includeHiddenElements: true,
         });
-        expect(icon.props.color).toBe(tokenColor(`risk.${band}.strong`));
+        expect(icon.props.color).toBe(tokenColor(tone));
         expect(
-          within(badge).queryByTestId(`risk-band-icon-${otherShape}`, {
+          within(badge).queryByTestId(`status-chip-icon-${otherTone}`, {
             includeHiddenElements: true,
           }),
         ).not.toBeOnTheScreen();
@@ -191,7 +218,7 @@ describe("ChurnRiskScreen", () => {
       await renderList({});
       const firstRow = (await screen.findAllByTestId("churn-risk-row"))[0]!;
 
-      const icon = within(firstRow).getByTestId("risk-band-icon-triangle", {
+      const icon = within(firstRow).getByTestId("status-chip-icon-bad", {
         includeHiddenElements: true,
       });
       expect(isHiddenFromAccessibility(icon)).toBe(true);
@@ -233,6 +260,18 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("sample data notice", () => {
+    it("uses the caution tone and icon for sample data", async () => {
+      await renderList({});
+
+      const notice = await screen.findByText(SAMPLE_NOTICE);
+      expect(notice.props.className.split(/\s+/)).toContain("text-warn");
+      expect(
+        within(notice.parent!).getByTestId("status-chip-icon-warn", {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
+    });
+
     it("is absent when the records are not sample data", async () => {
       const { settle } = await renderWithManualSource();
       await settle(0, { records: [record("c", "high")], isSample: false });
@@ -252,6 +291,17 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("read states", () => {
+    it.each(SCHEMES)(
+      "colors the loading indicator with the theme accent in %s appearance",
+      async (scheme) => {
+        await renderWithManualSource(scheme);
+
+        expect(screen.getByLabelText(LOADING).props.color).toBe(
+          colors[scheme].azul,
+        );
+      },
+    );
+
     it("indicates loading while the read is pending, and nothing else", async () => {
       await renderWithManualSource();
 
@@ -280,6 +330,22 @@ describe("ChurnRiskScreen", () => {
       expect(rows()).toHaveLength(0);
       expect(screen.queryByText(EMPTY)).not.toBeOnTheScreen();
       expect(screen.queryByText(SAMPLE_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("uses the caution surface, text and icon for a read error", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("offline"));
+
+      const alert = screen.getByRole("alert");
+      expect(alert.props.className.split(/\s+/)).toContain("bg-warn-bg");
+      expect(
+        within(alert).getByText(ERROR).props.className.split(/\s+/),
+      ).toContain("text-warn");
+      expect(
+        within(alert).getByTestId("status-chip-icon-warn", {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
     });
 
     it("loads again on retry and replaces the error with the list", async () => {
@@ -311,6 +377,33 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("layout and accessibility", () => {
+    it("uses the v2 page, title and shared record cards", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, { records: [record("c", "high")], isSample: false });
+
+      expect(
+        screen.getByTestId("churn-risk").props.className.split(/\s+/),
+      ).toContain("bg-surface");
+      expect(
+        screen
+          .getByRole("header", { name: "Clientes em risco" })
+          .props.className.split(/\s+/),
+      ).toEqual(
+        expect.arrayContaining(["font-display", "text-2xl", "text-ink"]),
+      );
+      expect(
+        screen.getByTestId("churn-risk-row").props.className.split(/\s+/),
+      ).toEqual(
+        expect.arrayContaining([
+          "rounded-lg",
+          "border",
+          "border-line",
+          "bg-surface-raised",
+          "p-6",
+        ]),
+      );
+    });
+
     it("reads each row as one sentence", async () => {
       await renderList({});
 
@@ -360,31 +453,59 @@ describe("ChurnRiskScreen", () => {
       expect(screen.getByText(longReason).props.numberOfLines).toBeUndefined();
     });
 
-    it("keeps the back and retry labels at WCAG AA contrast on the list, at rest and pressed", async () => {
+    it("keeps a long seller name and reason untruncated in the same card", async () => {
+      const seller = "Maria Eduarda Gonçalves Albuquerque de Vasconcelos";
+      const reason =
+        "Comprou menos e espaçou os pedidos nos últimos meses, depois de anos fazendo pedidos mensais em todas as linhas de produto.";
+      const customer = record("c", "high", reason);
       const { settle } = await renderWithManualSource();
-      await settle(0, new Error("offline"));
-      const screenFill = classColor(
-        screen.getByTestId("churn-risk").props.className,
-        "bg-",
-      )!;
-
-      const controls = [
-        { name: BACK, label: "Voltar" },
-        { name: RETRY, label: RETRY },
-      ].flatMap(({ name, label }) => {
-        const container = screen.getByRole("button", { name }).props.className;
-        const ink = classColor(
-          screen.getByText(label).props.className,
-          "text-",
-        )!;
-        const resting = classColor(container, "bg-") ?? screenFill;
-        const pressed = classColor(container, "active:bg-") ?? resting;
-        return [resting, pressed].map((fill) => ({ label, ink, fill }));
+      await settle(0, {
+        records: [
+          { ...customer, seller: { ...customer.seller, name: seller } },
+        ],
+        isSample: false,
       });
 
-      expect(controls).toHaveLength(4);
-      expect(pairsBelowAA(controls)).toEqual([]);
+      expect(reason.length).toBeGreaterThanOrEqual(120);
+      const row = within(screen.getByTestId("churn-risk-row"));
+      expect(row.getByText(reason).props.numberOfLines).toBeUndefined();
+      expect(
+        row.getByText(`Carteira de ${seller}`).props.numberOfLines,
+      ).toBeUndefined();
     });
+
+    it.each(SCHEMES)(
+      "keeps the back and retry labels at WCAG AA contrast on the list, at rest and pressed in %s",
+      async (scheme) => {
+        const { settle } = await renderWithManualSource(scheme);
+        await settle(0, new Error("offline"));
+        const screenFill = classColor(
+          screen.getByTestId("churn-risk").props.className,
+          "bg-",
+          scheme,
+        )!;
+
+        const controls = [
+          { name: BACK, label: "Voltar" },
+          { name: RETRY, label: RETRY },
+        ].flatMap(({ name, label }) => {
+          const container = screen.getByRole("button", { name }).props
+            .className;
+          const ink = classColor(
+            screen.getByText(label).props.className,
+            "text-",
+            scheme,
+          )!;
+          const resting = classColor(container, "bg-", scheme) ?? screenFill;
+          const pressed =
+            classColor(container, "active:bg-", scheme) ?? resting;
+          return [resting, pressed].map((fill) => ({ label, ink, fill }));
+        });
+
+        expect(controls).toHaveLength(4);
+        expect(pairsBelowAA(controls)).toEqual([]);
+      },
+    );
 
     it("names each control with its visible label, so voice control finds it", async () => {
       const { settle } = await renderWithManualSource();
