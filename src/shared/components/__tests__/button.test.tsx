@@ -162,8 +162,7 @@ describe("Button", () => {
 
   describe("press feedback", () => {
     function scale() {
-      const surface =
-        screen.queryByTestId("btn-motion") ?? screen.getByTestId("btn");
+      const surface = screen.getByTestId("btn-motion");
       const { transform } = getAnimatedStyle(surface);
       return Array.isArray(transform)
         ? (transform.find((part) => "scale" in part)?.scale ?? 1)

@@ -28,17 +28,17 @@ export type ButtonProps = {
   accessibilityHint?: string;
 };
 
-const container: Record<ButtonVariant, string> = {
-  primary: "bg-azul active:bg-azul-hover",
-  secondary: "bg-transparent border border-line-forte active:bg-surface-alt",
-  ghost: "bg-transparent",
-};
-
-const label: Record<ButtonVariant, string> = {
-  primary: "text-on-azul",
-  secondary: "text-ink",
-  ghost: "text-azul",
-};
+const variants = {
+  primary: {
+    container: "bg-azul active:bg-azul-hover",
+    label: "text-on-azul",
+  },
+  secondary: {
+    container: "bg-transparent border border-line-forte active:bg-surface-alt",
+    label: "text-ink",
+  },
+  ghost: { container: "bg-transparent", label: "text-azul" },
+} satisfies Record<ButtonVariant, { container: string; label: string }>;
 
 const pressTiming = { duration: 150, easing: Easing.out(Easing.cubic) };
 
@@ -53,6 +53,7 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const isInactive = disabled || loading;
+  const { container, label } = variants[variant];
   const { onAzul, azul } = useTokens();
   const reduceMotion = useRef(true);
   const scale = useSharedValue(1);
@@ -108,9 +109,9 @@ export function Button({
         onPress={onPress}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        className={`min-h-12 flex-row items-center justify-center rounded-md px-5 py-3 ${
-          container[variant]
-        } ${isInactive ? "opacity-50" : ""}`}
+        className={`min-h-12 flex-row items-center justify-center rounded-md px-5 py-3 ${container} ${
+          isInactive ? "opacity-50" : ""
+        }`}
       >
         {loading ? (
           <ActivityIndicator
@@ -118,9 +119,7 @@ export function Button({
             color={variant === "primary" ? onAzul : azul}
           />
         ) : (
-          <Text
-            className={`font-display text-base leading-5 ${label[variant]}`}
-          >
+          <Text className={`font-display text-base leading-5 ${label}`}>
             {text}
           </Text>
         )}
