@@ -1,26 +1,19 @@
 import { useColorScheme } from "nativewind";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Text } from "react-native";
 
 import { render, renderHook, screen } from "@test/render";
 
-import { colors } from "@/styles/tokens";
+import { ThemeProvider } from "@/providers";
+import { themeVars, type ThemeScheme } from "@/styles/theme";
+import { colors, useTokens } from "@/styles/tokens";
 
 jest.mock("nativewind", () => ({
   ...jest.requireActual<typeof import("nativewind")>("nativewind"),
   useColorScheme: jest.fn(),
 }));
 
-type Scheme = "light" | "dark";
-
-const { ThemeProvider } = jest.requireActual<{
-  ThemeProvider?: ComponentType<{ children: ReactNode; scheme?: Scheme }>;
-}>("@/providers");
-const { useTokens = () => undefined } = jest.requireActual<{
-  useTokens?: () => (typeof colors)[Scheme];
-}>("@/styles/tokens");
-
-function reportDeviceScheme(colorScheme: Scheme) {
+function reportDeviceScheme(colorScheme: ThemeScheme) {
   jest.mocked(useColorScheme).mockReturnValue({
     colorScheme,
     setColorScheme: jest.fn(),
@@ -28,16 +21,12 @@ function reportDeviceScheme(colorScheme: Scheme) {
   });
 }
 
-function tree(scheme?: Scheme, content: ReactNode = <Text>content</Text>) {
-  return ThemeProvider ? (
-    <ThemeProvider scheme={scheme}>{content}</ThemeProvider>
-  ) : (
-    <>{content}</>
-  );
+function tree(scheme?: ThemeScheme, content: ReactNode = <Text>content</Text>) {
+  return <ThemeProvider scheme={scheme}>{content}</ThemeProvider>;
 }
 
 function rootStyle(): unknown {
-  return screen.queryByTestId("theme-root")?.props.style;
+  return screen.getByTestId("theme-root").props.style;
 }
 
 describe("DistriLux device appearance", () => {
@@ -46,30 +35,24 @@ describe("DistriLux device appearance", () => {
   it("reuses the root style for the same scheme and switches styles with the scheme", async () => {
     const view = await render(tree("dark"));
     const dark = rootStyle();
-    expect(dark).toEqual(expect.any(Object));
+    expect(dark).toBe(themeVars.dark);
 
     await view.rerender(tree("dark"));
     expect(rootStyle()).toBe(dark);
 
     await view.rerender(tree("light"));
-    expect(rootStyle()).toEqual(expect.any(Object));
+    expect(rootStyle()).toBe(themeVars.light);
     expect(rootStyle()).not.toBe(dark);
   });
 
   it("uses the root style for the current device scheme", async () => {
-    const view = await render(tree("light"));
-    const light = rootStyle();
-    await view.rerender(tree("dark"));
-    const dark = rootStyle();
-    expect(dark).not.toBe(light);
-
     reportDeviceScheme("dark");
-    await view.rerender(tree());
-    expect(rootStyle()).toBe(dark);
+    const view = await render(tree());
+    expect(rootStyle()).toBe(themeVars.dark);
 
     reportDeviceScheme("light");
     await view.rerender(tree());
-    expect(rootStyle()).toBe(light);
+    expect(rootStyle()).toBe(themeVars.light);
   });
 
   it("returns the active palette for native color properties", async () => {

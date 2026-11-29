@@ -14,7 +14,7 @@
 
 - [x] 3.1 Red: Write and run tests for the identity of the theme styles, light and dark selection, and both utility and direct color resolution.
 - [x] 3.2 Green: Add the module-level theme variables, `ThemeProvider`, `useTokens`, and the themed render helper. Rerun the focused tests.
-- [ ] 3.3 Refactor: Review effective-scheme propagation and rerun the same tests.
+- [x] 3.3 Refactor: Review effective-scheme propagation and rerun the same tests.
 
 ## 4. Red, Green, and Refactor for startup (T09, T16)
 
