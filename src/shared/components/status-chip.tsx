@@ -5,22 +5,31 @@ import { useTokens } from "@/styles/tokens";
 
 type StatusTone = "ok" | "warn" | "bad";
 
-const chipColors = {
-  ok: { fill: "bg-ok-bg", label: "text-ok" },
-  warn: { fill: "bg-warn-bg", label: "text-warn" },
-  bad: { fill: "bg-bad-bg", label: "text-bad" },
-};
-
 const circle = "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Z";
-const marks = {
-  ok: { outline: circle, center: "M8 12l2.5 2.5L16 9" },
-  warn: { outline: circle, center: "M12 7.5v5M12 16.5h0" },
-  bad: { outline: "M12 3 22 20.5H2Z", center: "M12 9.5v4.5M12 17.5h0" },
+const tones = {
+  ok: {
+    fill: "bg-ok-bg",
+    text: "text-ok",
+    outline: circle,
+    mark: "M8 12l2.5 2.5L16 9",
+  },
+  warn: {
+    fill: "bg-warn-bg",
+    text: "text-warn",
+    outline: circle,
+    mark: "M12 7.5v5M12 16.5h0",
+  },
+  bad: {
+    fill: "bg-bad-bg",
+    text: "text-bad",
+    outline: "M12 3 22 20.5H2Z",
+    mark: "M12 9.5v4.5M12 17.5h0",
+  },
 };
 
 export function StatusIcon({ tone }: { tone: StatusTone }) {
   const tokens = useTokens();
-  const { outline, center } = marks[tone];
+  const { outline, mark } = tones[tone];
 
   return (
     <View
@@ -40,7 +49,7 @@ export function StatusIcon({ tone }: { tone: StatusTone }) {
         strokeLinejoin="round"
       >
         <Path d={outline} />
-        <Path d={center} />
+        <Path d={mark} />
       </Svg>
     </View>
   );
@@ -55,18 +64,18 @@ export function StatusChip({
   label: string;
   testID?: string;
 }) {
-  const style = chipColors[tone];
+  const { fill, text } = tones[tone];
 
   return (
     <View
       accessible
       accessibilityLabel={label}
       testID={testID}
-      className={`min-h-[26px] flex-row items-center gap-1.5 rounded-full px-2.5 ${style.fill}`}
+      className={`min-h-[26px] flex-row items-center gap-1.5 rounded-full px-2.5 ${fill}`}
     >
       <StatusIcon tone={tone} />
       <Text
-        className={`shrink font-display-semibold text-[13px] leading-4 ${style.label}`}
+        className={`shrink font-display-semibold text-[13px] leading-4 ${text}`}
       >
         {label}
       </Text>

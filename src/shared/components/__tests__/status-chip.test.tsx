@@ -1,6 +1,3 @@
-import type { ComponentType } from "react";
-import { View } from "react-native";
-
 import { AA_TEXT, classColor, contrast } from "@test/contrast";
 import {
   isHiddenFromAccessibility,
@@ -9,6 +6,7 @@ import {
   within,
 } from "@test/render";
 
+import { StatusChip, StatusIcon } from "@/shared/components";
 import { colors } from "@/styles/tokens";
 
 const circle = "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Z";
@@ -17,13 +15,6 @@ const tones = [
   ["warn", "Atenção", circle, "M12 7.5v5M12 16.5h0"],
   ["bad", "Bloqueado", "M12 3 22 20.5H2Z", "M12 9.5v4.5M12 17.5h0"],
 ] as const;
-type Tone = (typeof tones)[number][0];
-
-const { StatusChip, StatusIcon } = jest.requireActual<{
-  StatusChip?: ComponentType<{ tone: Tone; label: string; testID: string }>;
-  StatusIcon?: ComponentType<{ tone: Tone }>;
-}>("@/shared/components");
-
 describe.each(["light", "dark"] as const)(
   "StatusChip in %s appearance",
   (scheme) => {
@@ -31,15 +22,10 @@ describe.each(["light", "dark"] as const)(
       "draws the %s tone with readable text and the expected icon shape",
       async (tone, label, outline, mark) => {
         await renderWithProviders(
-          StatusChip ? (
-            <StatusChip testID="chip" tone={tone} label={label} />
-          ) : (
-            <View />
-          ),
+          <StatusChip testID="chip" tone={tone} label={label} />,
           { scheme },
         );
 
-        expect(screen.queryByTestId("chip")).toBeOnTheScreen();
         const chip = screen.getByTestId("chip");
         const text = within(chip).getByText(label);
         expect(chip).toHaveAccessibleName(label);
@@ -71,11 +57,10 @@ describe.each(["light", "dark"] as const)(
 );
 
 it("exposes a decorative caution icon for notices", async () => {
-  await renderWithProviders(StatusIcon ? <StatusIcon tone="warn" /> : <View />);
+  await renderWithProviders(<StatusIcon tone="warn" />);
 
-  const icon = screen.queryByTestId("status-chip-icon-warn", {
+  const icon = screen.getByTestId("status-chip-icon-warn", {
     includeHiddenElements: true,
   });
-  expect(icon).toBeOnTheScreen();
   expect(isHiddenFromAccessibility(icon)).toBe(true);
 });
