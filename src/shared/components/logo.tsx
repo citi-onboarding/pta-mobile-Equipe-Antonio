@@ -4,6 +4,9 @@ import Svg, { G, Path, Rect } from "react-native-svg";
 import artwork from "@/styles/brand/logo-paths.json";
 import { useTokens } from "@/styles/tokens";
 
+const minimumWordmarkWidth = 64;
+const minimumTaglineWidth = 120;
+
 export function Logo({
   width,
   withTagline = false,
@@ -13,8 +16,8 @@ export function Logo({
 }) {
   const { azul, ink, prataForte } = useTokens();
   const { parts } = artwork;
-  const symbolOnly = width < 64;
-  const showTagline = withTagline && width >= 120;
+  const symbolOnly = width < minimumWordmarkWidth;
+  const showTagline = withTagline && width >= minimumTaglineWidth;
   const name = showTagline ? "DistriLux, materiais elétricos" : "DistriLux";
   const accessibility =
     Platform.OS === "web"

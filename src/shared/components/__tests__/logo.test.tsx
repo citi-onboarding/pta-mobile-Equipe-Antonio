@@ -1,15 +1,11 @@
-import type { ComponentType } from "react";
-import { processColor, StyleSheet, View } from "react-native";
+import { processColor, StyleSheet } from "react-native";
 
 import { renderWithProviders, screen } from "@test/render";
 
+import { Logo } from "@/shared/components";
 import { colors } from "@/styles/tokens";
 
 import { distrilux as artwork } from "../../../../.agents/skills/citi-distrilux-design/assets/logo-paths.json";
-
-const { Logo } = jest.requireActual<{
-  Logo?: ComponentType<{ width: number; withTagline?: boolean }>;
-}>("@/shared/components");
 
 const cases = [
   [120, true, "viewBox", "DistriLux, materiais elétricos"],
@@ -24,11 +20,10 @@ describe.each(["light", "dark"] as const)("Logo in %s appearance", (scheme) => {
     "draws the correct artwork at %i px with tagline requested set to %s",
     async (width, withTagline, viewBox, name) => {
       await renderWithProviders(
-        Logo ? <Logo width={width} withTagline={withTagline} /> : <View />,
+        <Logo width={width} withTagline={withTagline} />,
         { scheme },
       );
 
-      expect(screen.queryByRole("image", { name })).toBeOnTheScreen();
       const image = screen.getByRole("image", { name });
       const [minX, minY, vbWidth, vbHeight] = artwork[viewBox];
       expect(image.props).toMatchObject({ minX, minY, vbWidth, vbHeight });
