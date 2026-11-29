@@ -10,7 +10,7 @@ Context for AI agents working in this repository. Read it before writing code.
 ## Repository conventions
 
 - This is an Expo / React Native **template consumed by other projects**, not an app. A defect here ships once per derived project, so prefer the conservative option.
-- Stack: Expo SDK 57, React Native 0.86, React 19, expo-router, NativeWind 4 on Tailwind 3, Jest (jest-expo) with React Native Testing Library, TypeScript strict.
+- Stack: Expo SDK 58, React Native 0.88, React 19, expo-router, NativeWind 4 on Tailwind 3, Jest (jest-expo) with React Native Testing Library, TypeScript strict.
 - Use Node.js 24 (`.nvmrc`) and pnpm 10.24.0 through Corepack. Do not replace the package manager or `pnpm-lock.yaml`.
 - Pin every dependency exactly — never `^` or `~` (D8). Add or upgrade a native dependency with `pnpm exec expo install`, never `pnpm add pkg@latest`; the newest version on npm is often outside the SDK matrix.
 - Three holds look like oversights and are not: Tailwind stays on 3 (D1), TypeScript stays below 6.1 (D4), ESLint stays on 9 (D5). Read `docs/architecture/decisions.md` before proposing to lift one.

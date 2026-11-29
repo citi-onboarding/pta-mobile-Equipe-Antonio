@@ -113,9 +113,9 @@ through `@test/render`; keep such tests in `test/__tests__/`, because they span
 features, and delete them with the routes they cover. The template is
 `test/__tests__/churn-risk-navigation.test.tsx`. Three things it handles:
 
-- **`renderRouter` does not await Testing Library 14's async `render`.** Await
-  the object it returns, and keep that object for `getPathname()`: awaiting it
-  in a returned promise unwraps it and loses the router helpers.
+- **`renderRouter` is async from Expo SDK 58 on.** Await it: the result
+  carries both the render helpers and the router helpers, such as
+  `getPathname()`.
 - **The root layout imports `global.css`**, which Jest cannot parse: mock it in
   the test with `jest.mock("@/styles/global.css", () => ({}))`.
 - **`AppProviders` renders nothing under Jest without window metrics**: use the
@@ -129,7 +129,7 @@ And in Testing Library 14 `fireEvent` is async: always `await` it, or the open
 
 `scripts/*.mjs` are tested in `tests/tooling/*.test.mjs` with `node:test` and
 `node:assert/strict`, run by `pnpm test:tooling` (part of `pnpm verify`). Jest
-does not collect them. See
+skips them through `testPathIgnorePatterns` in `jest.config.js`. See
 [D20](../architecture/decisions.md#d20--repository-tooling-tested-with-node---test).
 
 ## Coverage

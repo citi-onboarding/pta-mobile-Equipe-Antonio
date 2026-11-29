@@ -48,14 +48,8 @@ beforeEach(() => {
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
 });
 
-/**
- * `renderRouter` calls Testing Library's `render`, which is async from version
- * 14 on, without awaiting it: the object it returns is the pending render with
- * the router helpers attached. Await the render, keep the helpers.
- */
 async function openFrom(initialUrl: string) {
-  const rendered = renderRouter("./src/app", { initialUrl });
-  await (rendered as unknown as Promise<unknown>);
+  const rendered = await renderRouter("./src/app", { initialUrl });
   return { pathname: () => rendered.getPathname() };
 }
 

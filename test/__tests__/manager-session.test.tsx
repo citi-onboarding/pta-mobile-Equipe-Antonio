@@ -72,11 +72,8 @@ function observeConnection() {
 }
 
 async function openApp(initialUrl = "/") {
-  const app = renderRouter("./src/app", { initialUrl });
-  const view = await (app as unknown as Promise<{
-    unmount: () => Promise<void>;
-  }>);
-  return { pathname: () => app.getPathname(), unmount: view.unmount };
+  const app = await renderRouter("./src/app", { initialUrl });
+  return { pathname: () => app.getPathname(), unmount: app.unmount };
 }
 
 async function submitManagerCredentials() {

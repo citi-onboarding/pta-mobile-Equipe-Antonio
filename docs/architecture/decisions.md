@@ -126,20 +126,28 @@ but the SDD flow had not been rolled out. Reserving the slot cost nothing and
 kept the first spec from being written in some random corner; adopting the
 tooling before there was anything to specify would have been empty ceremony.
 
-## D14 — Jest held on 29, pnpm on 10
+## D14 — Jest follows jest-expo, pnpm held on 10
 
 Neither is an oversight, and both look like one to a version bump.
 
-`jest-expo@57` depends internally on the Jest 29 line — `@jest/globals`,
-`babel-jest`, `jest-snapshot` and `jest-environment-jsdom` are all `^29.2.1`.
-Installing `jest@30` mixes two majors of the same test runner in one tree, which
-fails in ways that look like flaky tests rather than a version conflict.
+Jest's major follows the one `jest-expo` depends on internally. `jest-expo@58`
+moved `@jest/globals`, `babel-jest`, `jest-snapshot` and
+`jest-environment-jsdom` to `^30.0.0`, so `jest` and `@types/jest` are on 30.
+Installing a different major of `jest` mixes two majors of the same test runner
+in one tree, which fails in ways that look like flaky tests rather than a
+version conflict.
+
+`jest-expo@58` also declares `@react-native/jest-preset` as a peer. It is
+pinned in `devDependencies`: with pnpm, an undeclared peer keeps whatever
+version the lockfile already holds, and the SDK 57 copy (0.86) breaks every
+test that loads React Native 0.88. For the same reason an SDK upgrade
+regenerates `pnpm-lock.yaml` from scratch instead of updating it.
 
 `packageManager` pins `pnpm@10.24.0`. pnpm 11 is a major and CI resolves the
 version from this field (D6), so bumping it changes every machine at once.
 
-**Trigger:** `jest-expo` moves its internal deps to the Jest 30 line; for pnpm,
-a deliberate upgrade window, not a drive-by.
+**Trigger:** `jest-expo` moves its internal deps to another Jest major; for
+pnpm, a deliberate upgrade window, not a drive-by.
 
 ## D15 — Ignore patterns for `example` are anchored
 
@@ -239,8 +247,8 @@ back to `high`); a mobile end-to-end runner adopted (add the job).
 `tests/tooling/*.test.mjs`, run by `pnpm test:tooling` with `node:test` and
 `node:assert/strict`. Jest stays dedicated to the app: making it transform
 `.mjs` under `jest-expo` needs extra Babel configuration for code that never
-reaches the bundle. Jest does not collect these files, because its test pattern
-does not match `.mjs`.
+reaches the bundle. Jest 30's default test pattern matches `.mjs`, so
+`jest.config.js` excludes `tests/tooling/` through `testPathIgnorePatterns`.
 
 The suite for `check-agent-skills.mjs` is a port of the web boilerplates'
 Vitest suite — same names, same scenarios — so the two can be compared.

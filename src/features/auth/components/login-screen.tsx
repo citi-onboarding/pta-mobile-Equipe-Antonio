@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Text, TextInput, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from "react-native";
 
 import { Button } from "@/shared/components";
 
@@ -16,7 +22,7 @@ export function LoginScreen({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const passwordInput = useRef<TextInput>(null);
+  const passwordInput = useRef<TextInputInstance>(null);
   const [attempt, setAttempt] = useState(0);
   const { status, error, submit } = useLogin(onSignIn);
   const isSubmitting = status === "submitting";
