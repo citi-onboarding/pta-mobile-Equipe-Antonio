@@ -5,15 +5,24 @@
  * `tailwind.config.js` (CommonJS, build time) and the application code
  * (TypeScript). JSON avoids duplicating the values in two formats.
  *
- * Prefer the utility classes (`bg-brand`, `text-ink-muted`). Import from here
- * only when you need the raw value — animations, native APIs such as
- * `SystemUI.setBackgroundColorAsync`, or props that do not accept className.
+ * Prefer utility classes such as `bg-surface` and `text-ink-muted`. Use
+ * `useTokens` for native APIs and props that do not accept className.
  */
+import { useColorScheme } from "nativewind";
+import { useContext } from "react";
+
+import { ThemeSchemeContext } from "./theme";
 import tokens from "./tokens.json";
 
 export const { colors, fontFamily, radius } = tokens;
 
 export type Colors = typeof colors;
 export type FontFamily = typeof fontFamily;
+
+export function useTokens() {
+  const scheme = useContext(ThemeSchemeContext);
+  const { colorScheme } = useColorScheme();
+  return colors[scheme ?? colorScheme ?? "light"];
+}
 
 export default tokens;
