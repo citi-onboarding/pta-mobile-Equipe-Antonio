@@ -32,7 +32,7 @@
 - [x] 5.2 Verify web login and access at 390 and 1280 px, including keyboard focus, password masking and reloading a protected link. The current token use is the agreed interim design.
 - [x] 5.3 Exercise the manager and seller acceptance journeys on a physical device in Expo Go and record the result.
 - [x] 5.4 Record the proposed session ADR and validation in the change summary. Complete the independent Gate 2 review.
-- [ ] 5.5 Send the S1-09 pull request to `develop` for Bruno and Antonio after resolving the integration base, with the Gate 1 exception and native rebuild requirement.
+- [x] 5.5 Send the S1-09 pull request to `develop` for Antonio (reviewer and approver) after resolving the integration base, with the Gate 1 exception and native rebuild requirement.
 
 ## 6. Final review fixes
 
