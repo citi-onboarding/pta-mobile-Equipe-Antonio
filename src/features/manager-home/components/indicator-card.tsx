@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export type IndicatorCardProps = {
   testID: string;
@@ -6,9 +6,14 @@ export type IndicatorCardProps = {
   value: string;
   detail?: string;
   isSample: boolean;
+  /** Makes the card a button; only the risk indicator has one today. */
+  onPress?: () => void;
+  /** What pressing the card does, read after its label. */
+  accessibilityHint?: string;
 };
 
 const SAMPLE_NOTICE = "dados de exemplo";
+const CARD = "gap-1 rounded-lg border border-line bg-surface p-4";
 
 /**
  * Money and counts use tabular figures, so their digits line up
@@ -33,18 +38,15 @@ export function IndicatorCard({
   value,
   detail,
   isSample,
+  onPress,
+  accessibilityHint,
 }: IndicatorCardProps) {
   const spoken = [title, value, detail, isSample ? SAMPLE_NOTICE : undefined]
     .filter(Boolean)
     .join(", ");
 
-  return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityLabel={spoken}
-      className="gap-1 rounded-lg border border-line bg-surface p-4"
-    >
+  const content = (
+    <>
       <Text className="font-medium text-sm text-ink-muted">{title}</Text>
       <Text className="font-semibold text-3xl text-ink" style={styles.numbers}>
         {value}
@@ -57,6 +59,32 @@ export function IndicatorCard({
       {isSample ? (
         <Text className="font-sans text-xs text-warning">{SAMPLE_NOTICE}</Text>
       ) : null}
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        accessibilityHint={accessibilityHint}
+        onPress={onPress}
+        className={`${CARD} active:bg-background`}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={spoken}
+      className={CARD}
+    >
+      {content}
     </View>
   );
 }

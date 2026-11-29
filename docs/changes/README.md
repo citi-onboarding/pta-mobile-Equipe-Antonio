@@ -28,9 +28,10 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                       | Title                         | Status      | Related ADRs |
-| ------------------------------- | ----------------------------- | ----------- | ------------ |
-| [manager-home](manager-home.md) | Manager home with sample data | in-progress | —            |
+| Change ID                       | Title                                                        | Status      | Related ADRs |
+| ------------------------------- | ------------------------------------------------------------ | ----------- | ------------ |
+| [churn-risk](churn-risk.md)     | Customers at churn risk in the manager app, with sample data | in-progress | —            |
+| [manager-home](manager-home.md) | Manager home with sample data                                | in-progress | —            |
 
 <!--
 Add one row per change doc.

@@ -16,6 +16,8 @@ import { OverviewSection } from "./overview-section";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
+  /** Opens the list of customers at risk; the route decides where it is. */
+  onOpenRiskList?: () => void;
 };
 
 const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
@@ -40,7 +42,10 @@ const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
  * `sample-data.ts`, `closed-week.ts`, `week-comparison.ts` and
  * `update-time.ts`.
  */
-export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
+export function ManagerHomeScreen({
+  overview,
+  onOpenRiskList,
+}: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
   const [sample] = useState(() => getSampleOverview());
@@ -113,6 +118,10 @@ export function ManagerHomeScreen({ overview }: ManagerHomeScreenProps) {
           title="Clientes em risco"
           value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
           isSample={isSample}
+          onPress={onOpenRiskList}
+          accessibilityHint={
+            onOpenRiskList ? "abre a lista de clientes em risco" : undefined
+          }
         />
       </OverviewSection>
       <Text className="text-center font-sans text-sm text-ink">

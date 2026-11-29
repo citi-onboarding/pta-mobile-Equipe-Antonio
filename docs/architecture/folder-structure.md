@@ -8,15 +8,25 @@ nativewind-boilerplate/
 ├─ src/
 │  ├─ app/                      # expo-router — ROUTES AND LAYOUTS ONLY (R1)
 │  │  ├─ _layout.tsx            #   mounts the providers, renders <Slot/>
-│  │  └─ index.tsx              #   the "/" route — just calls the screen
+│  │  ├─ index.tsx              #   the "/" route — calls the screen, says where the risk card leads
+│  │  └─ churn-risk.tsx         #   the "/churn-risk" route — the list, with back navigation
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
-│  │  └─ manager-home/          # the manager's home screen (S1-03)
-│  │     ├─ components/         #   what draws
-│  │     ├─ *.ts                #   the screen's rules (percent, update time, sample data)
-│  │     ├─ types.ts            #   the domain's types
-│  │     ├─ __tests__/          #   R7: every feature is born with tests
-│  │     └─ index.ts            #   public API — the only allowed import (R3)
+│  │  ├─ manager-home/          # the manager's home screen (S1-03)
+│  │  │  ├─ components/         #   what draws
+│  │  │  ├─ *.ts                #   the screen's rules (percent, update time, sample data)
+│  │  │  ├─ types.ts            #   the domain's types
+│  │  │  ├─ __tests__/          #   R7: every feature is born with tests
+│  │  │  └─ index.ts            #   public API — the only allowed import (R3)
+│  │  └─ churn-risk/            # customers at churn risk (S1-08)
+│  │     ├─ components/         #   the list, a row, the band badge
+│  │     ├─ hooks/              #   useChurnRisk — loading, success, error, retry
+│  │     ├─ source.ts           #   where records come from (samples today, the portal in S3)
+│  │     ├─ sample-data.ts      #   fixed fictional records
+│  │     ├─ select-at-risk.ts   #   eligibility, order and counts
+│  │     ├─ types.ts            #   the risk record (RN-20)
+│  │     ├─ __tests__/
+│  │     └─ index.ts            #   public API — only the screen
 │  │
 │  ├─ shared/                   # reusable across features
 │  │  ├─ components/            #   UI primitives (Button, …)
@@ -51,9 +61,16 @@ nativewind-boilerplate/
 ├─ test/
 │  ├─ setup.ts                  # global mocks for native modules
 │  ├─ render.tsx                # render already wrapped in the providers
+│  ├─ literal-colors.ts         # the R6 scan: literal colors in a feature's source
+│  ├─ contrast.ts               # WCAG contrast of token classes (pairsBelowAA)
+│  ├─ __tests__/                # suites that span more than one feature
+│  │  ├─ literal-colors.test.ts #   the R6 color scan itself
+│  │  └─ churn-risk-navigation.test.tsx  # home ↔ churn-risk through the real routes;
+│  │                            #   delete it with the churn-risk route or feature
 │  └─ mocks/                    # mocks shared between suites
 │     ├─ http.ts                #   fetch mock + response builders
-│     └─ connection.ts          #   connection state for netinfo (setConnection)
+│     ├─ connection.ts          #   connection state for netinfo (setConnection)
+│     └─ manual-async.ts        #   async fake the test settles by hand (manualAsync)
 │
 ├─ docs/
 │  ├─ architecture/             # stays in the derived project

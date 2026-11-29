@@ -104,6 +104,27 @@ template asks for them as Red, Green, and Refactor evidence.
 Run the full suite (`pnpm verify` and `pnpm test:coverage`) once the cycle
 ends, before the change document is written.
 
+## Testing navigation between routes
+
+A test that crosses routes — open a screen, go back — needs the router, so it
+uses `renderRouter` from `expo-router/testing-library` with the real route
+modules instead of `@test/render`. This is the one exception to rendering
+through `@test/render`; keep such tests in `test/__tests__/`, because they span
+features, and delete them with the routes they cover. The template is
+`test/__tests__/churn-risk-navigation.test.tsx`. Three things it handles:
+
+- **`renderRouter` does not await Testing Library 14's async `render`.** Await
+  the object it returns, and keep that object for `getPathname()`: awaiting it
+  in a returned promise unwraps it and loses the router helpers.
+- **The root layout imports `global.css`**, which Jest cannot parse: mock it in
+  the test with `jest.mock("@/styles/global.css", () => ({}))`.
+- **`AppProviders` renders nothing under Jest without window metrics**: use the
+  library's own mock, `react-native-safe-area-context/jest/mock`.
+
+`renderRouter` also switches to fake timers; restore real ones in `afterEach`.
+And in Testing Library 14 `fireEvent` is async: always `await` it, or the open
+`act()` leaks into the next test ("overlapping act() calls").
+
 ## Repository tooling tests
 
 `scripts/*.mjs` are tested in `tests/tooling/*.test.mjs` with `node:test` and

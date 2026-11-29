@@ -1,0 +1,49 @@
+/** The churn-risk band the model assigns to a customer (RN-18, RN-20). */
+export type RiskBand = "high" | "medium" | "low";
+
+/**
+ * One customer's churn-risk record, in the shape the model is expected to
+ * deliver it in sprint 3 (RN-20). Read-only: the manager never edits it.
+ */
+export type ChurnRiskRecord = {
+  customer: { id: string; name: string; isActive: boolean };
+  seller: { id: string; name: string };
+  band: RiskBand;
+  /** The main reason, in plain language, written for the manager. */
+  reason: string;
+  /**
+   * The calendar day the risk was calculated, as "YYYY-MM-DD". A date, not
+   * an instant: it has no time zone to shift (design D2).
+   */
+  calculatedOn: string;
+};
+
+/** The bands the list shows; low risk never reaches it. */
+export type ListedBand = Exclude<RiskBand, "low">;
+
+/** A record the list shows: always at high or medium risk. */
+export type ListedRecord = ChurnRiskRecord & { band: ListedBand };
+
+/** The records to list and how many of them are at high and medium risk. */
+export type AtRiskSelection = {
+  records: ListedRecord[];
+  counts: { high: number; medium: number };
+};
+
+/** One read of the records, and whether they are fixed sample data. */
+export type ChurnRiskReading = {
+  records: ChurnRiskRecord[];
+  isSample: boolean;
+};
+
+/**
+ * Where the records come from: the local samples today, a portal adapter in
+ * sprint 3 (design D4).
+ */
+export type ChurnRiskSource = () => Promise<ChurnRiskReading>;
+
+/** What the list knows about its read of the records (design D5). */
+export type ChurnRiskState =
+  | { status: "loading" }
+  | { status: "error" }
+  | ({ status: "success"; isSample: boolean } & AtRiskSelection);

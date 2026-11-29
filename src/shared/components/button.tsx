@@ -9,19 +9,24 @@ export type ButtonProps = {
   disabled?: boolean;
   loading?: boolean;
   testID?: string;
+  accessibilityLabel?: string;
+  /** What the button does, when its label alone does not say it. */
+  accessibilityHint?: string;
 };
 
 // Colors come from the tokens through utility classes (R6) — no hex here.
+// Every label meets WCAG AA (4.5:1) at rest and while pressed, on `surface`
+// and `background`; `brand` alone (3.62–3.95:1) does not.
 const container: Record<ButtonVariant, string> = {
-  primary: "bg-brand active:bg-brand-dark",
-  secondary: "bg-surface border border-brand active:bg-background",
+  primary: "bg-brand-dark active:bg-brand-pressed",
+  secondary: "bg-surface border border-brand-dark active:bg-background",
   ghost: "bg-transparent",
 };
 
 const label: Record<ButtonVariant, string> = {
   primary: "text-ink-inverse",
-  secondary: "text-brand",
-  ghost: "text-brand",
+  secondary: "text-brand-dark",
+  ghost: "text-brand-dark",
 };
 
 export function Button({
@@ -31,6 +36,8 @@ export function Button({
   disabled = false,
   loading = false,
   testID,
+  accessibilityLabel,
+  accessibilityHint,
 }: ButtonProps) {
   const isInactive = disabled || loading;
 
@@ -38,6 +45,8 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isInactive, busy: loading }}
       disabled={isInactive}
       onPress={onPress}

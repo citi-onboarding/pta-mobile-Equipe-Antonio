@@ -1,6 +1,7 @@
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 
 import {
+  fireEvent,
   renderWithProviders,
   screen,
   TEST_METRICS,
@@ -290,6 +291,48 @@ describe("ManagerHomeScreen", () => {
       await renderOverview({ riskCustomers: { high: 0, medium: 0 } });
 
       expect(card("card-risk").getByText("0 alto · 0 médio")).toBeOnTheScreen();
+    });
+  });
+
+  describe("opening the risk list", () => {
+    const RISK_SPOKEN = "Clientes em risco, 3 alto · 2 médio, dados de exemplo";
+
+    it("makes the risk indicator a labeled button that opens the list", async () => {
+      const onOpenRiskList = jest.fn();
+      await renderWithProviders(
+        <ManagerHomeScreen
+          overview={OVERVIEW}
+          onOpenRiskList={onOpenRiskList}
+        />,
+      );
+
+      const risk = screen.getByRole("button", { name: RISK_SPOKEN });
+      expect(risk).toHaveProp(
+        "accessibilityHint",
+        "abre a lista de clientes em risco",
+      );
+      expect(risk).toHaveProp("testID", "card-risk");
+
+      await fireEvent.press(risk);
+
+      expect(onOpenRiskList).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the other indicators as text, not buttons", async () => {
+      await renderWithProviders(
+        <ManagerHomeScreen overview={OVERVIEW} onOpenRiskList={jest.fn()} />,
+      );
+
+      const buttons = screen.getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveProp("testID", "card-risk");
+    });
+
+    it("keeps the risk indicator as text when nothing opens the list", async () => {
+      await renderOverview();
+
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
+      expect(screen.getByLabelText(RISK_SPOKEN)).toBeOnTheScreen();
     });
   });
 
