@@ -63,5 +63,5 @@
 - [x] 11.1 Run format check, typecheck, lint, serial Jest and coverage, tooling tests, strict OpenSpec validation, skills check, Expo doctor, and the all-platform Expo export. Capture the real output and confirm doctor reports only the accepted baseline mismatch.
 - [x] 11.2 Review home, churn, sign-in, and session feedback with `citi-distrilux-design` in light and dark on web and Android at two sizes. Capture screenshots and record any unverified combinations and stack-transition observations. Android and iOS are recorded as `Não verificado` because no device or emulator is available.
 - [x] 11.3 Write and index the change summary and ADR 0003. Record asset commands, rounded values, validation evidence, and deferred work.
-- [ ] 11.4 Obtain a passing Gate 2 review against the committed change and post-merge base. Confirm the intentional `S1-I01` task ID when the gate requests it.
-- [ ] 11.5 Prepare and open the PR to `develop` with both gate verdicts, test evidence, visual evidence, and the new native build declaration. Request review from the builder named by the user.
+- [x] 11.4 Obtain a passing Gate 2 review against the committed change and post-merge base. Confirm the intentional `S1-I01` task ID when the gate requests it.
+- [x] 11.5 Prepare and open the PR to `develop` with both gate verdicts, test evidence, visual evidence, and the new native build declaration. Request review from the builder named by the user.
