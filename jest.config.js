@@ -12,6 +12,10 @@ module.exports = {
   // with node --test instead (D20).
   testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/tooling/"],
 
+  // Reanimated 4.7 ships a Jest resolver that picks the web-only modules its
+  // test mode needs; without it every suite fails while loading the library.
+  resolver: require.resolve("react-native-reanimated/jest/resolver"),
+
   setupFilesAfterEnv: ["<rootDir>/test/setup.ts"],
 
   // These aliases must agree with tsconfig.json. Order matters:
