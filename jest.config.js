@@ -8,6 +8,10 @@ module.exports = {
     "<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js",
   ],
 
+  // Jest 30 also collects .mjs files; the tooling tests under tests/tooling run
+  // with node --test instead (D20).
+  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/tooling/"],
+
   setupFilesAfterEnv: ["<rootDir>/test/setup.ts"],
 
   // These aliases must agree with tsconfig.json. Order matters:

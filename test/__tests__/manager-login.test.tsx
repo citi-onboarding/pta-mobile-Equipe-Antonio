@@ -32,8 +32,7 @@ function loginResponse(role: string) {
 }
 
 async function openApp(initialUrl = "/") {
-  const app = renderRouter("./src/app", { initialUrl });
-  await (app as unknown as Promise<unknown>);
+  const app = await renderRouter("./src/app", { initialUrl });
   return { pathname: () => app.getPathname() };
 }
 
