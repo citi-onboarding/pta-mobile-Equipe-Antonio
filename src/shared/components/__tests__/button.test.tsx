@@ -1,5 +1,5 @@
 import { AccessibilityInfo, type EmitterSubscription } from "react-native";
-import { getAnimatedStyle } from "react-native-reanimated";
+import * as reanimated from "react-native-reanimated";
 
 import { classColor, contrast, pairsBelowAA, tokenColor } from "@test/contrast";
 import { act, fireEvent, renderWithProviders, screen } from "@test/render";
@@ -7,6 +7,12 @@ import { act, fireEvent, renderWithProviders, screen } from "@test/render";
 import { colors } from "@/styles/tokens";
 
 import { Button, type ButtonVariant } from "../button";
+
+// Reanimated 4.7 types the web build of this helper as `(): void`; Jest runs the
+// native build, which takes the component and returns its animated style.
+const getAnimatedStyle = reanimated.getAnimatedStyle as unknown as (component: {
+  props: Record<string, unknown>;
+}) => { transform?: unknown };
 
 describe("Button", () => {
   it("shows the label and fires onPress", async () => {
