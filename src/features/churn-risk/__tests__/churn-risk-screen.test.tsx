@@ -204,7 +204,8 @@ describe("ChurnRiskScreen", () => {
       await renderList({});
       await screen.findByText("Construtora Exemplo");
 
-      const sellers = ["Patrícia", "Juliana", "Carla", "Rodrigo", "Marcos"];
+      // The list order: the three high-risk customers, then the two medium ones.
+      const sellers = ["Patrícia", "Juliana", "Rodrigo", "Carla", "Marcos"];
       expect(rows()).toHaveLength(sellers.length);
       rows().forEach((row, index) => {
         expect(
