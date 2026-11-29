@@ -20,7 +20,7 @@ Let the sales manager see, on her phone, which active customers are at high or m
   - `types.ts` holds the risk record (customer, seller, band `high | medium | low`, plain-language reason, calculation date as a `"YYYY-MM-DD"` calendar date), the source contract `ChurnRiskSource = () => Promise<ChurnRiskReading>` and the read state. `ListedRecord` narrows the band to high or medium, so the type system keeps low risk out of the screen.
   - `select-at-risk.ts` keeps the most recent record per customer (the first one on a tie, at the customer's first position), then keeps active customers at high or medium risk, high before medium in the source order, and counts both bands from that same result.
   - `sample-data.ts` holds six fictional records (sellers by first name from the client context, customers named by segment with "Exemplo"); listed, they make 3 high and 2 medium, the counts the home screen shows. `source.ts` serves them locally with `isSample: true`.
-  - `hooks/use-churn-risk.ts` reads the source and tracks loading, success, error and retry; only the most recent read may change the state.
+  - `hooks/use-churn-risk.ts` reads the source and tracks loading, success, error and retry; only the most recent read may change the state, and it formats every listed date before publishing a success, so an unreadable reading is an error (design D5).
   - `components/` draws the list, a row (one accessible element, read as "Construtora Exemplo, carteira de Patrícia, risco Alto, …") and the band badge, whose alert icon (a triangle for high, a circle for medium) is drawn with `react-native-svg`, stroked with the band's token color and hidden from screen readers.
 - **`src/shared/utils/time.ts`**: `formatCalendarDate` turns `"2026-11-23"` into `"23/11/2026"` by rearranging text, never through `Date`, and throws `RangeError` for anything that is not a real calendar date.
 - **`src/shared/components/button.tsx`**: an optional `accessibilityLabel`, so a short visible label ("Voltar") can be announced in full ("Voltar para a tela inicial"), and an optional `accessibilityHint`; after the pull request review, every variant draws with `brand.dark` and the primary presses to `brand.pressed`, so every label meets WCAG AA (design D10).
@@ -32,17 +32,17 @@ Let the sales manager see, on her phone, which active customers are at high or m
 ## Resulting behavior
 
 - On the home screen, the "Clientes em risco" indicator is a button ("abre a lista de clientes em risco"); the other three indicators stay as text.
-- Tapping it opens "Clientes em risco": "3 alto · 2 médio", "dados de exemplo", and five rows. The first row shows "Construtora Exemplo", "Patrícia", an "Alto" badge and "comprou 60% menos nos últimos 3 meses"; every row ends with "calculado em 23/11/2026".
+- Tapping it opens "Clientes em risco": "3 alto · 2 médio", "dados de exemplo", and five rows. The first row shows "Construtora Exemplo", "Carteira de Patrícia", an "Alto" badge and "comprou 60% menos nos últimos 3 meses"; every row ends with "calculado em 23/11/2026".
 - Badges show an alert triangle and "Alto" (red tokens) or an alert circle and "Médio" (amber tokens), so color is never the only signal. Long reasons and names wrap.
 - While the read is pending, a spinner labeled "Carregando clientes em risco…" is the only content. With no eligible customer, the list says "Nenhum cliente em risco agora" (and "dados de exemplo" for an empty sample).
-- A failed read shows "Não foi possível carregar os clientes em risco." as a polite alert and a "Tentar novamente" button; a successful retry replaces the error with the list.
+- A failed read shows "Não foi possível carregar os clientes em risco." as a polite alert and a "Tentar novamente" button; a successful retry replaces the error with the list. A reading without a list of records, or with a calculation date that is not a calendar date for a customer the list would show, is a failed read.
 - "Voltar", the Android back and the browser's back return to the home screen; opened directly at `/churn-risk`, "Voltar" goes to the home screen. Returning re-creates the home screen, so its "atualizado às" shows the time of return.
 
 ## Impact
 
 - **Navigation and deep links**: one new route, `/churn-risk`, reachable on the web and exported as a static route. The root layout is unchanged (`Slot`). S1-09 will move the route into the manager route group.
 - **Components**: `IndicatorCard` and `Button` gained optional props; callers that do not pass them behave as before. The `Button` looks darker in every variant (`brand.dark`); the list is its only caller in this app, and every derived project gets the AA colors.
-- **Platforms**: Android and web, checked by hand on 2026-11-26 after the rebase onto `develop`, in light and dark system modes (see Validations). iOS cannot be verified on Windows.
+- **Platforms**: Android and web, checked by hand on 2026-11-26 after the rebase onto `develop`, in light and dark system modes (see Validations). The final review fixes of 2026-11-29 (seller label and unreadable reading) were checked on the web only: **Android was not checked after them**, and the screenshots in the pull request were taken before the rows said "Carteira de". iOS cannot be verified on Windows.
 - **Native build**: not required. No dependency, `app.json`, config plugin or permission change: JavaScript only.
 - **API and data**: no network call and no ERP access (RN-14). In sprint 3 a portal adapter implements `ChurnRiskSource` with `httpClient` and replaces `sampleChurnRiskSource`.
 - **Environment, security and privacy**: no new variable or secret; sample records are fictional and say "Exemplo".
@@ -150,6 +150,46 @@ The first `Button` test passes in Red: only its example changed, to a label that
 
 The full outputs are attached to the pull request.
 
+### Final review fixes (2026-11-29)
+
+A last review of the pull request found two ways a reading could break the list and one unclear label: without `records` the list stayed loading, a date such as `2026-11-23T00:00:00Z` broke the screen while it drew, and the seller's name had no visible label (tasks 7.1 to 7.6). None of them happens with the fixed sample records.
+
+**Red**, captured during the cycle, tests committed in `0c592ef` before the implementation:
+
+```text
+$ pnpm test src/features/churn-risk -i
+  ● ChurnRiskScreen › sample list › shows Construtora Exemplo, Carteira de Patrícia, Alto and the reason on the first row
+    Unable to find an element with text: Carteira de Patrícia
+  ● ChurnRiskScreen › seller label › labels the seller of every row as the owner of the portfolio
+    Unable to find an element with text: Carteira de Patrícia
+  ● ChurnRiskScreen › unreadable data › shows the error and the retry instead of a date it cannot print
+    RangeError: Expected a YYYY-MM-DD date, received "2026-11-23T00:00:00Z".
+  ● useChurnRisk › reports an error when the reading has no list of records
+    TypeError: records is not iterable
+  ● useChurnRisk › reports an error when a listed date is not a calendar date
+Test Suites: 2 failed, 3 passed, 5 total
+Tests:       5 failed, 55 passed, 60 total
+```
+
+"succeeds when only records it does not list have bad dates" passes in Red by design: it guards against a fix that would validate every record received.
+
+**Green.** The first run on the implementation reported `1 failed, 59 passed`: the label test expected the sellers in the order of the sample file, not the order of the list. The test was corrected in `99e0d51`, and with the implementation of `e59dc29` the same command reports `Test Suites: 5 passed, 5 total`, `Tests: 60 passed, 60 total`.
+
+**Refactor:** no refactor needed.
+
+Gates on Node 24.12.0 and pnpm 10.24.0, with the `pnpm verify` steps run one by one and Jest serial (`-i`):
+
+| Command                                                                    | Result                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                        | `All matched files use Prettier code style!`                                                                                                                                                                                                                           |
+| `pnpm verify` (steps one by one)                                           | typecheck and lint clean; `Test Suites: 17 passed, 17 total`, `Tests: 195 passed, 195 total`; tooling `pass 29`, `fail 0`; OpenSpec 2 passed                                                                                                                           |
+| `pnpm test:coverage`                                                       | All files: statements 95.77, branches 92.64, functions 92.06, lines 97.44                                                                                                                                                                                              |
+| `pnpm build`                                                               | static routes `/`, `/_sitemap`, `/churn-risk`, `/+not-found`; `Exported: dist`                                                                                                                                                                                         |
+| Web, exported build in headless Edge at 360 and 390 px, light and dark     | the card opens the list; five rows say "Carteira de …"; "Voltar", the browser back and a direct `/churn-risk` followed by "Voltar" reach `/`; no horizontal overflow; no console error; both badges and "Voltar" readable, and dark mode renders the same light screen |
+| Web, a customer and a seller name stretched in the page, at 360 and 390 px | both wrap and the badge keeps its width and place                                                                                                                                                                                                                      |
+
+The retry button and the error cannot be reached by hand with the fixed samples; the tests cover them. Android was not checked after these fixes.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/churn-risk/proposal.md`
@@ -160,7 +200,7 @@ The full outputs are attached to the pull request.
 
 ## Usage
 
-Run `pnpm start` and open the app in Expo Go (SDK 57), or `pnpm web`, then tap "Clientes em risco" on the home screen; on the web, `/churn-risk` opens the list directly. To serve real records in sprint 3, write an adapter that implements `ChurnRiskSource` with `httpClient` and pass it as the `source` prop of `ChurnRiskScreen` (or as the hook's default) with `isSample: false`; the "dados de exemplo" notice follows that flag. Pass a stable source (defined at module level): the hook reads again whenever the source's identity changes, so an inline arrow would read on every render.
+Run `pnpm start` and open the app in Expo Go (SDK 57), or `pnpm web`, then tap "Clientes em risco" on the home screen; on the web, `/churn-risk` opens the list directly. To serve real records in sprint 3, write an adapter that implements `ChurnRiskSource` with `httpClient` and pass it as the `source` prop of `ChurnRiskScreen` (or as the hook's default) with `isSample: false`; the "dados de exemplo" notice follows that flag. Pass a stable source (defined at module level): the hook reads again whenever the source's identity changes, so an inline arrow would read on every render. The adapter must validate the whole response first (design D4): a record without `seller` or with a `reason` that is not text still breaks the screen, an unknown band drops out silently, and a date in another format disturbs the choice of the most recent record.
 
 ## Implementation notes
 

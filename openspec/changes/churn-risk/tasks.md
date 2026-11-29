@@ -46,15 +46,15 @@ Slice F covers the three points of Kaio's review: control contrast, the badge ic
 - [x] 6.7 Red — Developer writes failing tests: the retry button is named "Tentar novamente" with its hint, every control's spoken name contains its visible label, the shared `Button` forwards `accessibilityHint`, and the counts and dates use tabular figures
 - [x] 6.8 Green — Add the optional `accessibilityHint` to the shared `Button`; rename the retry and give it the hint; apply tabular figures to the counts and dates
 - [x] 6.9 Refactor — Keep every test green before and after
-- [ ] 6.10 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; review the badge and buttons with `citi-distrilux-design` in light and dark color schemes on Android and the web, and replace the screenshots in the pull request
+- [ ] 6.10 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; review the badge and buttons with `citi-distrilux-design` in light and dark color schemes on Android and the web, and replace the screenshots in the pull request. Still open: on 2026-11-29 the gates ran and the web was reviewed (see 7.5 and 7.6; the retry button is only covered by tests); the Android review and the new screenshots are missing
 
 ## 7. Final review fixes
 
 The last review of PR #4 found that a reading the list cannot show leaves it loading or breaks the screen, and that the seller's name has no visible label.
 
 - [x] 7.1 SDD — Specify the seller label and the unreadable reading, record in design D4 what the sprint 3 adapter must validate and in D5 the check of the hook, and validate with `pnpm spec:validate`
-- [ ] 7.2 Red — Developer writes failing tests: a reading without records or with a listed date that is not a calendar date is an error, also on the screen; a bad date in an unlisted record is not; every row labels its seller. Keep the command and its real output
-- [ ] 7.3 Green — Validate the listed dates in the hook, catch what the success path throws, and write "Carteira de" before the seller's name
-- [ ] 7.4 Refactor — Keep every test green before and after
-- [ ] 7.5 Review the row with `citi-distrilux-design` in light and dark color schemes
-- [ ] 7.6 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; update the change summary
+- [x] 7.2 Red — Developer writes failing tests: a reading without records or with a listed date that is not a calendar date is an error, also on the screen; a bad date in an unlisted record is not; every row labels its seller. Keep the command and its real output
+- [x] 7.3 Green — Validate the listed dates in the hook, catch what the success path throws, and write "Carteira de" before the seller's name
+- [x] 7.4 Refactor — Keep every test green before and after
+- [x] 7.5 Review the row with `citi-distrilux-design` in light and dark color schemes. Done on the web only (360 and 390 px): the label is plain text in the existing token classes; Android is part of 6.10
+- [x] 7.6 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; update the change summary
