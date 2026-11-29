@@ -35,7 +35,7 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
             {record.customer.name}
           </Text>
           <Text className="font-sans text-sm text-ink-muted">
-            {record.seller.name}
+            {`Carteira de ${record.seller.name}`}
           </Text>
         </View>
         <RiskBandBadge band={record.band} />

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { formatCalendarDate } from "@/shared/utils";
+
 import { selectAtRisk } from "../select-at-risk";
 import { sampleChurnRiskSource } from "../source";
 import type { ChurnRiskSource, ChurnRiskState } from "../types";
@@ -22,20 +24,25 @@ export function useChurnRisk(source: ChurnRiskSource = sampleChurnRiskSource): {
   const startRead = useCallback(() => {
     const id = ++latestRead.current;
     const isLatest = () => id === latestRead.current;
-    source().then(
-      (reading) => {
+    source()
+      .then((reading) => {
+        const selection = selectAtRisk(reading.records);
+        // A date the rows cannot print fails the read here, not the screen
+        // while it renders.
+        for (const record of selection.records) {
+          formatCalendarDate(record.calculatedOn);
+        }
         if (!isLatest()) return;
         setState({
           status: "success",
-          ...selectAtRisk(reading.records),
+          ...selection,
           isSample: reading.isSample,
         });
-      },
-      () => {
+      })
+      .catch(() => {
         if (!isLatest()) return;
         setState({ status: "error" });
-      },
-    );
+      });
   }, [source]);
 
   useEffect(() => {
