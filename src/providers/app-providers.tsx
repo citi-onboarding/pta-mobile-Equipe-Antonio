@@ -1,10 +1,14 @@
 import {
-  Barlow_300Light,
   Barlow_400Regular,
   Barlow_500Medium,
   Barlow_600SemiBold,
   useFonts,
 } from "@expo-google-fonts/barlow";
+import {
+  Saira_600SemiBold,
+  Saira_700Bold,
+  Saira_800ExtraBold,
+} from "@expo-google-fonts/saira";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { type ReactNode, useEffect } from "react";
@@ -15,9 +19,10 @@ import {
   initialWindowMetrics,
 } from "react-native-safe-area-context";
 
-import { colors } from "@/styles/tokens";
+import { useTokens } from "@/styles/tokens";
 
 import { SessionProvider } from "./session-provider";
+import { ThemeProvider } from "./theme-provider";
 
 /**
  * Composition of every application-wide provider.
@@ -42,26 +47,30 @@ export function AppProviders({
   children,
   initialMetrics = initialWindowMetrics,
 }: AppProvidersProps) {
-  const [fontsLoaded] = useFonts({
-    Barlow_300Light,
+  const [fontsLoaded, fontError] = useFonts({
     Barlow_400Regular,
     Barlow_500Medium,
     Barlow_600SemiBold,
+    Saira_600SemiBold,
+    Saira_700Bold,
+    Saira_800ExtraBold,
   });
+  const fontsReady = fontsLoaded || fontError !== null;
+  const { surface } = useTokens();
 
   useEffect(() => {
     // Paints the native window background. Without it, Android flashes white
     // between the splash screen and the first frame.
-    SystemUI.setBackgroundColorAsync(colors.background);
-  }, []);
+    SystemUI.setBackgroundColorAsync(surface);
+  }, [surface]);
 
   useEffect(() => {
-    if (fontsLoaded) {
+    if (fontsReady) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded]);
+  }, [fontsReady]);
 
-  if (!fontsLoaded) return null;
+  if (!fontsReady) return null;
 
   return (
     <GestureHandlerRootView className="flex-1">
@@ -72,7 +81,9 @@ export function AppProviders({
         <SafeAreaView className="flex-1" edges={["top", "bottom"]}>.
       */}
       <SafeAreaProvider initialMetrics={initialMetrics}>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <ThemeProvider>{children}</ThemeProvider>
+        </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
