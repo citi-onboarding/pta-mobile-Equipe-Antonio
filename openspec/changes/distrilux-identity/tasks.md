@@ -18,7 +18,7 @@
 
 ## 4. Red, Green, and Refactor for startup (T09, T16)
 
-- [ ] 4.1 Red: Write and run tests for all six font weights, pending and error states, single splash dismissal, and changing native window background.
+- [x] 4.1 Red: Write and run tests for all six font weights, pending and error states, single splash dismissal, and changing native window background.
 - [ ] 4.2 Green: Update `AppProviders` to use the brand fonts and theme while preserving `SessionProvider` composition. Rerun the focused tests.
 - [ ] 4.3 Refactor: Review the startup effects and rerun the same tests.
 
