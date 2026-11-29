@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { renderRouter } from "expo-router/testing-library";
+import { AccessibilityInfo } from "react-native";
 
 import { env } from "@/config/env";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
@@ -128,6 +129,33 @@ describe("manager sign-in", () => {
     ).toBeOnTheScreen();
     expect(app.pathname()).toBe("/login");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  });
+
+  it("has the screen reader say the sign-in error", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await openApp("/login");
+    await fillCredentials();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
+    await screen.findByText("E-mail ou senha incorretos");
+
+    expect(announce).toHaveBeenCalledWith("E-mail ou senha incorretos");
+    expect(screen.getByText("E-mail ou senha incorretos")).not.toHaveProp(
+      "accessibilityLiveRegion",
+    );
+  });
+
+  it("says the same field error again on a new attempt", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    announce.mockClear();
+    await openApp("/login");
+    const submit = screen.getByRole("button", { name: "Entrar" });
+
+    await fireEvent.press(submit);
+    await fireEvent.press(submit);
+
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 
   it("shows field feedback when required credentials are blank", async () => {

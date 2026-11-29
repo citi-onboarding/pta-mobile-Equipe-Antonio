@@ -140,7 +140,8 @@ describe("manager session restoration", () => {
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+    // The first test of the file also pays for loading every route.
+  }, 20_000);
 
   it("restores a previous valid session after the app remounts", async () => {
     const initial = await openWithSavedManager();
@@ -376,6 +377,41 @@ describe("authenticated transport and expiry", () => {
     expect(screen.getByText("Clientes em risco")).toBeOnTheScreen();
     expect(savedToken).toBe(sessionToken);
     expect(clearToken).not.toHaveBeenCalled();
+  });
+
+  it("drops the open list when the session expires and starts again at home", async () => {
+    const app = await openWithSavedManager();
+    await fireEvent.press(screen.getByTestId("card-risk"));
+    expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await act(async () => {
+      await expect(
+        httpClient.get("/api/v1/manager-data"),
+      ).rejects.toMatchObject({ status: 401 });
+    });
+    await expectSignedOut(app);
+    expect(
+      screen.queryByText("Construtora Exemplo", {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("manager-home", { includeHiddenElements: true }),
+    ).toBeNull();
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ token: "new-manager-token", user: manager }),
+    );
+    await submitManagerCredentials();
+
+    expect(await screen.findByTestId("card-risk")).toBeOnTheScreen();
+    expect(app.pathname()).toBe("/");
+    expect(
+      screen.queryByText("Construtora Exemplo", {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
   });
 
   it("ignores a delayed 401 after the manager signs in again", async () => {

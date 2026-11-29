@@ -4,7 +4,7 @@ import { AppState, Pressable, Text } from "react-native";
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
 import { setConnection } from "@test/mocks/connection";
-import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { jsonResponse, mockFetch, textResponse } from "@test/mocks/http";
 import { act, fireEvent, renderWithProviders, screen } from "@test/render";
 
 import { SessionProvider, useSession } from "../session-provider";
@@ -183,5 +183,58 @@ describe("SessionProvider", () => {
 
     expect(screen.getByText("authenticated")).toBeOnTheScreen();
     expect(clear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SessionProvider with a response it cannot read", () => {
+  it.each([
+    ["an HTML page", textResponse("<html>maintenance</html>")],
+    ["an empty body", jsonResponse(null)],
+    ["an unrelated JSON", jsonResponse({ status: "ok" })],
+  ])("keeps the saved token on %s", async (_case, response) => {
+    fetchMock.mockResolvedValueOnce(response);
+
+    await renderSession();
+
+    expect(await screen.findByText("unavailable")).toBeOnTheScreen();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it("closes access for a role this app does not know", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...user, role: "OWNER" }));
+
+    await renderSession();
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an open session on an answer it cannot read", async () => {
+    const subscribe = jest.spyOn(AppState, "addEventListener");
+    await restoreManager();
+    fetchMock.mockResolvedValueOnce(textResponse("<html>maintenance</html>"));
+    const listener = subscribe.mock.calls.find(
+      ([event]) => event === "change",
+    )?.[1];
+
+    await act(async () => {
+      listener?.("background");
+      listener?.("active");
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it("says it is checking again while a retry is in flight", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 500 }));
+    await renderSession();
+    expect(await screen.findByText("unavailable")).toBeOnTheScreen();
+    fetchMock.mockImplementationOnce(() => new Promise<never>(() => {}));
+
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+
+    expect(screen.getByText("restoring")).toBeOnTheScreen();
   });
 });

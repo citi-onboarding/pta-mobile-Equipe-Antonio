@@ -78,6 +78,22 @@ describe("navigation between the home screen and the at-risk list", () => {
     expect(screen.getByText(indicatorCounts)).toBeOnTheScreen();
   });
 
+  it("keeps the update time of the home screen after going back", async () => {
+    await openFrom("/");
+    const card = await screen.findByTestId("card-risk");
+    jest.setSystemTime(new Date(2030, 0, 1, 9, 0));
+    const before = screen.getByText(/atualizado/).props.children;
+
+    await fireEvent.press(card);
+    await screen.findByText("Construtora Exemplo");
+    jest.setSystemTime(new Date(2030, 0, 1, 11, 30));
+    await act(async () => {
+      router.back();
+    });
+
+    expect((await screen.findByText(/atualizado/)).props.children).toBe(before);
+  });
+
   it("returns to the home screen from the back button", async () => {
     const app = await openFrom("/");
     await fireEvent.press(await screen.findByTestId("card-risk"));
