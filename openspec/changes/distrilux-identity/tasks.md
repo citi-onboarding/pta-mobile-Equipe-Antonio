@@ -12,7 +12,7 @@
 
 ## 3. Red, Green, and Refactor for device appearance (T03, T04)
 
-- [ ] 3.1 Red: Write and run tests for the identity of the theme styles, light and dark selection, and both utility and direct color resolution.
+- [x] 3.1 Red: Write and run tests for the identity of the theme styles, light and dark selection, and both utility and direct color resolution.
 - [ ] 3.2 Green: Add the module-level theme variables, `ThemeProvider`, `useTokens`, and the themed render helper. Rerun the focused tests.
 - [ ] 3.3 Refactor: Review effective-scheme propagation and rerun the same tests.
 
