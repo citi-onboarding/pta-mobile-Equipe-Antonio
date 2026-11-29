@@ -15,7 +15,7 @@
       "package": "br.org.citi.pta.distrilux.antonio",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0A4FD6"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -35,7 +35,12 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F5F5F5"
+          "imageWidth": 200,
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
+            "backgroundColor": "#050807"
+          }
         }
       ],
       [
