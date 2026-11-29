@@ -1,7 +1,13 @@
 const tokens = require("./src/styles/tokens.json");
 
 const { light, dark, brand, ...legacyColors } = tokens.colors;
-const { marcaAzul, palco, citi, ...legacyBrand } = brand;
+const {
+  DEFAULT,
+  light: legacyBrandLight,
+  dark: legacyBrandDark,
+  pressed,
+  ...fixedBrand
+} = brand;
 const kebabCase = (key) =>
   key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
@@ -12,10 +18,7 @@ const themeColors = Object.fromEntries(
   }),
 );
 const brandColors = Object.fromEntries(
-  Object.entries({ marcaAzul, palco, citi }).map(([key, value]) => [
-    kebabCase(key),
-    value,
-  ]),
+  Object.entries(fixedBrand).map(([key, value]) => [kebabCase(key), value]),
 );
 
 /** @type {import('tailwindcss').Config} */
@@ -26,7 +29,12 @@ module.exports = {
     extend: {
       colors: {
         ...legacyColors,
-        brand: legacyBrand,
+        brand: {
+          DEFAULT,
+          light: legacyBrandLight,
+          dark: legacyBrandDark,
+          pressed,
+        },
         "ink-inverse": legacyColors.ink.inverse,
         ...themeColors,
         ...brandColors,
