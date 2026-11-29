@@ -42,26 +42,26 @@
 
 ## 8. Red, Green, and Refactor for feature presentation (T07, T11, T12, T15)
 
-- [ ] 8.1 Red: Write and run tests for churn tones, logo placement, v2 page/card/title styles, and sign-in input borders. Retain the spoken row, long-text, tabular-figure, navigation, and session assertions.
-- [ ] 8.2 Green: Share card styles, migrate overview, churn, sign-in and session feedback to v2, and remove the temporary legacy lookup once its last caller migrates. Keep auth changes within the approved boundary. Rerun the focused tests.
-- [ ] 8.3 Refactor: Review shared style use and rerun the same tests and the unchanged auth behavior assertions.
+- [x] 8.1 Red: Write and run tests for churn tones, logo placement, v2 page/card/title styles, and sign-in input borders. Retain the spoken row, long-text, tabular-figure, navigation, and session assertions.
+- [x] 8.2 Green: Share card styles, migrate overview, churn, sign-in and session feedback to v2, and remove the temporary legacy lookup once its last caller migrates. Keep auth changes within the approved boundary. Rerun the focused tests.
+- [x] 8.3 Refactor: Review shared style use and rerun the same tests and the unchanged auth behavior assertions.
 
 ## 9. Red, Green, and Refactor for native assets (T13)
 
-- [ ] 9.1 Red: Write and run checks for Expo palette values, full-lockup size, file paths, and opaque RGB icon encoding.
-- [ ] 9.2 Green: Export and inspect the icon, adaptive foreground, light and dark splash art, and favicon. Update `app.json` and rerun the asset tests.
-- [ ] 9.3 Refactor: Review asset regeneration commands, check the adaptive safe zone, and rerun the same tests.
+- [x] 9.1 Red: Write and run checks for Expo palette values, full-lockup size, file paths, and opaque RGB icon encoding.
+- [x] 9.2 Green: Export and inspect the icon, adaptive foreground, light and dark splash art, and favicon. Update `app.json` and rerun the asset tests.
+- [x] 9.3 Refactor: Review asset regeneration commands, check the adaptive safe zone, and rerun the same tests.
 
 ## 10. Red, Green, and Refactor for retiring v1 (T01, T14)
 
-- [ ] 10.1 Red: Complete the palette contract test and run guards for old classes, `dark:` utilities, and literal colors in shared components, providers, and styles.
-- [ ] 10.2 Green: Remove legacy token keys and utilities, update the guard fixture, and replace the transitional `AGENTS.md` paragraph. Rerun the guards and existing feature color tests.
-- [ ] 10.3 Refactor: Review the final token exports and rerun the same tests.
+- [x] 10.1 Red: Complete the palette contract test and run guards for old classes, `dark:` utilities, and literal colors in shared components, providers, and styles.
+- [x] 10.2 Green: Remove legacy token keys and utilities, update the guard fixture, and replace the transitional `AGENTS.md` paragraph. Rerun the guards and existing feature color tests.
+- [x] 10.3 Refactor: Review the final token exports and rerun the same tests.
 
 ## 11. Consolidation
 
-- [ ] 11.1 Run format check, typecheck, lint, serial Jest and coverage, tooling tests, strict OpenSpec validation, skills check, Expo doctor, and the all-platform Expo export. Capture the real output and confirm doctor reports only the accepted baseline mismatch.
-- [ ] 11.2 Review home, churn, sign-in, and session feedback with `citi-distrilux-design` in light and dark on web and Android at two sizes. Capture screenshots and record any unverified combinations and stack-transition observations.
-- [ ] 11.3 Write and index the change summary and ADR 0003. Record asset commands, rounded values, validation evidence, and deferred work.
+- [x] 11.1 Run format check, typecheck, lint, serial Jest and coverage, tooling tests, strict OpenSpec validation, skills check, Expo doctor, and the all-platform Expo export. Capture the real output and confirm doctor reports only the accepted baseline mismatch.
+- [x] 11.2 Review home, churn, sign-in, and session feedback with `citi-distrilux-design` in light and dark on web and Android at two sizes. Capture screenshots and record any unverified combinations and stack-transition observations. Android and iOS are recorded as `Não verificado` because no device or emulator is available.
+- [x] 11.3 Write and index the change summary and ADR 0003. Record asset commands, rounded values, validation evidence, and deferred work.
 - [ ] 11.4 Obtain a passing Gate 2 review against the committed change and post-merge base. Confirm the intentional `S1-I01` task ID when the gate requests it.
 - [ ] 11.5 Prepare and open the PR to `develop` with both gate verdicts, test evidence, visual evidence, and the new native build declaration. Request review from the builder named by the user.
