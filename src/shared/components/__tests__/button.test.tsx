@@ -1,4 +1,4 @@
-import { AccessibilityInfo, DeviceEventEmitter, Platform } from "react-native";
+import { AccessibilityInfo, type EmitterSubscription } from "react-native";
 import { getAnimatedStyle } from "react-native-reanimated";
 
 import { classColor, contrast, pairsBelowAA, tokenColor } from "@test/contrast";
@@ -235,13 +235,16 @@ describe("Button", () => {
       await fireEvent(screen.getByTestId("btn"), "pressOut");
       await advanceAnimation(175);
 
-      await act(() => {
-        const event =
-          Platform.OS === "android"
-            ? "reduceMotionDidChange"
-            : "reduceMotionChanged";
-        DeviceEventEmitter.emit(event, true);
-      });
+      const addMotionListener: (
+        event: "reduceMotionChanged",
+        listener: (enabled: boolean) => void,
+      ) => EmitterSubscription = AccessibilityInfo.addEventListener;
+      const subscription = jest.mocked(addMotionListener).mock.lastCall;
+      expect(subscription).toEqual([
+        "reduceMotionChanged",
+        expect.any(Function),
+      ]);
+      await act(() => subscription?.[1](true));
       await pressIn();
       expect(scale()).toBe(1);
     });
