@@ -30,7 +30,7 @@
 
 ## 6. Red, Green, and Refactor for status chips (T06)
 
-- [ ] 6.1 Red: Write and run tests for all three accessible labeled status tones, distinctive shapes, and contrast in both appearances.
+- [x] 6.1 Red: Write and run tests for all three accessible labeled status tones, distinctive shapes, and contrast in both appearances.
 - [ ] 6.2 Green: Add the shared status chip and caution icon export. Rerun the focused tests.
 - [ ] 6.3 Refactor: Review icon and chip reuse and rerun the same tests.
 
