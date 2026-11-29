@@ -27,14 +27,15 @@ const removedColorNames = [
   ["risk", "medium", "soft"].join("-"),
   ["risk", "medium", "strong"].join("-"),
 ];
+const colorUtility =
+  "(?:text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|outline|divide|fill|stroke|from|via|to|decoration|accent|caret|placeholder|shadow)";
 const legacyUtilities = new RegExp(
-  `(?<![\\w-])(?:bg|text|border|ring|fill|stroke)-(?:${removedColorNames
+  `(?<![\\w-])${colorUtility}-(?:${removedColorNames
     .map((name) => name.replaceAll("-", "\\-"))
     .join("|")})(?![\\w-])`,
   "g",
 );
-const darkColorUtilities =
-  /(?<![\w-])dark:(?=(?:bg|text|border|ring|fill|stroke|from|via|to)-)[\w-]+/g;
+const darkColorUtilities = /(?<![\w-])(?:[\w-]+:)*dark:[\w-]+/g;
 
 function listSourceFiles(directory: string): string[] {
   return fs
@@ -65,6 +66,22 @@ function listAllSourceFiles(): string[] {
 }
 
 describe("v2 source guards", () => {
+  it("rejects any dark variant, including non-color utilities", () => {
+    const source = 'className="dark:flex"';
+
+    expect(
+      [...source.matchAll(darkColorUtilities)].map(([match]) => match),
+    ).toContain("dark:flex");
+  });
+
+  it("rejects removed tokens in utility families beyond color basics", () => {
+    const source = 'className="divide-risk-high-soft"';
+
+    expect(
+      [...source.matchAll(legacyUtilities)].map(([match]) => match),
+    ).toContain("divide-risk-high-soft");
+  });
+
   it("contains no removed color utility or dark color prefix", () => {
     const violations = listAllSourceFiles().flatMap((file) => {
       const source = fs.readFileSync(`${sourceRoot}/${file}`, "utf8");

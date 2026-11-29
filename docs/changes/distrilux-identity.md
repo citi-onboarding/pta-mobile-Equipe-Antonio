@@ -20,7 +20,7 @@ Give the sales manager the same recognizable DistriLux identity as the portal an
 - Loaded all six required font weights before hiding the splash, with system fallback when font loading fails. The native window background follows the active page surface.
 - Added shared brand buttons with optional press motion, status chips with shape and text, card styling, and a size-aware DistriLux logo. Applied them to manager home, churn risk, sign-in, and session feedback.
 - Replaced the app icon, adaptive icon foreground, favicon, and light and dark splash art. The app icon is opaque; the adaptive mark fits Android's central safe zone.
-- Extended automated guards to cover removed palette utilities, `dark:` color utilities, and literal colors in shared components, providers, and styles. Updated the visual identity rule in `AGENTS.md`.
+- Extended automated guards to cover removed palette utilities across Tailwind color utility families, every `dark:` class variant, and literal colors in shared components, providers, and styles. Updated the visual identity rule in `AGENTS.md`.
 
 ## Resulting behavior
 
@@ -57,15 +57,15 @@ Give the sales manager the same recognizable DistriLux identity as the portal an
 - `pnpm format:check` — passed; Prettier reported all matched files formatted.
 - `pnpm typecheck` — passed; `tsc --noEmit` reported no errors.
 - `pnpm lint` — passed; ESLint reported no warnings or errors.
-- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i` — passed; 33 suites and 339 tests. Jest printed its existing open-handle warning after exiting successfully.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i` — passed after the Gate 2 guard correction; 33 suites and 341 tests. Jest printed its existing open-handle warning after exiting successfully.
 - `pnpm test:tooling` — passed on the permitted subprocess rerun; 29 tests across 8 suites. The first sandboxed invocation could not spawn `git` (`EPERM`).
 - `pnpm spec:validate` — passed; 4 changes validated, 0 failed.
 - `pnpm skills:check` — passed; 17 skills mirrored, 6 OpenSpec skills present in both targets, and skills discoverable by both agents.
-- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i --coverage` — passed; 33 suites and 339 tests. Coverage: 96.21% statements, 92.46% branches, 93.60% functions, and 97.81% lines. Jest printed its existing open-handle warning after exiting successfully.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i --coverage` — passed after the Gate 2 guard correction; 33 suites and 341 tests. Coverage: 96.21% statements, 92.46% branches, 93.60% functions, and 97.81% lines. Jest printed its existing open-handle warning after exiting successfully.
 - `pnpm run doctor` — 20/21 checks passed. The only failure is the accepted baseline mismatch: Expo expected `~57.0.34`, installed `57.0.33`.
 - `pnpm build` — passed; Android, iOS, and web bundles were exported, with 7 static routes.
 - Manual web review — home, churn risk, sign-in, and session feedback were captured in both appearances at 360 and 412 px. The signed-in screens used synthetic API responses served locally; no external API was called.
-- Focused final token and source guard command: `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i test/__tests__/visual-identity-tokens.test.ts test/__tests__/visual-identity-source-guard.test.ts test/__tests__/literal-colors.test.ts src/features/churn-risk/__tests__/no-literal-colors.test.ts src/features/manager-home/__tests__/no-literal-colors.test.ts src/features/churn-risk/__tests__/churn-risk-screen.test.tsx src/shared/components/__tests__/button.test.tsx` — passed; 7 suites and 94 tests.
+- Focused final guard regression command: `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i test/__tests__/visual-identity-source-guard.test.ts test/__tests__/visual-identity-tokens.test.ts test/__tests__/literal-colors.test.ts src/features/churn-risk/__tests__/no-literal-colors.test.ts src/features/manager-home/__tests__/no-literal-colors.test.ts` — passed; 5 suites and 31 tests.
 
 ## Related artifacts
 
