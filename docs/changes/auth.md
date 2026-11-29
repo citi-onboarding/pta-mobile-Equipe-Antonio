@@ -62,6 +62,12 @@ Web session state lives in memory and is cleared after a page reload. The UI
 uses the current shared tokens, with the v2 adaptation owned by the separate
 design migration.
 
+Accessibility exception: the e-mail and password `TextInput`s have no
+`accessibilityRole`. React Native has no role for a text field, and TalkBack
+and VoiceOver already announce them as editable fields with their visible
+labels. The other interactive elements keep an explicit role and label
+(`AGENTS.md` §Code Review Rules).
+
 ## Validations executed
 
 Gates run on 2026-11-29, after the final review fixes, on top of `develop`.
@@ -77,13 +83,23 @@ Gates run on 2026-11-29, after the final review fixes, on top of `develop`.
 
 ### Physical device
 
-Bruno tested commit `68c8677`, **before the final review fixes**, in Expo Go on
-Android: manager sign-in, session restored after reopening, seller denial and the
-at-risk list
+Final code (`b42b180`), 2026-11-29: Redmi Note 12S, Android 15, Expo Go 57.0.9.
+
+- The manager session came back after closing and reopening the app.
+- The seller was denied and both fields were empty without touching them
+  (screenshot).
+- The app restored the session without asking for the password after the API
+  was unavailable and after it answered with an HTML maintenance page.
+- After the session was invalidated, the app went to sign-in, and the Android
+  back button did not reopen the old list.
+- The update time stayed the same while navigating; TalkBack read the offline
+  notice; the keyboard and the list were checked in light and dark schemes
+  (they look the same until the v2 migration).
+
+Earlier, Bruno tested commit `68c8677`, before the final review fixes
 ([report](https://github.com/citi-onboarding/pta-mobile-Equipe-Antonio/pull/5#issuecomment-7244168053)).
-The device model and the Expo Go version were not reported. The report says the
-fields are cleared after the seller denial, but its screenshot shows both still
-filled. **Pending:** repeat on Android with the final code.
+
+iPhone was not tested.
 
 ### Web, local API
 

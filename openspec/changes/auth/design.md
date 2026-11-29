@@ -1,6 +1,6 @@
 ## Context
 
-The mobile app uses Expo Router, the existing `AppProviders` tree, and a central HTTP client that accepts relative or absolute requests. S1-03 is integrated. Local route integration uses the verified S1-08 PR #4 head (`1cdcc44`) in `integration/s1-09-on-s1-08` while the PR awaits integration into `develop`. The S1-01 contract in the sibling backend's `openapi.json` exposes login and current-user validation. PRD US-016 supplies the manager restriction and offline expectations, US-001 supplies the shared credentials feedback, and §8 defines the eight-hour idle policy.
+The mobile app uses Expo Router, the existing `AppProviders` tree, and a central HTTP client that accepts relative or absolute requests. S1-03 and S1-08 (PR #4) are in `develop`, and this change is built on top of them. The S1-01 contract in the sibling backend's `openapi.json` exposes login and current-user validation. PRD US-016 supplies the manager restriction and offline expectations, US-001 supplies the shared credentials feedback, and §8 defines the eight-hour idle policy.
 
 ## Goals / Non-Goals
 
@@ -18,13 +18,15 @@ The mobile app uses Expo Router, the existing `AppProviders` tree, and a central
 6. **Use the current mobile tokens for the local integration.** The requester approved using the PR #4 tokens while the v2 migration remains separate. Reuse the shared `Button`, `background` and `surface` for containers, `brand.dark` for the input border, `ink` and `ink.muted` for text, and `danger` for errors. Use the existing Barlow roles, visible labels, safe-area insets and text feedback. Keep the presentation ready to adopt the shared v2 colors and typography when the migration lands.
 7. **Speak errors the way the manager home does.** The sign-in error and the blocked-session title are announced with `AccessibilityInfo.announceForAccessibility` and carry no live region, so a screen reader does not read them twice (manager-home design D7). The `alert` role stays for the web, where the announcement call does nothing. Each sign-in attempt announces its error again, even when the text did not change.
 
+8. **Keep the current-user check in `src/services/session`.** `getCurrentRole` (the `GET /api/v1/auth/me` call) and `readPortalRole` live in `src/services/session/current-user.ts`, not in `features/auth/services`. The session provider in `src/providers/` validates a saved token at launch, on foreground entry and on retry, and providers must not import a feature (`docs/architecture/overview.md`). The auth feature reuses the same reader after login, so both paths decide roles the same way. Moving the code into the feature would make the provider depend on the feature or duplicate the role list.
+
 ## Risks / Trade-offs
 
 - A failed save or a slow validation response can reveal a protected destination early. Keep active state unpublished until acceptance and test delayed writes and navigation.
 - A failed native deletion can leave stale bytes on device. Clear in-memory access immediately, handle the deletion error and revalidate on every cold start before granting protected access.
 - A manager who opens the app offline sees no numbers until the connection returns. Accepted while the numbers are samples; the data cache is a later change.
 - The shared HTTP client supports absolute addresses and multiple callers. Check the destination origin and bind unauthorized responses to the session that issued them.
-- Verify real navigation against the S1-08 PR head in the local integration worktree. When preparing the S1-09 PR, transfer only S1-09 changes to the current integration base and verify the result. The separate migration owns the v2 presentation.
+- Real navigation was verified on top of `develop`, which already contains S1-08. The separate migration owns the v2 presentation.
 
 ## Migration Plan
 
