@@ -6,12 +6,17 @@ Lets the sales manager, away from the office, see which active customers are at 
 
 ### Requirement: Risk record
 
-Each customer at risk SHALL be described by the customer, the responsible seller, the risk band (high, medium or low), the main reason in plain language and the date the risk was calculated. Records SHALL be read-only: the manager can neither edit nor delete them. Sample customers SHALL carry fictional names that make it obvious they are not real.
+Each customer at risk SHALL be described by the customer, the responsible seller, the risk band (high, medium or low), the main reason in plain language and the date the risk was calculated. Records SHALL be read-only: the manager can neither edit nor delete them. Sample customers SHALL carry fictional names that make it obvious they are not real. The visible row SHALL label the seller as the customer's portfolio, "Carteira de <name>", so the name is not read as a contact of the customer.
 
 #### Scenario: A record carries everything the manager needs
 
 - **WHEN** the list shows a customer at risk
 - **THEN** it shows the customer, the seller, the band, the main reason and the calculation date of that record
+
+#### Scenario: The seller is labeled
+
+- **WHEN** the list shows a customer of the seller "Patrícia"
+- **THEN** its row shows "Carteira de Patrícia"
 
 #### Scenario: Sample customers are recognizably fictional
 
@@ -112,7 +117,7 @@ While the records are not served by the portal API, the list SHALL show fixed sa
 #### Scenario: First sample row
 
 - **WHEN** the sample list loads
-- **THEN** its first row shows "Construtora Exemplo", "Patrícia", "Alto" and "comprou 60% menos nos últimos 3 meses"
+- **THEN** its first row shows "Construtora Exemplo", "Carteira de Patrícia", "Alto" and "comprou 60% menos nos últimos 3 meses"
 
 #### Scenario: Every row has a readable reason, a badge and a date
 
@@ -174,7 +179,7 @@ The "Clientes em risco" indicator of the manager's overview SHALL open the list.
 
 ### Requirement: Loading, success, empty and error states
 
-The list SHALL tell the manager what is happening with the read of the records. While the read is pending it SHALL indicate that it is loading. When the read succeeds with eligible customers it SHALL show them. When the read succeeds with no eligible customer it SHALL show "Nenhum cliente em risco agora". When the read fails it SHALL show an understandable message, without technical details, and a retry action; when a retry succeeds, the list SHALL replace the error. The sample records SHALL be readable without a network connection.
+The list SHALL tell the manager what is happening with the read of the records. While the read is pending it SHALL indicate that it is loading. When the read succeeds with eligible customers it SHALL show them. When the read succeeds with no eligible customer it SHALL show "Nenhum cliente em risco agora". When the read fails it SHALL show an understandable message, without technical details, and a retry action; when a retry succeeds, the list SHALL replace the error. The sample records SHALL be readable without a network connection. A read SHALL count as a failed read when its answer comes without a list of records, or when the calculation date of a customer the list would show is not a calendar date. The date of a record the list would not show SHALL NOT fail the read.
 
 #### Scenario: Pending read
 
@@ -190,6 +195,16 @@ The list SHALL tell the manager what is happening with the read of the records. 
 
 - **WHEN** the read fails
 - **THEN** the list shows "Não foi possível carregar os clientes em risco." and a retry action, and shows neither customers nor the empty message
+
+#### Scenario: Unreadable data
+
+- **WHEN** the read answers without a list of records, or with a calculation date that is not a calendar date for a customer the list would show
+- **THEN** the list shows the error and the retry action, instead of staying loading or breaking
+
+#### Scenario: A bad date in a record that is not listed
+
+- **WHEN** the read answers with a customer the list shows, and a low-risk customer and an inactive customer whose calculation dates are not calendar dates
+- **THEN** the list shows the listed customer and no error
 
 #### Scenario: Retry succeeds
 
