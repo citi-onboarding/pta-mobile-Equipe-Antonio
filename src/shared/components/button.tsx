@@ -1,4 +1,18 @@
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { useEffect, useRef } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Pressable,
+  Text,
+} from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+
+import { useTokens } from "@/styles/tokens";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 
@@ -14,20 +28,19 @@ export type ButtonProps = {
   accessibilityHint?: string;
 };
 
-// Colors come from the tokens through utility classes (R6) — no hex here.
-// Every label meets WCAG AA (4.5:1) at rest and while pressed, on `surface`
-// and `background`; `brand` alone (3.62–3.95:1) does not.
-const container: Record<ButtonVariant, string> = {
-  primary: "bg-brand-dark active:bg-brand-pressed",
-  secondary: "bg-surface border border-brand-dark active:bg-background",
-  ghost: "bg-transparent",
-};
+const variants = {
+  primary: {
+    container: "bg-azul active:bg-azul-hover",
+    label: "text-on-azul",
+  },
+  secondary: {
+    container: "bg-transparent border border-line-forte active:bg-surface-alt",
+    label: "text-ink",
+  },
+  ghost: { container: "bg-transparent", label: "text-azul" },
+} satisfies Record<ButtonVariant, { container: string; label: string }>;
 
-const label: Record<ButtonVariant, string> = {
-  primary: "text-ink-inverse",
-  secondary: "text-brand-dark",
-  ghost: "text-brand-dark",
-};
+const pressTiming = { duration: 150, easing: Easing.out(Easing.cubic) };
 
 export function Button({
   label: text,
@@ -40,27 +53,77 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const isInactive = disabled || loading;
+  const { container, label } = variants[variant];
+  const { onAzul, azul } = useTokens();
+  const reduceMotion = useRef(true);
+  const scale = useSharedValue(1);
+  const motionStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  useEffect(() => {
+    let mounted = true;
+    let preferenceChanged = false;
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (enabled) => {
+        preferenceChanged = true;
+        reduceMotion.current = enabled;
+        if (enabled) scale.set(1);
+      },
+    );
+
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => true)
+      .then((enabled) => {
+        if (mounted && !preferenceChanged) reduceMotion.current = enabled;
+      });
+
+    return () => {
+      mounted = false;
+      subscription?.remove();
+    };
+  }, [scale]);
+
+  useEffect(() => {
+    if (isInactive) scale.set(1);
+  }, [isInactive, scale]);
+
+  function setPressed(pressed: boolean) {
+    if (isInactive || reduceMotion.current) return;
+    scale.set(withTiming(pressed ? 0.96 : 1, pressTiming));
+  }
 
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: isInactive, busy: loading }}
-      disabled={isInactive}
-      onPress={onPress}
-      className={`min-h-12 flex-row items-center justify-center rounded-md px-5 py-3 ${
-        container[variant]
-      } ${isInactive ? "opacity-50" : ""}`}
+    <Animated.View
+      style={motionStyle}
+      testID={testID ? `${testID}-motion` : undefined}
     >
-      {loading ? (
-        <ActivityIndicator testID={testID ? `${testID}-loading` : undefined} />
-      ) : (
-        <Text className={`font-medium text-base ${label[variant]}`}>
-          {text}
-        </Text>
-      )}
-    </Pressable>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: isInactive, busy: loading }}
+        disabled={isInactive}
+        onPress={onPress}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        className={`min-h-12 flex-row items-center justify-center rounded-md px-5 py-3 ${container} ${
+          isInactive ? "opacity-50" : ""
+        }`}
+      >
+        {loading ? (
+          <ActivityIndicator
+            testID={testID ? `${testID}-loading` : undefined}
+            color={variant === "primary" ? onAzul : azul}
+          />
+        ) : (
+          <Text className={`font-display text-base leading-5 ${label}`}>
+            {text}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }

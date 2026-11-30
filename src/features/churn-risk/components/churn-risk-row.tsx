@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 
+import { cardClassName } from "@/shared/components";
 import { formatCalendarDate } from "@/shared/utils";
 
 import type { ListedRecord } from "../types";
@@ -27,14 +28,14 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
       testID="churn-risk-row"
       accessible
       accessibilityLabel={spoken}
-      className="gap-2 rounded-lg border border-line bg-surface p-4"
+      className={`gap-2 ${cardClassName}`}
     >
       <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-1">
-          <Text className="font-semibold text-base text-ink">
+        <View className="min-w-0 flex-1 gap-1">
+          <Text className="font-display-semibold text-base text-ink">
             {record.customer.name}
           </Text>
-          <Text className="font-sans text-sm text-ink-muted">
+          <Text className="font-medium text-sm text-ink-muted">
             {`Carteira de ${record.seller.name}`}
           </Text>
         </View>
@@ -44,7 +45,7 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
         {record.reason}
       </Text>
       <Text
-        className="font-sans text-xs text-ink-muted"
+        className="font-medium text-sm text-ink-muted"
         style={typography.numbers}
       >
         {calculated}

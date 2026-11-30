@@ -6,6 +6,8 @@
  * for reasons unrelated to what it is testing.
  */
 
+import { setUpTests } from "react-native-reanimated";
+
 import { setConnection } from "./mocks/connection";
 
 process.env.EXPO_PUBLIC_API_URL = "https://distrilux.example.test";
@@ -28,12 +30,23 @@ jest.mock("expo-system-ui", () => ({
 }));
 
 jest.mock("@expo-google-fonts/barlow", () => ({
-  useFonts: () => [true, null],
-  Barlow_300Light: "Barlow_300Light",
+  useFonts: jest.fn(() => [true, null]),
   Barlow_400Regular: "Barlow_400Regular",
   Barlow_500Medium: "Barlow_500Medium",
   Barlow_600SemiBold: "Barlow_600SemiBold",
 }));
+
+jest.mock("@expo-google-fonts/saira", () => ({
+  Saira_500Medium: "Saira_500Medium",
+  Saira_600SemiBold: "Saira_600SemiBold",
+  Saira_700Bold: "Saira_700Bold",
+  Saira_800ExtraBold: "Saira_800ExtraBold",
+}));
+
+jest.mock("react-native-worklets", () =>
+  jest.requireActual("react-native-worklets/src/mock"),
+);
+setUpTests();
 
 // The library's own mock. Tests change the state with `setConnection`.
 jest.mock("@react-native-community/netinfo", () =>

@@ -7,13 +7,13 @@ import {
   View,
 } from "react-native";
 
-import { Button } from "@/shared/components";
+import { Button, Logo } from "@/shared/components";
 
 import { useLogin } from "../hooks/use-login";
 import { AuthFrame } from "./auth-frame";
 
 const fieldStyle =
-  "min-h-12 rounded-md border border-brand-dark px-3 py-2 font-sans text-base text-ink";
+  "min-h-12 rounded-md border border-line-forte px-3 py-2 font-sans text-base text-ink";
 
 export function LoginScreen({
   onSignIn,
@@ -45,10 +45,10 @@ export function LoginScreen({
   return (
     <AuthFrame>
       <View className="gap-1">
-        <Text className="font-medium text-base text-brand-dark">DistriLux</Text>
+        <Logo width={160} withTagline />
         <Text
           accessibilityRole="header"
-          className="font-semibold text-2xl text-ink"
+          className="font-display text-2xl text-ink"
         >
           Entrar
         </Text>
@@ -57,7 +57,9 @@ export function LoginScreen({
         </Text>
       </View>
       <View className="gap-1">
-        <Text className="font-medium text-base text-ink">E-mail</Text>
+        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+          E-mail
+        </Text>
         <TextInput
           accessibilityLabel="E-mail"
           autoCapitalize="none"
@@ -73,7 +75,9 @@ export function LoginScreen({
         />
       </View>
       <View className="gap-1">
-        <Text className="font-medium text-base text-ink">Senha</Text>
+        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+          Senha
+        </Text>
         <TextInput
           ref={passwordInput}
           accessibilityLabel="Senha"
@@ -92,7 +96,7 @@ export function LoginScreen({
       {error ? (
         <Text
           accessibilityRole="alert"
-          className="font-sans text-base text-danger"
+          className="font-sans text-base text-bad"
         >
           {error}
         </Text>
@@ -100,7 +104,7 @@ export function LoginScreen({
       {isSubmitting ? (
         <Text
           accessibilityLiveRegion="polite"
-          className="font-sans text-sm text-ink-muted"
+          className="font-medium text-sm text-ink-muted"
         >
           Entrando…
         </Text>

@@ -1,6 +1,9 @@
 import { render, type RenderOptions } from "@testing-library/react-native";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import { type Metrics, SafeAreaProvider } from "react-native-safe-area-context";
+
+import { ThemeProvider } from "@/providers/theme-provider";
+import type { ThemeScheme } from "@/styles/theme";
 
 /**
  * Render with the application providers already mounted.
@@ -21,19 +24,21 @@ export const TEST_METRICS: Metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function Providers({ children }: { children: ReactNode }) {
-  return (
-    <SafeAreaProvider initialMetrics={TEST_METRICS}>
-      {children}
-    </SafeAreaProvider>
-  );
-}
-
 export function renderWithProviders(
   ui: ReactElement,
-  options?: Omit<RenderOptions, "wrapper">,
+  {
+    scheme,
+    ...options
+  }: Omit<RenderOptions, "wrapper"> & { scheme?: ThemeScheme } = {},
 ) {
-  return render(ui, { wrapper: Providers, ...options });
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <SafeAreaProvider initialMetrics={TEST_METRICS}>
+        <ThemeProvider scheme={scheme}>{children}</ThemeProvider>
+      </SafeAreaProvider>
+    ),
+    ...options,
+  });
 }
 
 export * from "@testing-library/react-native";

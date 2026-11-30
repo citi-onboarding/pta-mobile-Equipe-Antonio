@@ -50,7 +50,7 @@ describe("findLiteralColors", () => {
       "token color classes",
       'className="bg-surface text-ink-muted border-line"',
     ],
-    ["token shades", 'className="bg-brand-dark text-ink-inverse"'],
+    ["token shades", 'className="bg-azul text-on-azul"'],
     [
       "classes that are not colors",
       'className="text-sm text-center border rounded-lg"',
