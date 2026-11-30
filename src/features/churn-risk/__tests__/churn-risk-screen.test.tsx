@@ -404,6 +404,24 @@ describe("ChurnRiskScreen", () => {
       );
     });
 
+    it("draws the customer name in the primary ink at body size, not as a label", async () => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, { records: [record("c", "high")], isSample: false });
+
+      const name = within(screen.getByTestId("churn-risk-row"))
+        .getByText("Cliente c")
+        .props.className.split(/\s+/);
+      expect(name).toEqual(
+        expect.arrayContaining([
+          "font-display-semibold",
+          "text-base",
+          "text-ink",
+        ]),
+      );
+      expect(name).not.toContain("text-ink-muted");
+      expect(name).not.toContain("text-[13px]");
+    });
+
     it("reads each row as one sentence", async () => {
       await renderList({});
 

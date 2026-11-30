@@ -32,7 +32,7 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
     >
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1 gap-1">
-          <Text className="font-display-semibold text-[13px] leading-4 text-ink-muted">
+          <Text className="font-display-semibold text-base text-ink">
             {record.customer.name}
           </Text>
           <Text className="font-medium text-sm text-ink-muted">
