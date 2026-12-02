@@ -138,3 +138,67 @@ If a previously accepted manager token is available and the app cannot validate 
 
 - **WHEN** the connection drops after the manager has loaded dashboard numbers
 - **THEN** the app preserves the existing connection notice and last update time without reporting session expiry
+
+### Requirement: Sign out
+
+The app SHALL let the confirmed manager sign out from anywhere in the manager area. Signing out MUST erase the stored token starting at the moment of the request, MUST ask the portal API to revoke the current session while waiting at most three seconds for it, and MUST then return to sign-in whatever the API answered.
+
+#### Scenario: Manager signs out
+
+- **WHEN** the manager chooses “Sair” on the dashboard and the API confirms the revocation
+- **THEN** exactly one revocation request carries the current token as a Bearer credential and no body, the stored token is erased, sign-in is shown and no manager content remains
+
+#### Scenario: Sign-out is available across the manager area
+
+- **WHEN** the manager is on the dashboard or on the at-risk list
+- **THEN** one action named “Sair” is available, and using it from the list returns to sign-in without the list remaining
+
+#### Scenario: Revocation fails
+
+- **WHEN** the revocation fails on the network, receives a server error or is answered as unauthorized
+- **THEN** the stored token is erased, sign-in is shown and the token is not written to any log
+
+#### Scenario: Revocation gets no answer
+
+- **WHEN** the API does not answer the revocation
+- **THEN** the stored token is already erased while the app says “Saindo…”, and sign-in is shown after three seconds
+
+#### Scenario: Repeated activation while signing out
+
+- **WHEN** the manager activates “Sair” again while signing out is pending
+- **THEN** no second revocation starts, the action is reported as disabled and busy, and “Saindo…” is announced politely
+
+#### Scenario: Restart after signing out
+
+- **WHEN** the manager reopens the app after signing out, whether the revocation succeeded or failed offline
+- **THEN** sign-in is shown and the app does not ask the API to validate a session
+
+#### Scenario: Protected content stays closed after signing out
+
+- **WHEN** after signing out the manager goes back or opens either manager destination directly
+- **THEN** the app ends at sign-in without displaying protected content, and later requests carry no token
+
+#### Scenario: The stored token cannot be deleted
+
+- **WHEN** deleting the stored token fails during sign-out
+- **THEN** the app overwrites it with an empty value, shows sign-in, and a restart with that value stays at sign-in without validating a session
+
+#### Scenario: The stored token cannot be deleted or overwritten
+
+- **WHEN** both deleting and overwriting the stored token fail and the revocation also fails
+- **THEN** the app still closes the session and shows sign-in
+
+#### Scenario: Signing in again after signing out
+
+- **WHEN** the manager signs in again and later signs out again
+- **THEN** the new token is stored, the dashboard opens with “Sair” available, and the second sign-out sends the new token once
+
+#### Scenario: A delayed sign-out does not affect a newer session
+
+- **WHEN** the previous session is rejected while its sign-out is pending, the manager signs in again and the old sign-out then settles
+- **THEN** the new session stays open and its stored token is kept
+
+#### Scenario: No sign-out without a confirmed session
+
+- **WHEN** the app is at sign-in, offline with a saved session, or unable to verify a saved session
+- **THEN** no “Sair” action is offered and no revocation is sent
