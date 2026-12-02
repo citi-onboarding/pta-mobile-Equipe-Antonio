@@ -22,6 +22,7 @@ type SessionStatus =
 type SessionContextValue = {
   status: SessionStatus;
   signIn: (token: string) => Promise<void>;
+  signOut: (revoke: () => Promise<void>) => Promise<void>;
   retry: () => void;
 };
 
@@ -45,20 +46,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
+  const close = useCallback(() => {
+    candidate.current = null;
+    confirmed.current = null;
+    unbind.current?.();
+    unbind.current = undefined;
+    setStatus("signed-out");
+  }, []);
+
   const invalidate = useCallback(
     (session: Session) => {
       if (candidate.current !== session) return;
 
-      candidate.current = null;
-      confirmed.current = null;
-      unbind.current?.();
-      unbind.current = undefined;
-      setStatus("signed-out");
+      close();
       // In-memory access closes immediately. If native deletion fails, a later
       // startup still needs to validate the saved token with the API.
       void updateStorage(secureSession.clear).catch(() => {});
     },
-    [updateStorage],
+    [close, updateStorage],
   );
 
   const authenticate = useCallback(
@@ -196,6 +201,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [authenticate, updateStorage],
   );
 
+  const signOut = useCallback(
+    async (revoke: () => Promise<void>) => {
+      const session = candidate.current;
+      if (!session || confirmed.current !== session) return;
+
+      // Erased at the tap: closing the app during the wait leaves no token behind.
+      const erased = updateStorage(async () => {
+        try {
+          await secureSession.clear();
+        } catch {
+          await secureSession.write("");
+        }
+      }).catch(() => {});
+      // Started while the session is still bound to the HTTP client.
+      const revoked = (async () => revoke())().catch(() => {});
+      await Promise.all([erased, revoked]);
+
+      // A 401 may have closed it already, and a newer session must stay open.
+      if (candidate.current === session) close();
+    },
+    [close, updateStorage],
+  );
+
   const retry = useCallback(() => {
     const session = candidate.current;
     if (!session) return;
@@ -205,7 +233,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [validate]);
 
   return (
-    <SessionContext.Provider value={{ status, signIn, retry }}>
+    <SessionContext.Provider value={{ status, signIn, signOut, retry }}>
       {children}
     </SessionContext.Provider>
   );

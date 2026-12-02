@@ -19,7 +19,13 @@ const user = {
   role: "MANAGER",
 };
 
+let signingOut: Promise<void> | undefined;
+const revoke = async () => {
+  await httpClient.post("/api/v1/auth/logout");
+};
+
 beforeEach(() => {
+  signingOut = undefined;
   read.mockReset().mockResolvedValue("original-token");
   write.mockReset().mockResolvedValue(undefined);
   clear.mockReset().mockResolvedValue(undefined);
@@ -28,7 +34,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 function SessionProbe() {
-  const { status, signIn, retry } = useSession();
+  const { status, signIn, signOut, retry } = useSession();
 
   return (
     <>
@@ -38,6 +44,14 @@ function SessionProbe() {
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => signIn("new-token")}>
         <Text>Start session</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          signingOut = signOut(revoke);
+        }}
+      >
+        <Text>End session</Text>
       </Pressable>
     </>
   );
@@ -236,5 +250,109 @@ describe("SessionProvider with a response it cannot read", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
 
     expect(screen.getByText("restoring")).toBeOnTheScreen();
+  });
+});
+
+function pressButton(name: string) {
+  return fireEvent.press(screen.getByRole("button", { name }));
+}
+
+/** Queues a response that is only delivered when the test says so. */
+function holdNextResponse() {
+  let reply!: (response: ReturnType<typeof jsonResponse>) => void;
+  fetchMock.mockImplementationOnce(
+    () =>
+      new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+        reply = resolve;
+      }),
+  );
+  return (response: ReturnType<typeof jsonResponse>) => reply(response);
+}
+
+describe("SessionProvider signing out", () => {
+  it("erases the stored token at once and closes the session after the API answers", async () => {
+    await restoreManager();
+    const reply = holdNextResponse();
+
+    await pressButton("End session");
+
+    expect(clear).toHaveBeenCalledWith("distrilux.manager.session");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe(
+      "Bearer original-token",
+    );
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+
+    await act(async () => reply(jsonResponse(null, { status: 204 })));
+    expect(screen.getByText("signed-out")).toBeOnTheScreen();
+  });
+
+  it("overwrites the token with an empty value when it cannot delete it", async () => {
+    await restoreManager();
+    clear.mockRejectedValue(new Error("delete failed"));
+    fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
+
+    await pressButton("End session");
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(write).toHaveBeenCalledWith(
+      "distrilux.manager.session",
+      "",
+      expect.anything(),
+    );
+  });
+
+  it("still signs out when storage and the API all fail", async () => {
+    await restoreManager();
+    clear.mockRejectedValue(new Error("delete failed"));
+    write.mockRejectedValue(new Error("write failed"));
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+
+    await pressButton("End session");
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    await expect(signingOut).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a newer session alone when an old sign-out settles late", async () => {
+    await restoreManager();
+    const reply = holdNextResponse();
+    await pressButton("End session");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await act(async () => {
+      await expect(httpClient.get("/newer")).rejects.toMatchObject({
+        status: 401,
+      });
+    });
+    expect(screen.getByText("signed-out")).toBeOnTheScreen();
+    await pressButton("Start session");
+    expect(await screen.findByText("authenticated")).toBeOnTheScreen();
+
+    await act(async () => {
+      reply(jsonResponse({}, { status: 401 }));
+      await signingOut;
+    });
+
+    expect(screen.getByText("authenticated")).toBeOnTheScreen();
+    const newTokenWritten = write.mock.invocationCallOrder[0];
+    expect(Math.max(...clear.mock.invocationCallOrder)).toBeLessThan(
+      newTokenWritten,
+    );
+  });
+
+  it("does nothing without a confirmed session", async () => {
+    setConnection(false);
+    await renderSession();
+    expect(await screen.findByText("offline")).toBeOnTheScreen();
+
+    await pressButton("End session");
+    await act(async () => signingOut);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+    expect(screen.getByText("offline")).toBeOnTheScreen();
   });
 });
