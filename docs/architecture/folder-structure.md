@@ -10,12 +10,12 @@ nativewind-boilerplate/
 │  │  ├─ _layout.tsx            #   mounts the providers, renders <Slot/>
 │  │  ├─ login.tsx              #   the public "/login" route
 │  │  └─ (manager)/             #   routes behind the manager session
-│  │     ├─ _layout.tsx         #     session guard and stack without headers
+│  │     ├─ _layout.tsx         #     session guard, stack without headers, sign-out bar
 │  │     ├─ index.tsx           #     "/", the screen and where the risk card leads
 │  │     └─ churn-risk.tsx      #     "/churn-risk", the list, with back navigation
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
-│  │  ├─ auth/                  # manager sign-in and session feedback (S1-09)
+│  │  ├─ auth/                  # manager sign-in, session feedback and sign-out (S1-09, S2-18)
 │  │  ├─ manager-home/          # the manager's home screen (S1-03)
 │  │  │  ├─ components/         #   what draws
 │  │  │  ├─ *.ts                #   the screen's rules (percent, update time, sample data)

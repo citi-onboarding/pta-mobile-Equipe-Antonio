@@ -2,7 +2,7 @@
 change_id: auth
 date: 2026-11-29
 status: in-progress
-owners: [Alam]
+owners: [Alam, Bruno]
 tags: [mobile, auth, navigation]
 related_adrs: [ADR-0002]
 openspec_change: openspec/changes/auth/
@@ -14,7 +14,7 @@ openspec_change: openspec/changes/auth/
 
 Allow the sales manager to enter the mobile app with her portal credentials
 and reopen it while her portal session is valid. Protect both manager
-destinations and return to sign-in when the session expires.
+destinations, let her sign out, and return to sign-in when the session expires.
 
 ## Change made
 
@@ -30,6 +30,10 @@ destinations and return to sign-in when the session expires.
   is checking; sign-in and blocked-session errors are announced to screen
   readers without a live region; the feature barrel no longer exports what only
   tests used.
+- S2-18: sign-out. The auth feature gained the revocation service (with its own
+  three-second deadline), the sign-out hook and the “Sair” bar; the session
+  provider gained `signOut`, which receives the revocation call so providers do
+  not import a feature; the manager layout wraps its stack in the bar.
 
 ## Resulting behavior
 
@@ -52,6 +56,16 @@ destinations and return to sign-in when the session expires.
 - Sign-in errors and the blocked-session notice are announced once, and again
   when a new attempt ends in the same message.
 - Returning from the at-risk list keeps the dashboard and its update time.
+- The portal API ends a session after two hours without use (ADR-0001 of
+  `pta-back`, `docs/adr/0001-session-strategy.md`). Any authenticated request,
+  including the current-user check, renews it.
+- “Sair” is available in a bar at the bottom of the dashboard and of the at-risk
+  list. The stored token starts being erased at the tap, the API is asked to
+  revoke the session, and sign-in appears when it answers or after three seconds,
+  whatever the answer. The app stays at sign-in after a restart.
+- While signing out the app shows “Saindo…” and ignores further taps.
+- If the stored token cannot be deleted, it is overwritten with an empty value,
+  which counts as no session.
 
 ## Impact
 
@@ -61,6 +75,22 @@ iOS use the native SecureStore module and require a new distribution build.
 Web session state lives in memory and is cleared after a page reload. The UI
 uses the current shared tokens, with the v2 adaptation owned by the separate
 design migration.
+
+Sign-out uses the existing `POST /api/v1/auth/logout` contract and is
+JavaScript only: no new native build, dependency, permission or `app.json`
+change. The bar consumes the bottom safe-area inset and the screens above it
+receive zero. `manager-home` and `churn-risk` were not edited.
+
+Accepted residual risks of sign-out:
+
+- If both deleting and overwriting the token fail while the API is unreachable,
+  the token stays valid on the server until two idle hours pass, and the next
+  app start would restore the session.
+- With the API unreachable the server session lives until its idle limit,
+  although the device no longer holds the token.
+- The three-second limit covers only the API. The secure-storage calls have no
+  deadline: if one never settles, the app stays on “Saindo…” with the button
+  disabled until it is restarted.
 
 Accessibility exception: the e-mail and password `TextInput`s have no
 `accessibilityRole`. React Native has no role for a text field, and TalkBack
@@ -183,7 +213,13 @@ after changing the value.
 
 ## Implementation notes
 
-The branch was rebased onto `develop` after S1-08 was merged. Not in this change:
-a data cache to show the last numbers at startup, and sign-out, so a persistent
-server failure on validation has no way out in the app. The change is active in
-OpenSpec.
+The branch of S1-09 was rebased onto `develop` after S1-08 was merged. Not in
+this change: a data cache to show the last numbers at startup, switching users,
+“remember me”, and erasing cached numbers on sign-out (S2-19, which can build on
+the provider's `signOut`).
+
+Pending: “Sair” exists only in the confirmed manager area. The restoring,
+offline and unverified-session screens have none, so a persistent failure while
+validating a saved token still has no way out in the app.
+
+The change is active in OpenSpec.
