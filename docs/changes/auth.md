@@ -1,6 +1,6 @@
 ---
 change_id: auth
-date: 2026-11-29
+date: 2026-12-02
 status: in-progress
 owners: [Alam, Bruno]
 tags: [mobile, auth, navigation]
@@ -8,7 +8,7 @@ related_adrs: [ADR-0002]
 openspec_change: openspec/changes/auth/
 ---
 
-# Manager-only mobile sign-in
+# Manager-only mobile sign-in and sign-out
 
 ## Objective
 
@@ -100,6 +100,72 @@ labels. The other interactive elements keep an explicit role and label
 
 ## Validations executed
 
+### Sign-out (S2-18)
+
+Gates run on 2026-12-02 with Node 24 and pnpm 10.24.0, at `ea9fe2d` on top of
+`develop` `cc526f9`. `pnpm verify` was run as its separate parts, with Jest
+serial, because of the memory limit of the machine.
+
+| Command                          | Result                                                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | Exit 0.                                                                                                                                                                                |
+| `pnpm format:check`              | `All matched files use Prettier code style!`                                                                                                                                           |
+| `pnpm typecheck`                 | Exit 0.                                                                                                                                                                                |
+| `pnpm lint`                      | Exit 0 (`eslint . --max-warnings=0`).                                                                                                                                                  |
+| `pnpm exec jest -i`              | `Test Suites: 38 passed, 38 total` · `Tests: 375 passed, 375 total`                                                                                                                    |
+| `pnpm test:tooling`              | `pass 29` · `fail 0`                                                                                                                                                                   |
+| `pnpm spec:validate`             | `Totals: 4 passed, 0 failed (4 items)`                                                                                                                                                 |
+| `pnpm skills:check`              | Exit 0; skills discoverable by both agents.                                                                                                                                            |
+| `pnpm exec jest -i --coverage`   | 375 passed. All files: 96.64% statements, 92.67% branches, 94.92% functions, 97.95% lines.                                                                                             |
+| `pnpm build`                     | `Exported: dist`                                                                                                                                                                       |
+| `pnpm run doctor`                | Failed, 19/20: patch mismatches in `expo` (58.1.0, expected ~58.1.1), `expo-router` and `@expo/metro-runtime`. `package.json`, the lockfile and `app.json` are identical to `develop`. |
+
+Jest prints `Jest did not exit one second after the test run has completed` for
+`session-provider.test.tsx`. The same file as it is on `develop` prints it too.
+
+Documented session length: the search of the old value over `openspec`, `docs`
+and `README.md` reported `openspec/changes/auth/design.md:3` before any edit and
+prints nothing now (exit 1).
+
+Red, Green and Refactor, recorded during the work:
+
+| Slice             | Red (all failures by assertion)                 | Green                | Refactor                              |
+| ----------------- | ----------------------------------------------- | -------------------- | ------------------------------------- |
+| Service           | 4 failed of 4, against an empty skeleton        | 4 passed             | None.                                 |
+| Provider          | 4 failed, 14 passed (13 existing and one guard) | 18 passed            | Extracted `close`; 18 passed.         |
+| Hook              | 3 failed of 3, against an empty skeleton        | 3 passed             | None.                                 |
+| Bar and colors    | 3 failed, 2 guards passed                       | 5 passed             | Import through `@/shared/components`. |
+| Layout and routes | 13 failed, 3 guards passed                      | 56 passed (4 suites) | None.                                 |
+
+#### Web, mock API
+
+Chromium driven over the web export on 2026-12-02, against a local mock of the
+login, current-user and logout routes, not the DistriLux API. At 390 and 1280 px,
+light and dark: one “Sair” on the dashboard and on the list; browser back after
+sign-out stayed at `/login`; with an unanswered logout, sign-in appeared after
+about 3.06 s. With emulated system insets of 47 and 34, the screens received a
+bottom inset of 0 and the bar 42 px of bottom padding. The activity indicator of
+the disabled button is faint in the dark scheme (shared `Button`); “Saindo…”
+states the progress in text.
+
+#### Manual check by the developer
+
+On 2026-12-02 Bruno reported every item of the following list as verified, on a
+physical phone in Expo Go and on web against the local API. The phone model,
+Android version and Expo Go version were not recorded. iPhone was not reported.
+
+1. “Sair” on the dashboard and the list, clear of the system navigation and
+   without doubled spacing.
+2. Sign-out from the dashboard; sign-in remains after reopening the app.
+3. Sign-out from the list; Android back does not reopen it.
+4. With the API stopped, “Saindo…”, sign-in after about three seconds, and
+   sign-in after reopening.
+5. The bar in light and dark schemes.
+6. Web sign-in and sign-out with the API running.
+7. Replaying the signed-out token against `GET /api/v1/auth/me` answered 401.
+
+### Sign-in (S1-09)
+
 Gates run on 2026-11-29, after the final review fixes, on top of `develop`.
 
 | Command or check          | Result                                                                                                                                         |
@@ -111,7 +177,7 @@ Gates run on 2026-11-29, after the final review fixes, on top of `develop`.
 | `pnpm run doctor`         | 20 of 21 checks. Doctor expects Expo `57.0.34`; `develop` pins `57.0.33`.                                                                      |
 | Timeouts on a loaded host | The parallel `pnpm test:coverage` run had 5 tests exceed the 5 s limit, and one cold-cache run had 1. No assertion failed; serial runs passed. |
 
-### Physical device
+### Physical device (S1-09)
 
 Final code (`b42b180`), 2026-11-29: Redmi Note 12S, Android 15, Expo Go 57.0.9.
 
@@ -204,6 +270,10 @@ Refactor: no refactor needed.
 - [Tasks](../../openspec/changes/auth/tasks.md)
 - [ADR-0002](../adr/0002-mobile-manager-session.md)
 - [S1-08 PR #4](https://github.com/citi-onboarding/pta-mobile-Equipe-Antonio/pull/4)
+- ADR for sign-out: Not applicable. The change is local to the session provider
+  and the auth feature, reversible, adds no dependency, boundary or data
+  contract, and keeps the decisions of ADR-0002 (one provider owns the confirmed
+  session; the token lives only in SecureStore).
 
 ## Usage
 

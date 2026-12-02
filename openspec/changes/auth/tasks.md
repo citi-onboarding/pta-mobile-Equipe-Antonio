@@ -47,11 +47,11 @@
 ## 7. Sign out (S2-18)
 
 - [x] 7.1 SDD: add sign-out to the proposal, specification and design, correct the documented session length, and validate the change strictly.
-- [ ] 7.2 Red: with the developer, write the failing tests for the revocation service, the provider sign-out, the sign-out hook, the sign-out bar and the real routes, and record the output of each slice.
-- [ ] 7.3 Red: include the guards for design decisions: a response whose body stalls past the three-second deadline, and the bottom safe-area inset together with the no-literal-colors scan of the auth feature.
-- [ ] 7.4 Green: implement each slice with the minimum code and rerun the same command.
-- [ ] 7.5 Refactor, or record that none is needed.
-- [ ] 7.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
-- [ ] 7.7 Consolidation: update the change summary, README and folder structure, and check that no mention of the old session length remains.
-- [ ] 7.8 Consolidation: have the user check sign-out on a physical device and on web, including an unreachable API, and record the result.
-- [ ] 7.9 Consolidation: run formatting, typecheck, lint, tests with coverage, tooling tests, `spec:validate`, skills check, export and doctor.
+- [x] 7.2 Red: with the developer, write the failing tests for the revocation service, the provider sign-out, the sign-out hook, the sign-out bar and the real routes, and record the output of each slice.
+- [x] 7.3 Red: include the guards for design decisions: a response whose body stalls past the three-second deadline, and the bottom safe-area inset together with the no-literal-colors scan of the auth feature.
+- [x] 7.4 Green: implement each slice with the minimum code and rerun the same command.
+- [x] 7.5 Refactor, or record that none is needed.
+- [x] 7.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
+- [x] 7.7 Consolidation: update the change summary, README and folder structure, and check that no mention of the old session length remains.
+- [x] 7.8 Consolidation: have the user check sign-out on a physical device and on web, including an unreachable API, and record the result.
+- [x] 7.9 Consolidation: run formatting, typecheck, lint, tests with coverage, tooling tests, `spec:validate`, skills check, export and doctor.
