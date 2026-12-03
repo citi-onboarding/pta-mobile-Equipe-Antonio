@@ -48,6 +48,101 @@ afterEach(() => {
 });
 
 describe("ManagerHomeScreen", () => {
+  it("shows loading without illustrative revenue or overdue numbers", async () => {
+    await renderWithProviders(<ManagerHomeScreen loading />);
+    expect(screen.getByText("Carregando números…")).toBeOnTheScreen();
+    expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("card-late")).not.toBeOnTheScreen();
+    expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+  });
+
+  it("shows a retryable error without inventing financial values", async () => {
+    const onRetry = jest.fn();
+    await renderWithProviders(
+      <ManagerHomeScreen error="load" onRetry={onRetry} />,
+    );
+    expect(
+      screen.getByRole("alert", {
+        name: "Não foi possível carregar os números",
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    );
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a loaded pair and timestamp visible during a failed refresh", async () => {
+    await renderWithProviders(
+      <ManagerHomeScreen overview={OVERVIEW} error="refresh" />,
+    );
+    expect(
+      screen.getByRole("alert", {
+        name: "Não foi possível atualizar os números",
+      }),
+    ).toBeOnTheScreen();
+    expect(card("card-revenue").getByText("R$ 48.250,00")).toBeOnTheScreen();
+    expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
+  });
+
+  it("forwards pull to refresh to the caller", async () => {
+    const onRefresh = jest.fn();
+    await renderWithProviders(
+      <ManagerHomeScreen
+        overview={OVERVIEW}
+        onRefresh={onRefresh}
+        refreshing={false}
+      />,
+    );
+    const refreshControl =
+      screen.getByTestId("manager-home").props.refreshControl;
+    refreshControl.props.onRefresh();
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows real revenue and overdue values while marking only risk as sample", async () => {
+    await renderOverview({
+      weeklyRevenueCents: 18450000,
+      previousWeeklyRevenueCents: 16113537,
+      lateCustomers: { count: 12, overdueCents: 2400500 },
+      isSample: false,
+    });
+
+    expect(card("card-revenue").getByText("R$ 184.500,00")).toBeOnTheScreen();
+    expect(
+      card("card-revenue").getByText("+14,5% vs. semana anterior"),
+    ).toBeOnTheScreen();
+    expect(card("card-late").getByText("12")).toBeOnTheScreen();
+    for (const testID of ["card-revenue", "card-comparison", "card-late"]) {
+      expect(
+        card(testID).queryByText("dados de exemplo"),
+      ).not.toBeOnTheScreen();
+    }
+    expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [3000000, 4000000, "-25,0%"],
+    [4000000, 4000000, "0,0%"],
+    [224100, 200000, "+12,1%"],
+    [175900, 200000, "-12,1%"],
+    [999600, 1000000, "0,0%"],
+  ])(
+    "formats real comparison for %i cents against %i cents",
+    async (weeklyRevenueCents, previousWeeklyRevenueCents, expected) => {
+      await renderOverview({
+        weeklyRevenueCents,
+        previousWeeklyRevenueCents,
+        isSample: false,
+      });
+      expect(card("card-comparison").getByText(expected)).toBeOnTheScreen();
+      expect(
+        card("card-revenue").getByText(`${expected} vs. semana anterior`),
+      ).toBeOnTheScreen();
+    },
+  );
+
   describe("overview layout", () => {
     it("shows one accessible DistriLux logo on the overview", async () => {
       await renderOverview();
@@ -213,10 +308,10 @@ describe("ManagerHomeScreen", () => {
       ).toBeOnTheScreen();
     });
 
-    it("shows the last closed week of the sample numbers", async () => {
+    it("does not claim a closed week before real readings arrive", async () => {
       await renderWithProviders(<ManagerHomeScreen />);
 
-      expect(screen.getByRole("header", { name: LAST_WEEK })).toBeOnTheScreen();
+      expect(screen.queryByTestId("section-week")).not.toBeOnTheScreen();
     });
   });
 
@@ -419,15 +514,13 @@ describe("ManagerHomeScreen", () => {
   });
 
   describe("sample data and update time", () => {
-    it("shows the sample numbers, marked as sample data, when opened without data", async () => {
+    it("shows only sample risk when opened without real data", async () => {
       await renderWithProviders(<ManagerHomeScreen />);
 
-      const revenue = card("card-revenue");
-      expect(revenue.getByText("R$ 48.250,00")).toBeOnTheScreen();
-      expect(revenue.getByText("+12% vs. semana anterior")).toBeOnTheScreen();
-      expect(screen.getByRole("header", { name: LAST_WEEK })).toBeOnTheScreen();
-      expect(screen.getAllByText("dados de exemplo")).toHaveLength(4);
-      expect(screen.getByText("atualizado às 15:00")).toBeOnTheScreen();
+      expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
+      expect(screen.queryByTestId("card-late")).not.toBeOnTheScreen();
+      expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+      expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
     });
 
     it("marks every indicator as sample data", async () => {
@@ -443,10 +536,11 @@ describe("ManagerHomeScreen", () => {
       }
     });
 
-    it("does not mark real numbers as sample data", async () => {
+    it("marks only churn risk when numbers are real", async () => {
       await renderOverview({ isSample: false });
 
-      expect(screen.queryByText("dados de exemplo")).not.toBeOnTheScreen();
+      expect(screen.getAllByText("dados de exemplo")).toHaveLength(1);
+      expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
     });
 
     it("shows when the numbers were obtained", async () => {
@@ -471,10 +565,13 @@ describe("ManagerHomeScreen", () => {
 
     it("keeps the update time when the screen redraws later", async () => {
       jest.setSystemTime(new Date(2026, 10, 24, 14, 32));
-      const { rerender } = await renderWithProviders(<ManagerHomeScreen />);
+      const overview = { ...OVERVIEW, updatedAt: new Date() };
+      const { rerender } = await renderWithProviders(
+        <ManagerHomeScreen overview={overview} />,
+      );
 
       jest.setSystemTime(new Date(2026, 10, 24, 14, 40));
-      await rerender(<ManagerHomeScreen />);
+      await rerender(<ManagerHomeScreen overview={overview} />);
 
       expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();
       expect(screen.queryByText("atualizado às 14:40")).not.toBeOnTheScreen();
@@ -592,11 +689,14 @@ describe("ManagerHomeScreen", () => {
 
     it("keeps the update time when the connection drops later", async () => {
       jest.setSystemTime(new Date(2026, 10, 24, 14, 32));
-      const { rerender } = await renderWithProviders(<ManagerHomeScreen />);
+      const overview = { ...OVERVIEW, updatedAt: new Date() };
+      const { rerender } = await renderWithProviders(
+        <ManagerHomeScreen overview={overview} />,
+      );
 
       jest.setSystemTime(new Date(2026, 10, 24, 14, 40));
       setConnection(false);
-      await rerender(<ManagerHomeScreen />);
+      await rerender(<ManagerHomeScreen overview={overview} />);
 
       expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
       expect(screen.getByText("atualizado às 14:32")).toBeOnTheScreen();

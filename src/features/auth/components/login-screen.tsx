@@ -17,8 +17,10 @@ const fieldStyle =
 
 export function LoginScreen({
   onSignIn,
+  sessionExpired = false,
 }: {
   onSignIn: (token: string) => Promise<void>;
+  sessionExpired?: boolean;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +33,14 @@ export function LoginScreen({
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility(error);
   }, [error, attempt]);
+
+  useEffect(() => {
+    if (sessionExpired) {
+      AccessibilityInfo.announceForAccessibility(
+        "Sessão vencida. Entre novamente.",
+      );
+    }
+  }, [sessionExpired]);
 
   function submitForm() {
     setAttempt((count) => count + 1);
@@ -56,6 +66,14 @@ export function LoginScreen({
           Use o mesmo e-mail e senha do portal.
         </Text>
       </View>
+      {sessionExpired ? (
+        <Text
+          accessibilityRole="alert"
+          className="font-medium text-base text-warn"
+        >
+          Sessão vencida. Entre novamente.
+        </Text>
+      ) : null}
       <View className="gap-1">
         <Text className="font-display-semibold text-[13px] leading-4 text-ink">
           E-mail

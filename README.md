@@ -88,6 +88,21 @@ check session restoration, then check that a non-manager account sees
 To use the web build against a local API, the API's `CORS_ORIGINS` must include
 `http://localhost:8081`.
 
+### Manager overview
+
+After sign-in, the home requests the last closed Recife week's revenue and the
+overdue-customer list from the portal API. Pull down on the home to request both
+again; a failed refresh keeps the preceding complete reading and its original
+update time. The churn-risk count and list remain sample data, visibly labeled,
+until F27. The app never contacts the ERP directly.
+
+For a local check, run the S1-16 backend with the dashboard routes, point
+`EXPO_PUBLIC_API_URL` at its origin, and sign in as a manager in Expo Go 58.
+Check the loading and retry states, then pull down and confirm both requests
+run again. An API 401 clears the saved session and shows the expired-session
+message on the login screen. Offline persistence of the last readings is
+planned for S2-19.
+
 ## AI-assisted workflow
 
 Work starts as an OpenSpec change in `openspec/changes/`, its scenarios become
