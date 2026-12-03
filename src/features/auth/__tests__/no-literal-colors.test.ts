@@ -14,6 +14,7 @@ describe("auth colors", () => {
       expect.arrayContaining([
         "components/login-screen.tsx",
         "components/sign-out-bar.tsx",
+        "components/sign-out-failed.tsx",
         "index.ts",
       ]),
     );
