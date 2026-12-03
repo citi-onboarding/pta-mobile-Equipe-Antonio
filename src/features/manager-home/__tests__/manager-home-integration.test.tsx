@@ -51,6 +51,50 @@ it("connects the manager home to real portal values and keeps risk illustrative"
   ).toBeOnTheScreen();
 });
 
+it("shows a negative overdue total from the ERP instead of failing", async () => {
+  fetchMock.mockResolvedValueOnce(
+    jsonResponse({
+      week: { start: "2026-11-23", end: "2026-11-29" },
+      previousWeek: { start: "2026-11-16", end: "2026-11-22" },
+      totalCents: 18450000,
+      previousTotalCents: 16113537,
+      bySeller: [],
+      byState: [],
+    }),
+  );
+  fetchMock.mockResolvedValueOnce(
+    jsonResponse({
+      asOf: "2026-11-30",
+      customers: [
+        {
+          customerCode: "C1",
+          companyName: "Company One",
+          seller: "Patricia",
+          state: "PE",
+          overdueCents: -5000,
+          maxDaysOverdue: 5,
+          receivables: [
+            {
+              number: 100,
+              amountCents: -5000,
+              dueOn: "2026-11-25",
+              daysOverdue: 5,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+
+  await renderWithProviders(<ManagerHome />);
+  const late = within(await screen.findByTestId("card-late"));
+  expect(late.getByText("1")).toBeOnTheScreen();
+  expect(late.getByText("-R$ 50,00 vencidos")).toBeOnTheScreen();
+  expect(
+    screen.queryByText("Não foi possível carregar os números"),
+  ).not.toBeOnTheScreen();
+});
+
 it("pulls both portal readings again and updates values and update time", async () => {
   fetchMock.mockResolvedValueOnce(
     jsonResponse({

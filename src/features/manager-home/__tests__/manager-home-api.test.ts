@@ -83,6 +83,19 @@ describe("manager numbers API", () => {
     });
   });
 
+  it("accepts a negative receivable from the ERP without changing the count", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...overdue,
+        customers: [customer("C1", 10000), customer("C2", -5000)],
+      }),
+    );
+    await expect(getManagerNumbers()).resolves.toMatchObject({
+      lateCustomers: { count: 2, overdueCents: 5000 },
+    });
+  });
+
   it.each([
     ["fractional cents", { ...weekly, totalCents: 1.5 }, overdue],
     [

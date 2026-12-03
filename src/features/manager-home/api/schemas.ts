@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 const civilDate = z.iso.date();
+// Any safe integer, as on the portal and the web: the ERP may send a negative
+// receivable, such as a rebate, and that must not take the screen down.
 const cents = z.number().int().refine(Number.isSafeInteger);
-const nonnegativeCents = cents.nonnegative();
 const week = z.object({ start: civilDate, end: civilDate });
 
 function isBusinessWeek(value: z.infer<typeof week>) {
@@ -56,12 +57,12 @@ export const overdueCustomersSchema = z
         companyName: z.string(),
         seller: z.string(),
         state: z.string(),
-        overdueCents: nonnegativeCents,
+        overdueCents: cents,
         maxDaysOverdue: z.number().int().nonnegative(),
         receivables: z.array(
           z.object({
             number: z.number().int(),
-            amountCents: nonnegativeCents,
+            amountCents: cents,
             dueOn: civilDate,
             daysOverdue: z.number().int().nonnegative(),
           }),
