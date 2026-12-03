@@ -34,6 +34,11 @@ destinations, let her sign out, and return to sign-in when the session expires.
   three-second deadline), the sign-out hook and the “Sair” bar; the session
   provider gained `signOut`, which receives the revocation call so providers do
   not import a feature; the manager layout wraps its stack in the bar.
+- S2-18 pull request review: a sign-out that can neither delete nor overwrite
+  the token no longer ends at sign-in. The provider gained the
+  `sign-out-failed` status, unauthorized answers wait for the erase outcome
+  while a sign-out is pending or failed, and both routes show the new
+  `SignOutFailed` notice.
 
 ## Resulting behavior
 
@@ -62,10 +67,15 @@ destinations, let her sign out, and return to sign-in when the session expires.
 - “Sair” is available in a bar at the bottom of the dashboard and of the at-risk
   list. The stored token starts being erased at the tap, the API is asked to
   revoke the session, and sign-in appears when it answers or after three seconds,
-  whatever the answer. The app stays at sign-in after a restart.
+  whatever the answer, once the token is off the device. The app stays at sign-in
+  after a restart.
 - While signing out the app shows “Saindo…” and ignores further taps.
 - If the stored token cannot be deleted, it is overwritten with an empty value,
   which counts as no session.
+- If both fail, sign-in is not shown: manager content closes and the app says
+  “Não foi possível apagar o acesso salvo neste aparelho” with “Tentar
+  novamente”, which repeats the erase and the revocation. A 401 or a non-manager
+  role reported meanwhile does not lead to sign-in either.
 
 ## Impact
 
@@ -81,11 +91,17 @@ JavaScript only: no new native build, dependency, permission or `app.json`
 change. The bar consumes the bottom safe-area inset and the screens above it
 receive zero. `manager-home` and `churn-risk` were not edited.
 
-Accepted residual risks of sign-out:
+Accepted residual risks of sign-out. On 2026-12-02 Bruno confirmed that Antonio
+read the amended plan and that Kaio and Antonio approved the behavior of the
+failure notice and the first two risks:
 
-- If both deleting and overwriting the token fail while the API is unreachable,
-  the token stays valid on the server until two idle hours pass, and the next
-  app start would restore the session.
+- If both deleting and overwriting the token fail, the API does not revoke it
+  and the app is closed on the failure notice, the token stays on the device:
+  the next start restores the session while the server accepts it (until two
+  idle hours pass), or keeps content closed while the API is unreachable.
+- If the API did revoke it but the storage keeps failing and the app restarts,
+  startup gets 401 and shows sign-in through the existing expiry path, which
+  ignores a failed delete: a dead token may remain stored.
 - With the API unreachable the server session lives until its idle limit,
   although the device no longer holds the token.
 - The three-second limit covers only the API. The secure-storage calls have no
@@ -288,7 +304,8 @@ this change: a data cache to show the last numbers at startup, switching users,
 “remember me”, and erasing cached numbers on sign-out (S2-19, which can build on
 the provider's `signOut`).
 
-Pending: “Sair” exists only in the confirmed manager area. The restoring,
+Pending: “Sair” exists only in the confirmed manager area (the failure notice
+belongs to a sign-out already asked for). The restoring,
 offline and unverified-session screens have none, so a persistent failure while
 validating a saved token still has no way out in the app.
 

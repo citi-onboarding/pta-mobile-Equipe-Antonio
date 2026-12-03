@@ -59,8 +59,8 @@
 ## 8. Sign-out that cannot remove the token (S2-18 review)
 
 - [x] 8.1 SDD: revise the specification, design and proposal after the pull request review, with the behavior and residual risks approved by Kaio and Antonio, and validate strictly.
-- [ ] 8.2 Red: with the developer, write the failing tests for the provider, the failure notice and the real routes, including the restart with the token still stored, and record the output.
-- [ ] 8.3 Green: implement each slice with the minimum code and rerun the same command.
-- [ ] 8.4 Refactor, or record that none is needed.
+- [x] 8.2 Red: with the developer, write the failing tests for the provider, the failure notice and the real routes, including the restart with the token still stored, and record the output.
+- [x] 8.3 Green: implement each slice with the minimum code and rerun the same command.
+- [x] 8.4 Refactor, or record that none is needed.
 - [ ] 8.5 Review the failure notice with `citi-distrilux-design` in light and dark color schemes.
 - [ ] 8.6 Consolidation: update the change summary, have the user repeat sign-out on the device, and run the gates.
