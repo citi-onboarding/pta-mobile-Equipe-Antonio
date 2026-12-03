@@ -6,12 +6,17 @@ Give the sales manager reliable current commercial indicators from the portal AP
 
 ### Requirement: Portal revenue
 
-The manager overview SHALL obtain the revenue for the last closed Monday-to-Sunday week in Recife and its preceding week from the portal API. It SHALL present integer cents as reais and the change as a signed percentage with one decimal place. It MUST NOT present sample revenue as real revenue.
+The manager overview SHALL obtain the revenue for the last closed Monday-to-Sunday week in Recife and its preceding week from the portal API. The portal decides which week is closed (RN-17): the app SHALL show any valid Monday-to-Sunday week the portal returns, with that week's period, even when the phone's clock points to another week. It SHALL present integer cents as reais and the change as a signed percentage with one decimal place. It MUST NOT present sample revenue as real revenue.
 
 #### Scenario: Last closed week and comparison
 
 - **WHEN** the portal returns a closed week with 18450000 cents and the preceding week with 16113537 cents
 - **THEN** the manager sees "R$ 184.500,00" and "+14,5%" for that closed week, without a sample-data label on either revenue indicator
+
+#### Scenario: A valid week other than the phone's
+
+- **WHEN** the phone's clock says 10/12/2026 and the portal returns the valid week 23/11/2026 to 29/11/2026
+- **THEN** the manager sees that week's revenue under "Semana passada (23/11 a 29/11)", without a loading error
 
 #### Scenario: Previous week has no positive revenue
 
@@ -20,12 +25,17 @@ The manager overview SHALL obtain the revenue for the last closed Monday-to-Sund
 
 ### Requirement: Portal overdue customers
 
-The manager overview SHALL obtain the portal's overdue customer list and present the number of distinct customers and the sum of their overdue cents. It MUST NOT present sample overdue counts as real counts.
+The manager overview SHALL obtain the portal's overdue customer list and present the number of distinct customers and the sum of their overdue cents. Overdue amounts MAY be negative, as the ERP can send a rebate; such an amount SHALL be summed as it is and SHALL NOT turn the response into a loading error. It MUST NOT present sample overdue counts as real counts.
 
 #### Scenario: Customers in arrears
 
 - **WHEN** the portal returns 12 distinct overdue customers
 - **THEN** the manager sees "12" customers in arrears and their overdue total in reais, without a sample-data label
+
+#### Scenario: Negative receivable from the ERP
+
+- **WHEN** the portal returns one customer whose only overdue receivable is -5000 cents
+- **THEN** the manager sees "1" customer in arrears and "-R$ 50,00 vencidos", without a loading error
 
 #### Scenario: No customers in arrears
 
@@ -55,6 +65,11 @@ The manager overview MUST reject any missing, malformed, inconsistent, or out-of
 - **WHEN** one dashboard response succeeds and the other fails
 - **THEN** neither real indicator is displayed as current data and the manager sees a retryable loading error
 
+#### Scenario: Week not starting on Monday
+
+- **WHEN** the portal returns a week that does not start on a Monday
+- **THEN** the response is rejected and the manager sees a retryable loading error
+
 #### Scenario: Duplicate customer
 
 - **WHEN** the overdue list repeats the same customer identifier
@@ -67,7 +82,7 @@ The manager overview MUST reject any missing, malformed, inconsistent, or out-of
 
 ### Requirement: Loading, retry, and refresh
 
-The manager overview SHALL show a loading message while obtaining real numbers and a clear retryable error if the portal is unavailable or times out. Pulling to refresh on Android or iOS, and the equivalent refresh gesture where supported on web, SHALL issue fresh requests for both real indicators. A later request SHALL take precedence over an earlier request that finishes late.
+The manager overview SHALL show a loading message while obtaining real numbers and a clear retryable error if the portal is unavailable or times out. On Android and iOS the screen reader SHALL say the error without the manager moving to it, and SHALL say it again each time a new attempt fails. Pulling to refresh on Android or iOS, and the equivalent refresh gesture where supported on web, SHALL issue fresh requests for both real indicators. A later request SHALL take precedence over an earlier request that finishes late.
 
 #### Scenario: Initial loading
 
@@ -78,6 +93,11 @@ The manager overview SHALL show a loading message while obtaining real numbers a
 
 - **WHEN** a request fails and the manager activates "Tentar de novo"
 - **THEN** the app requests both readings again and shows the returned real values if both succeed
+
+#### Scenario: Screen reader hears the error
+
+- **WHEN** the first load fails, or a refresh fails after a complete load
+- **THEN** the screen reader says "Não foi possível carregar os números" or "Não foi possível atualizar os números", once per failure, and says nothing while the app is loading
 
 #### Scenario: Pull to refresh
 
@@ -91,12 +111,27 @@ The manager overview SHALL show a loading message while obtaining real numbers a
 
 ### Requirement: Expired manager session
 
-The manager overview MUST use the portal session for its requests. If the portal rejects it as expired, the app SHALL clear the saved token, return to login, and tell the manager that the session expired.
+The manager overview MUST use the portal session for its requests. If the portal rejects it as expired, either on a dashboard request or when checking the saved session on opening, the app SHALL clear the saved token, return to login, and tell the manager that the session expired. A saved session rejected for another role SHALL return to login without that message, and the message SHALL disappear once the manager signs in again.
 
 #### Scenario: Portal returns unauthorized
 
 - **WHEN** a dashboard request returns HTTP 401 for the active manager session
 - **THEN** the saved token is cleared, the manager returns to login, and "Sessão vencida. Entre novamente." is shown
+
+#### Scenario: Saved session expired on opening
+
+- **WHEN** the app opens with a saved token and the current-user check returns HTTP 401
+- **THEN** the manager sees the login with "Sessão vencida. Entre novamente."
+
+#### Scenario: Saved session for another role
+
+- **WHEN** the app opens with a saved token that belongs to a user who is not a manager
+- **THEN** the manager sees the login without "Sessão vencida. Entre novamente."
+
+#### Scenario: Signing in again after expiry
+
+- **WHEN** the session expired and the manager signs in again
+- **THEN** the expired-session message is no longer shown
 
 ### Requirement: Portal-only security
 

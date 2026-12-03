@@ -25,3 +25,12 @@
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, strict OpenSpec and skills), `pnpm test:coverage`, `pnpm build`, and `pnpm run doctor`; record actual output.
 - [ ] 5.3 Check Android Expo Go 58 and web at two sizes in light and dark schemes; test against the deployed API or local S1-16 back and record what actually ran.
 - [x] 5.4 Obtain independent Portao 2 diff review and prepare the PR body from `.github/pull_request_template.md`, including the plan and evidence, without pushing or opening the PR.
+
+## 6. Review corrections (S2-17 review, 03/12/2026)
+
+- [x] 6.1 Accept a valid closed week other than the one the phone computes, keeping only the Monday-to-Sunday format check; replace the stale-week rejection test with one that fixes the clock at 10/12/2026 and expects the server's week 23/11 to 29/11. Keep `lastClosedWeek` and its test for S2-19.
+- [x] 6.2 Accept any safe integer in `overdueCents` and `amountCents`, as the portal and the web do; test a -5000 cent receivable at the API boundary and on the screen.
+- [x] 6.3 Cover the expired-session notice: 401 on opening, another role, and signing in again. Tests only.
+- [x] 6.4 Announce the load and refresh errors to the screen reader, once per failure.
+- [x] 6.5 Update this specification and the change summary; rerun `pnpm verify`, `pnpm test:coverage --runInBand`, `pnpm build`, and the suite with the clock at 08/12/2026.
+- [ ] 6.6 Check the home on Android against the homologation API with real numbers (manual check by the reviewer).
