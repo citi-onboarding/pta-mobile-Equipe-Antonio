@@ -116,6 +116,46 @@ labels. The other interactive elements keep an explicit role and label
 
 ## Validations executed
 
+### Sign-out that cannot remove the token (S2-18 review)
+
+Gates run on 2026-12-02 with Node 24 and pnpm 10.24.0, at `9923bd1`, with
+`develop` still at `cc526f9`. `pnpm verify` was run as its separate parts with
+serial Jest.
+
+| Command                          | Result                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | Exit 0.                                                                                     |
+| `pnpm format:check`              | Exit 0.                                                                                     |
+| `pnpm typecheck`                 | Exit 0.                                                                                     |
+| `pnpm lint`                      | Exit 0.                                                                                     |
+| `pnpm exec jest -i`              | `Test Suites: 39 passed, 39 total` · `Tests: 392 passed, 392 total`                         |
+| `pnpm test:tooling`              | `pass 29` · `fail 0`                                                                        |
+| `pnpm spec:validate`             | `Totals: 4 passed, 0 failed (4 items)`                                                      |
+| `pnpm skills:check`              | Exit 0.                                                                                     |
+| `pnpm exec jest -i --coverage`   | 392 passed. All files: 96.77% statements, 92.91% branches, 95.1% functions, 98.03% lines.   |
+| `pnpm build --max-workers 2`     | `Exported: dist`                                                                            |
+| `pnpm run doctor`                | Failed, 19/20, with the same three Expo patch mismatches as before; dependencies unchanged. |
+
+The search of the old session length printed nothing (exit 1).
+
+Red, Green and Refactor:
+
+| Slice          | Red (all failures by assertion)                      | Green                | Refactor |
+| -------------- | ---------------------------------------------------- | -------------------- | -------- |
+| Provider       | 4 failed, 17 passed                                  | 21 passed            | None.    |
+| Failure notice | 4 failed against an empty component, 2 guards passed | 6 passed             | None.    |
+| Routes         | 10 failed, 16 passed                                 | 87 passed (5 suites) | None.    |
+
+Web: the failure notice was reviewed in light and dark at 390 and 1280 px, on an
+export made with the web session storage temporarily changed to fail and a local
+mock API; the change was reverted and not committed. It showed no sign-in field.
+
+Manual: on 2026-12-02, after this correction, Bruno repeated the device
+sign-out (from the dashboard, from the list with Android back, and with the API
+stopped, including reopening the app) and reported everything as expected, with
+no failure notice. The double storage failure cannot be forced by hand and is
+covered only by the automated tests.
+
 ### Sign-out (S2-18)
 
 Gates run on 2026-12-02 with Node 24 and pnpm 10.24.0, at `ea9fe2d` on top of

@@ -62,5 +62,5 @@
 - [x] 8.2 Red: with the developer, write the failing tests for the provider, the failure notice and the real routes, including the restart with the token still stored, and record the output.
 - [x] 8.3 Green: implement each slice with the minimum code and rerun the same command.
 - [x] 8.4 Refactor, or record that none is needed.
-- [ ] 8.5 Review the failure notice with `citi-distrilux-design` in light and dark color schemes.
-- [ ] 8.6 Consolidation: update the change summary, have the user repeat sign-out on the device, and run the gates.
+- [x] 8.5 Review the failure notice with `citi-distrilux-design` in light and dark color schemes.
+- [x] 8.6 Consolidation: update the change summary, have the user repeat sign-out on the device, and run the gates.
