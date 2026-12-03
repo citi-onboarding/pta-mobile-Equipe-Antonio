@@ -111,6 +111,15 @@ describe("manager numbers API", () => {
         ],
       },
     ],
+    [
+      "week not starting on Monday",
+      {
+        ...weekly,
+        week: { start: "2026-11-24", end: "2026-11-30" },
+        previousWeek: { start: "2026-11-17", end: "2026-11-23" },
+      },
+      overdue,
+    ],
     ["missing body", null, overdue],
   ])(
     "rejects %s instead of showing plausible numbers",
@@ -127,15 +136,15 @@ describe("manager numbers API", () => {
     await expect(getManagerNumbers()).rejects.toThrow();
   });
 
-  it("rejects a valid but stale Recife week", async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({
-        ...weekly,
-        week: { start: "2026-11-16", end: "2026-11-22" },
-        previousWeek: { start: "2026-11-09", end: "2026-11-15" },
-      }),
-    );
+  it("accepts a valid week other than the phone's and keeps the server's period", async () => {
+    // The phone believes it is 10/12, so it would expect 30/11 to 06/12. The
+    // server decides which week is closed (RN-17).
+    jest.setSystemTime(new Date("2026-12-10T14:00:00.000Z"));
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
-    await expect(getManagerNumbers()).rejects.toThrow("last closed week");
+    await expect(getManagerNumbers()).resolves.toMatchObject({
+      week: { start: "2026-11-23", end: "2026-11-29" },
+      weeklyRevenueCents: 18450000,
+    });
   });
 });

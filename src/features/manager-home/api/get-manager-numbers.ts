@@ -1,6 +1,5 @@
 import { httpClient } from "@/services/http";
 
-import { lastClosedWeek } from "../closed-week";
 import { overdueCustomersSchema, weeklyRevenueSchema } from "./schemas";
 
 export type ManagerNumbers = {
@@ -24,14 +23,10 @@ export async function getManagerNumbers(
   ]);
   const weekly = weeklyRevenueSchema.parse(weeklyBody);
   const overdue = overdueCustomersSchema.parse(overdueBody);
+  // The server decides which week is closed (RN-17). The schema checks only
+  // that it is a Monday-to-Sunday week right after the previous one; the
+  // phone's clock may be wrong, or a day ahead around Sunday midnight.
   const updatedAt = new Date();
-  const expectedWeek = lastClosedWeek(updatedAt);
-  if (
-    weekly.week.start !== expectedWeek.start ||
-    weekly.week.end !== expectedWeek.end
-  ) {
-    throw new Error("Portal returned a week other than the last closed week.");
-  }
   const overdueCents = overdue.customers.reduce(
     (total, customer) => total + customer.overdueCents,
     0,
