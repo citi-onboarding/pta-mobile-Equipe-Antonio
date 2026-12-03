@@ -141,7 +141,7 @@ If a previously accepted manager token is available and the app cannot validate 
 
 ### Requirement: Sign out
 
-The app SHALL let the confirmed manager sign out from anywhere in the manager area. Signing out MUST erase the stored token starting at the moment of the request, MUST ask the portal API to revoke the current session while waiting at most three seconds for it, and MUST then return to sign-in whatever the API answered.
+The app SHALL let the confirmed manager sign out from anywhere in the manager area. Signing out MUST erase the stored token starting at the moment of the request, MUST ask the portal API to revoke the current session while waiting at most three seconds for it, and MUST then return to sign-in whatever the API answered, once the stored token has been deleted or overwritten. While the stored token cannot be removed, the app MUST NOT show sign-in or manager content.
 
 #### Scenario: Manager signs out
 
@@ -185,8 +185,23 @@ The app SHALL let the confirmed manager sign out from anywhere in the manager ar
 
 #### Scenario: The stored token cannot be deleted or overwritten
 
-- **WHEN** both deleting and overwriting the stored token fail and the revocation also fails
-- **THEN** the app still closes the session and shows sign-in
+- **WHEN** both deleting and overwriting the stored token fail during sign-out, whatever the API answers
+- **THEN** manager content closes and the app says “Não foi possível apagar o acesso salvo neste aparelho” with “Tentar novamente”, sign-in is not shown, and direct links to sign-in or to either manager destination keep that notice
+
+#### Scenario: Retrying the removal
+
+- **WHEN** the manager chooses “Tentar novamente” while the storage still fails, and again after it works
+- **THEN** each attempt sends one revocation with the same token even on a double activation, says “Saindo…” and reports the action as disabled and busy while pending; a failed attempt keeps the notice and announces it again, and a successful one removes the token and shows sign-in, which remains after a restart
+
+#### Scenario: The session is rejected while the token cannot be removed
+
+- **WHEN** the revocation or a foreground validation reports the session as unauthorized, or the validation reports a role other than manager, while signing out is pending or after it failed
+- **THEN** sign-in is not shown before the stored token has been removed
+
+#### Scenario: Restart with the token still stored
+
+- **WHEN** the app is closed on the failure notice and reopened while the storage still fails
+- **THEN** manager content stays closed with the unverified-session notice while the API is unreachable, and the session is restored if the API still accepts the token
 
 #### Scenario: Signing in again after signing out
 

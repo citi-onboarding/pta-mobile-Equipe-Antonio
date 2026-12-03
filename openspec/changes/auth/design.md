@@ -1,6 +1,6 @@
 ## Context
 
-The mobile app uses Expo Router, the existing `AppProviders` tree, and a central HTTP client that accepts relative or absolute requests. S1-03 and S1-08 (PR #4) are in `develop`, and this change is built on top of them. The S1-01 contract in the sibling backend's `openapi.json` exposes login and current-user validation. PRD US-016 supplies the manager restriction and offline expectations, US-001 supplies the shared credentials feedback, The portal API ends a session after two hours without use (ADR-0001 of `pta-back`, `docs/adr/0001-session-strategy.md`), and the team keeps that value.
+The mobile app uses Expo Router, the existing `AppProviders` tree, and a central HTTP client that accepts relative or absolute requests. S1-03 and S1-08 (PR #4) are in `develop`, and this change is built on top of them. The S1-01 contract in the sibling backend's `openapi.json` exposes login and current-user validation. PRD US-016 supplies the manager restriction and offline expectations, and US-001 supplies the shared credentials feedback. The portal API ends a session after two hours without use (ADR-0001 of `pta-back`, `docs/adr/0001-session-strategy.md`), and the team keeps that value.
 
 ## Goals / Non-Goals
 
@@ -22,12 +22,13 @@ The mobile app uses Expo Router, the existing `AppProviders` tree, and a central
 
 9. **Sign out locally first, then revoke.** `SessionProvider` offers `signOut(revoke)`. The revocation call is injected because providers must not import a feature (R4).
    - The erase of the stored token is queued in the serialized storage queue as soon as “Sair” is tapped, so closing the app during the wait leaves no token on the device. The revocation uses the copy already bound to the HTTP client, and sign-in appears after the API answers or after three seconds.
-   - A rejected delete is followed by an overwrite with an empty value, which restore already treats as no session. If both reject, sign-out still ends at sign-in.
+   - A rejected delete is followed by an overwrite with an empty value, which restore already treats as no session. If both reject, sign-out is not complete: the status becomes `sign-out-failed`, manager content closes and a notice built with `AuthFrame`, the shared `Button`, `text-ink` and `text-ink-muted` offers “Tentar novamente”. The provider keeps the session in memory and bound, so calling `signOut` again is the retry.
+   - While a sign-out is pending or failed, an unauthorized answer or a non-manager role does not publish sign-in by itself: it waits for the outcome of the erase.
    - The session closes only if it is still the one being signed out, so a slow sign-out cannot close a newer session.
    - The auth feature's `logout()` keeps its own three-second deadline in addition to the request timeout, because that timeout ends when the response headers arrive and does not cover reading the body.
    - “Sair” exists only in the confirmed manager area, in a bar at the bottom of the manager layout. The bar consumes the bottom safe-area inset and gives the screens above it a zero bottom inset, so the existing screens stay unchanged. It uses `bg-surface`, `border-line`, `text-ink-muted` and the shared `Button` with `variant="secondary"`.
 
-   Rejected: erasing only after the API answers (closing the app during the wait would keep the token); a button inside each screen (duplicates the action and collides with work on the home screen); changing the HTTP client's timeout for every caller; offering “Sair” on the restoring, offline, unverified or sign-in states.
+   Rejected: erasing only after the API answers (closing the app during the wait would keep the token); a button inside each screen (duplicates the action and collides with work on the home screen); changing the HTTP client's timeout for every caller; offering “Sair” on the restoring, offline, unverified or sign-in states; showing sign-in although the token is still stored (it looks like a completed sign-out and the next start can restore the session); keeping the manager content open with an inline error (the data stays visible after she asked to leave).
 
 ## Risks / Trade-offs
 
@@ -36,7 +37,8 @@ The mobile app uses Expo Router, the existing `AppProviders` tree, and a central
 - A manager who opens the app offline sees no numbers until the connection returns. Accepted while the numbers are samples; the data cache is a later change.
 - The shared HTTP client supports absolute addresses and multiple callers. Check the destination origin and bind unauthorized responses to the session that issued them.
 - Real navigation was verified on top of `develop`, which already contains S1-08. The separate migration owns the v2 presentation.
-- If both deleting and overwriting the token fail while the API is unreachable, the token stays valid on the server until two idle hours pass and the next start would restore it. Accepted.
+- If both deleting and overwriting the token fail, the API does not revoke it and the app is closed on the failure notice, the token stays on the device and the next start restores the session while the server accepts it (until two idle hours pass). Approved by Kaio and Antonio on 2026-12-02.
+- If the API did revoke it but both operations fail and the app restarts, startup gets 401 and shows sign-in through the existing expiry path, which ignores a failed delete: a dead token may remain stored. Approved by Kaio and Antonio on 2026-12-02.
 - With the API unreachable the server session lives until its idle limit, although the device no longer holds the token. Accepted.
 - The secure-storage calls have no deadline: if one never settles, the app stays on “Saindo…” with the action disabled until restarted. Accepted for on-device calls.
 - The bottom-inset override relies on the navigation stack reusing the surrounding safe-area context; verify it on Android and web.
