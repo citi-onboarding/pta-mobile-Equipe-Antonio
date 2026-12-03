@@ -47,6 +47,7 @@ The manager route and risk-list deep link remain. This is a JavaScript dependenc
 - `pnpm format:check`: `All matched files use Prettier code style!`. `pnpm test:coverage --runInBand`: 36 suites and 368 tests passed; statements 96.24%, branches 92.75%, functions 95.07%, lines 97.94%. `pnpm build`: passed; Expo exported Android, iOS and web bundles.
 - `pnpm run doctor`: 19/20 checks passed with network access. The remaining version check reports three pre-existing one-patch differences from the current Expo recommendations (`expo` 58.1.0 vs ~58.1.1, `expo-router` 58.0.33 vs ~58.0.34, `@expo/metro-runtime` 58.0.17 vs ~58.0.18). This change adds only Zod; it does not alter those baseline Expo packages.
 - On an iOS device using Expo Go 58 as reported by Kaio, the local S1-16 API loaded the closed week with zero revenue and zero overdue customers from the empty database; only churn risk carried the sample label. When the API stopped, pull to refresh displayed the retryable refresh error while retaining the prior pair and update time. The two success screenshots supplied for before and after refresh are byte-identical, so they do not independently demonstrate a successful refresh; the automated integration test covers both renewed GETs and the new update time. Android Expo Go and web visual checks remain pending.
+- User-supplied captures: [loaded home](./evidence/s2-17-home-ios.png) and [refresh error with prior values](./evidence/s2-17-refresh-error-ios.png).
 
 ## Related artifacts
 
