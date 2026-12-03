@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   RefreshControl,
   ScrollView,
@@ -76,6 +78,13 @@ export function ManagerHomeScreen({
       : error === "load"
         ? "Não foi possível carregar os números"
         : null;
+
+  // A live region alone is not announced on Android (design D7), so TalkBack
+  // and VoiceOver hear the error as the login screen does. Each new failure,
+  // after a retry or refresh clears the error, is said again.
+  useEffect(() => {
+    if (errorText) AccessibilityInfo.announceForAccessibility(errorText);
+  }, [errorText]);
 
   return (
     <ScrollView

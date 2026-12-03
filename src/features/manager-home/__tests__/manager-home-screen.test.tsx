@@ -73,6 +73,36 @@ describe("ManagerHomeScreen", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["load", undefined, "Não foi possível carregar os números"],
+    ["refresh", OVERVIEW, "Não foi possível atualizar os números"],
+  ] as const)(
+    "has the screen reader say the %s error without the manager moving to it",
+    async (error, overview, message) => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      await renderWithProviders(
+        <ManagerHomeScreen overview={overview} error={error} />,
+      );
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(message);
+    },
+  );
+
+  it("says the error again when a retry fails again, and nothing while loading", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const { rerender } = await renderWithProviders(
+      <ManagerHomeScreen error="load" />,
+    );
+    await rerender(<ManagerHomeScreen loading />);
+    expect(announce).toHaveBeenCalledTimes(1);
+
+    await rerender(<ManagerHomeScreen error="load" />);
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a loaded pair and timestamp visible during a failed refresh", async () => {
     await renderWithProviders(
       <ManagerHomeScreen overview={OVERVIEW} error="refresh" />,
