@@ -302,7 +302,7 @@ describe("SessionProvider signing out", () => {
     );
   });
 
-  it("still signs out when storage and the API all fail", async () => {
+  it("does not complete sign-out while the token cannot be removed", async () => {
     await restoreManager();
     clear.mockRejectedValue(new Error("delete failed"));
     write.mockRejectedValue(new Error("write failed"));
@@ -310,10 +310,72 @@ describe("SessionProvider signing out", () => {
 
     await pressButton("End session");
 
-    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(await screen.findByText("sign-out-failed")).toBeOnTheScreen();
+    expect(screen.queryByText("signed-out")).toBeNull();
     await expect(signingOut).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    clear.mockResolvedValue(undefined);
+    fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
+    await pressButton("End session");
+
+    expect(await screen.findByText("signed-out")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe(
+      "Bearer original-token",
+    );
+    expect(clear).toHaveBeenCalledTimes(2);
   });
+
+  it("waits for the erase outcome when the logout itself answers 401", async () => {
+    await restoreManager();
+    let failDelete!: (reason: Error) => void;
+    clear.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          failDelete = reject;
+        }),
+    );
+    write.mockRejectedValue(new Error("write failed"));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await pressButton("End session");
+
+    expect(screen.queryByText("signed-out")).toBeNull();
+    await act(async () => {
+      failDelete(new Error("delete failed"));
+      await signingOut;
+    });
+    expect(screen.getByText("sign-out-failed")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["a 401", jsonResponse({}, { status: 401 })],
+    ["another role", jsonResponse({ ...user, role: "FINANCE" })],
+  ])(
+    "stays failed when a foreground check answers %s",
+    async (_case, response) => {
+      const subscribe = jest.spyOn(AppState, "addEventListener");
+      await restoreManager();
+      clear.mockRejectedValue(new Error("delete failed"));
+      write.mockRejectedValue(new Error("write failed"));
+      fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+      await pressButton("End session");
+      await act(async () => signingOut);
+      fetchMock.mockResolvedValueOnce(response);
+      const foreground = subscribe.mock.calls.find(
+        ([event]) => event === "change",
+      )?.[1];
+
+      await act(async () => {
+        foreground?.("background");
+        foreground?.("active");
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(screen.queryByText("signed-out")).toBeNull();
+      expect(screen.getByText("sign-out-failed")).toBeOnTheScreen();
+    },
+  );
 
   it("leaves a newer session alone when an old sign-out settles late", async () => {
     await restoreManager();

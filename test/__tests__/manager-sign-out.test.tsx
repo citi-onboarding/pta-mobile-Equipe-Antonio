@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import { AppState } from "react-native";
+import { AccessibilityInfo, AppState } from "react-native";
 
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
@@ -36,16 +36,26 @@ const manager = {
 
 let savedToken: string | null;
 
-beforeEach(() => {
-  savedToken = null;
-
-  readToken.mockReset().mockImplementation(async () => savedToken);
+function repairStorage() {
   writeToken.mockReset().mockImplementation(async (_key, token) => {
     savedToken = token;
   });
   clearToken.mockReset().mockImplementation(async () => {
     savedToken = null;
   });
+}
+
+/** Neither deleting nor overwriting works, so the token stays where it is. */
+function breakStorage() {
+  clearToken.mockRejectedValue(new Error("Unable to delete"));
+  writeToken.mockRejectedValue(new Error("Unable to write"));
+}
+
+beforeEach(() => {
+  savedToken = null;
+
+  readToken.mockReset().mockImplementation(async () => savedToken);
+  repairStorage();
 });
 
 afterEach(() => {
@@ -376,4 +386,227 @@ describe("without a confirmed manager session", () => {
     ).toBeNull();
     expect(logoutRequests()).toHaveLength(0);
   });
+});
+
+describe("a sign-out that cannot remove the token", () => {
+  const TITLE = "Não foi possível apagar o acesso salvo neste aparelho";
+  const offline = () => new TypeError("Network request failed");
+
+  function expectNoSignIn() {
+    const hidden = { includeHiddenElements: true };
+    expect(screen.queryByLabelText("E-mail", hidden)).toBeNull();
+    expect(screen.queryByLabelText("Senha", hidden)).toBeNull();
+  }
+
+  async function expectFailureScreen() {
+    expect(await screen.findByText(TITLE)).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    ).toBeOnTheScreen();
+    expectNoSignIn();
+    expectNoManagerContent();
+  }
+
+  function pressRetry() {
+    return fireEvent.press(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+  }
+
+  async function failToSignOutOffline() {
+    const app = await openWithSavedManager();
+    breakStorage();
+    fetchMock.mockRejectedValueOnce(offline());
+    await pressSignOut();
+    await expectFailureScreen();
+    return app;
+  }
+
+  /** Subscribes before the app mounts; call the result to enter foreground. */
+  function watchForeground() {
+    const subscribe = jest.spyOn(AppState, "addEventListener");
+    return () =>
+      act(async () => {
+        const listener = subscribe.mock.calls.find(
+          ([event]) => event === "change",
+        )?.[1];
+        listener?.("background");
+        listener?.("active");
+      });
+  }
+
+  it.each([
+    {
+      restart: "while the API is unreachable keeps content closed",
+      answer: offline(),
+      shows: "Não foi possível verificar a sessão",
+    },
+    {
+      restart: "with an API that accepts the token restores the session",
+      answer: jsonResponse(manager),
+      shows: "Clientes em risco",
+    },
+  ])(
+    "does not show sign-in, and a restart $restart",
+    async ({ answer, shows }) => {
+      const app = await failToSignOutOffline();
+      expect(savedToken).toBe(sessionToken);
+      for (const path of ["/login", "/", "/churn-risk"] as const) {
+        await act(async () => router.push(path));
+        await expectFailureScreen();
+      }
+      await app.unmount();
+      if (answer instanceof Error) fetchMock.mockRejectedValueOnce(answer);
+      else fetchMock.mockResolvedValueOnce(answer);
+
+      await openApp();
+
+      expect(await screen.findByText(shows)).toBeOnTheScreen();
+      expect(screen.queryByText("Clientes em risco") !== null).toBe(
+        shows === "Clientes em risco",
+      );
+      expectNoSignIn();
+      expect(savedToken).toBe(sessionToken);
+      expect(fetchMock.mock.lastCall?.[1].headers).toHaveProperty(
+        "Authorization",
+        `Bearer ${sessionToken}`,
+      );
+    },
+  );
+
+  it("retries until the token is gone, one revocation at a time", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const spoken = () =>
+      announce.mock.calls.filter(([text]) => text === TITLE).length;
+    const app = await failToSignOutOffline();
+    const spokenOnce = spoken();
+
+    fetchMock.mockRejectedValueOnce(offline());
+    await pressRetry();
+    await expectFailureScreen();
+    expect(spoken()).toBe(spokenOnce + 1);
+
+    const reply = holdNextResponse();
+    await pressRetry();
+    await pressRetry();
+    expect(logoutRequests()).toHaveLength(3);
+    const button = screen.getByRole("button", { name: "Tentar novamente" });
+    expect(button).toBeDisabled();
+    expect(button).toBeBusy();
+    expect(screen.getByText("Saindo…")).toHaveProp(
+      "accessibilityLiveRegion",
+      "polite",
+    );
+    await act(async () => reply(jsonResponse(null, { status: 204 })));
+    await expectFailureScreen();
+
+    repairStorage();
+    answerLogout();
+    await pressRetry();
+
+    await expectSignedOut(app);
+    expect(savedToken).toBeNull();
+    expect(logoutRequests()).toHaveLength(4);
+    expect(logoutRequests()[3].headers).toHaveProperty(
+      "Authorization",
+      `Bearer ${sessionToken}`,
+    );
+    await app.unmount();
+    await expectSignedOut(await openApp());
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === currentUserUrl),
+    ).toHaveLength(1);
+  });
+
+  it.each([204, 401, 500])(
+    "ends on the failure notice when the logout answers %i",
+    async (status) => {
+      await openWithSavedManager();
+      breakStorage();
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(status === 204 ? null : {}, { status }),
+      );
+
+      await pressSignOut();
+
+      await expectFailureScreen();
+      expect(savedToken).toBe(sessionToken);
+    },
+  );
+
+  it("ends on the failure notice when the logout gets no answer", async () => {
+    jest.useFakeTimers();
+    const app = await openWithSavedManager();
+    breakStorage();
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => {
+            const error = new Error("Aborted");
+            error.name = "AbortError";
+            reject(error);
+          });
+        }),
+    );
+
+    await pressSignOut();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2_999);
+    });
+    expectNoSignIn();
+    expect(app.pathname()).toBe("/");
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1);
+    });
+
+    await expectFailureScreen();
+  });
+
+  it("shows no sign-in on a 401 while the erase is still unsettled", async () => {
+    const app = await openWithSavedManager();
+    breakStorage();
+    let failDelete!: (reason: Error) => void;
+    clearToken.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          failDelete = reject;
+        }),
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await pressSignOut();
+
+    expectNoSignIn();
+    expect(app.pathname()).toBe("/");
+    await act(async () => failDelete(new Error("Unable to delete")));
+    await expectFailureScreen();
+  });
+
+  it.each([
+    ["a 401", jsonResponse({}, { status: 401 })],
+    ["another role", jsonResponse({ ...manager, role: "FINANCE" })],
+  ])(
+    "shows no sign-in when a foreground check answers %s",
+    async (_case, answer) => {
+      const enterForeground = watchForeground();
+      await openWithSavedManager();
+      breakStorage();
+      const reply = holdNextResponse();
+      await pressSignOut();
+
+      fetchMock.mockResolvedValueOnce(answer);
+      await enterForeground();
+      expectNoSignIn();
+      await act(async () => reply(jsonResponse(null, { status: 204 })));
+      await expectFailureScreen();
+
+      fetchMock.mockResolvedValueOnce(answer);
+      await enterForeground();
+
+      await expectFailureScreen();
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === currentUserUrl),
+      ).toHaveLength(3);
+    },
+  );
 });
