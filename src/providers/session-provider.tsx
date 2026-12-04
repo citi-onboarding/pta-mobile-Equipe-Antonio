@@ -21,6 +21,7 @@ type SessionStatus =
 
 type SessionContextValue = {
   status: SessionStatus;
+  sessionExpired: boolean;
   signIn: (token: string) => Promise<void>;
   retry: () => void;
 };
@@ -30,6 +31,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const online = useIsOnline();
   const [status, setStatus] = useState<SessionStatus>("restoring");
+  const [sessionExpired, setSessionExpired] = useState(false);
   const candidate = useRef<Session | null>(null);
   const confirmed = useRef<Session | null>(null);
   const validating = useRef<Session | null>(null);
@@ -46,13 +48,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const invalidate = useCallback(
-    (session: Session) => {
+    (session: Session, expired = false) => {
       if (candidate.current !== session) return;
 
       candidate.current = null;
       confirmed.current = null;
       unbind.current?.();
       unbind.current = undefined;
+      setSessionExpired(expired);
       setStatus("signed-out");
       // In-memory access closes immediately. If native deletion fails, a later
       // startup still needs to validate the saved token with the API.
@@ -67,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       confirmed.current = session;
       unbind.current?.();
       unbind.current = bindHttpSession(session.token, () =>
-        invalidate(session),
+        invalidate(session, true),
       );
       setStatus("authenticated");
     },
@@ -95,7 +98,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (candidate.current !== session) return;
 
         if (error instanceof HttpError && error.status === 401) {
-          invalidate(session);
+          invalidate(session, true);
         } else if (confirmed.current !== session) {
           setStatus(connection.current === false ? "offline" : "unavailable");
         }
@@ -191,6 +194,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       if (!mounted.current) return;
       candidate.current = session;
+      setSessionExpired(false);
       authenticate(session);
     },
     [authenticate, updateStorage],
@@ -205,7 +209,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [validate]);
 
   return (
-    <SessionContext.Provider value={{ status, signIn, retry }}>
+    <SessionContext.Provider value={{ status, sessionExpired, signIn, retry }}>
       {children}
     </SessionContext.Provider>
   );

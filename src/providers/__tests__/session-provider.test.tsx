@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { AppState, Pressable, Text } from "react-native";
 
 import { env } from "@/config/env";
+import { LoginScreen } from "@/features/auth";
 import { httpClient } from "@/services/http";
 import { setConnection } from "@test/mocks/connection";
 import { jsonResponse, mockFetch, textResponse } from "@test/mocks/http";
@@ -43,6 +44,35 @@ function SessionProbe() {
   );
 }
 
+function LoginTransitionProbe() {
+  const { status, signIn, sessionExpired } = useSession();
+  return status === "signed-out" ? (
+    <LoginScreen onSignIn={signIn} sessionExpired={sessionExpired} />
+  ) : (
+    <Text>{status}</Text>
+  );
+}
+
+function ExpiryProbe() {
+  const { status, signIn, sessionExpired } = useSession();
+  return (
+    <>
+      <Text>{`${status}, ${sessionExpired ? "expired" : "not expired"}`}</Text>
+      <Pressable accessibilityRole="button" onPress={() => signIn("new-token")}>
+        <Text>Start session</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function renderLoginTransition() {
+  return renderWithProviders(
+    <SessionProvider>
+      <LoginTransitionProbe />
+    </SessionProvider>,
+  );
+}
+
 function renderSession() {
   return renderWithProviders(
     <SessionProvider>
@@ -58,6 +88,69 @@ async function restoreManager() {
 }
 
 describe("SessionProvider", () => {
+  it("returns to login with an expired-session message after dashboard 401", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(user));
+    await renderWithProviders(
+      <SessionProvider>
+        <LoginTransitionProbe />
+      </SessionProvider>,
+    );
+    expect(await screen.findByText("authenticated")).toBeOnTheScreen();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await act(async () => {
+      await httpClient
+        .get("/api/v1/sales-dashboard/weekly-revenue")
+        .catch(() => {});
+    });
+
+    expect(
+      await screen.findByText("Sessão vencida. Entre novamente."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeOnTheScreen();
+    expect(clear).toHaveBeenCalledWith("distrilux.manager.session");
+  });
+
+  it("says the session expired when the saved token gets 401 on opening", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await renderLoginTransition();
+
+    expect(
+      await screen.findByText("Sessão vencida. Entre novamente."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeOnTheScreen();
+  });
+
+  it("does not say the session expired when the saved token has another role", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...user, role: "FINANCE" }));
+    await renderLoginTransition();
+
+    expect(
+      await screen.findByRole("button", { name: "Entrar" }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText("Sessão vencida. Entre novamente."),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("clears the expired-session notice after signing in again", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await renderWithProviders(
+      <SessionProvider>
+        <ExpiryProbe />
+      </SessionProvider>,
+    );
+    expect(await screen.findByText("signed-out, expired")).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Start session" }),
+    );
+
+    expect(
+      await screen.findByText("authenticated, not expired"),
+    ).toBeOnTheScreen();
+  });
+
   it("waits for current-user validation before attaching the restored token", async () => {
     let reply!: (response: ReturnType<typeof jsonResponse>) => void;
     fetchMock.mockImplementationOnce(
