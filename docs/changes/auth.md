@@ -70,6 +70,10 @@ destinations, let her sign out, and return to sign-in when the session expires.
   whatever the answer, once the token is off the device. The app stays at sign-in
   after a restart.
 - While signing out the app shows “Saindo…” and ignores further taps.
+- Signing out never shows “Sessão vencida. Entre novamente.”, even when the
+  logout or another request answers 401 meanwhile
+  (`test/__tests__/manager-sign-out.test.tsx` and
+  `src/providers/__tests__/session-provider.test.tsx`).
 - If the stored token cannot be deleted, it is overwritten with an empty value,
   which counts as no session.
 - If both fail, sign-in is not shown: manager content closes and the app says

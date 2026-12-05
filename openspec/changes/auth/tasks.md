@@ -64,3 +64,7 @@
 - [x] 8.4 Refactor, or record that none is needed.
 - [x] 8.5 Review the failure notice with `citi-distrilux-design` in light and dark color schemes.
 - [x] 8.6 Consolidation: update the change summary, have the user repeat sign-out on the device, and run the gates.
+
+## 9. Merge with the S2-17 manager home (Antonio's review)
+
+- [x] 9.1 Merge `develop` (S2-17), keep both the expired-session notice and sign-out in the provider and the sign-in route, queue the home readings in the sign-out route tests, and cover a 401 while signing out without the expired-session notice, with the red output recorded in the pull request.

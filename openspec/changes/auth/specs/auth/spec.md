@@ -158,6 +158,11 @@ The app SHALL let the confirmed manager sign out from anywhere in the manager ar
 - **WHEN** the revocation fails on the network, receives a server error or is answered as unauthorized
 - **THEN** the stored token is erased, sign-in is shown and the token is not written to any log
 
+#### Scenario: A 401 while signing out is not an expired session
+
+- **WHEN** the revocation, a foreground validation or a dashboard refresh answers unauthorized while signing out is pending
+- **THEN** the app ends at sign-in once the stored token is removed, without saying “Sessão vencida. Entre novamente.”
+
 #### Scenario: Revocation gets no answer
 
 - **WHEN** the API does not answer the revocation
