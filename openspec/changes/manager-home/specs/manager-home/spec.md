@@ -169,32 +169,47 @@ While the numbers are not served by the portal API, the app SHALL show fixed sam
 
 ### Requirement: No-connection notice
 
-The app SHALL tell the manager when the phone has no internet connection, SHALL have the screen reader say so once when the connection is lost, and SHALL keep the indicators and the update time on screen. It SHALL NOT warn while the connection state is still unknown. On Android the state comes from the operating system, which reports both a lost connection and a network that is connected but cannot reach the internet; on iOS it comes from the operating system's connection state; on the web it comes from the browser's online status.
+The app SHALL announce a lost connection once and preserve any complete reading already loaded in memory, including its original update time. If the initial reading fails at the transport level without a pair in memory, the app SHALL show the saved aggregate reading when available with its dated connection notice and retry feedback, even when connectivity is reported as online or unknown. The app SHALL keep this dated view until a complete reading succeeds. Android, iOS and web use their respective connectivity reports.
 
-#### Scenario: Phone without internet
+#### Scenario: Phone without internet after a complete reading
 
-- **WHEN** the phone has no internet connection
-- **THEN** the app shows "Sem conexão" and "Mostrando os últimos números carregados." as an alert, and still shows the four indicators and the update time
+- **WHEN** the phone loses connection after a complete reading
+- **THEN** the app shows “Sem conexão” and “Mostrando os últimos números carregados.” as an alert and keeps the original indicators and update time
+
+#### Scenario: Phone without internet before a complete reading
+
+- **WHEN** the initial load fails at the transport level and no saved or in-memory pair is available
+- **THEN** the app offers the existing retryable error feedback without inventing figures
 
 #### Scenario: Network without internet on Android
 
-- **WHEN** an Android phone is connected to a Wi-Fi or mobile network and the operating system reports that the internet cannot be reached
-- **THEN** the app shows the "Sem conexão" notice
+- **WHEN** Android reports that a connected network cannot reach the internet
+- **THEN** the app shows the connection notice with the most recent available reading
 
 #### Scenario: Screen reader announcement
 
-- **WHEN** the connection is lost
-- **THEN** the screen reader says "Sem conexão. Mostrando os últimos números carregados." once, without the manager moving to the notice, and does not say it again while the phone stays offline
+- **WHEN** connection is lost after a complete reading
+- **THEN** the app announces the notice once while the connection remains lost, without requiring the manager to move focus
 
 #### Scenario: Connection returns
 
-- **WHEN** the phone was offline and the connection comes back
-- **THEN** the "Sem conexão" notice disappears
+- **WHEN** connectivity returns
+- **THEN** the connection-only notice clears, and any dated notice attached to saved figures remains until a successful load
 
 #### Scenario: Connection state unknown
 
-- **WHEN** the connection state has not been determined yet
-- **THEN** the app does not show "Sem conexão"
+- **WHEN** connectivity has not been determined and no transport failure has occurred
+- **THEN** the app does not display a connection notice
+
+#### Scenario: Transport failure and successful retry (T04, T06)
+
+- **WHEN** the initial dashboard load times out or fails on the network without an in-memory pair and the manager retries successfully
+- **THEN** the app first shows the saved figures and their dated notice once alongside the load error and retry action, then replaces them with the new figures and ordinary update time
+
+#### Scenario: HTTP or response validation failure (T05)
+
+- **WHEN** the initial dashboard load receives 401, another HTTP error or an invalid response
+- **THEN** the app never introduces a saved reading because of that failure
 
 ### Requirement: Money formatting
 

@@ -18,3 +18,8 @@ export function describeUpdateTime(updatedAt: Date, now: Date): string {
     ? `atualizado às ${time}`
     : `atualizado em ${formatDayMonth(updatedAt)} às ${time}`;
 }
+
+export function describeFetchedTime(fetchedAt: Date): string {
+  const time = formatClockTime(fetchedAt).replace(":", "h");
+  return `números de ${formatDayMonth(fetchedAt)} às ${time}`;
+}

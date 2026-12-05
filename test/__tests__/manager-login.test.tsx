@@ -4,6 +4,7 @@ import { AccessibilityInfo } from "react-native";
 
 import { env } from "@/config/env";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { mockSecureStore } from "@test/mocks/secure-store";
 import { act, fireEvent, screen, waitFor } from "@test/render";
 
 jest.mock("@/styles/global.css", () => ({}));
@@ -14,6 +15,7 @@ jest.mock(
 );
 
 const fetchMock = mockFetch();
+const { session } = mockSecureStore();
 const loginUrl = `${env.apiBaseUrl}/api/v1/auth/login`;
 const credentials = {
   email: "manager@example.test",
@@ -89,8 +91,8 @@ describe("manager sign-in", () => {
 
     await waitFor(() => expect(app.pathname()).toBe("/"));
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
-    expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+    expect(session.write).toHaveBeenCalledTimes(1);
+    expect(session.write).toHaveBeenCalledWith(
       "distrilux.manager.session",
       "test-session",
       { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
@@ -110,7 +112,7 @@ describe("manager sign-in", () => {
       ).toBeOnTheScreen();
       expect(app.pathname()).toBe("/login");
       expect(screen.queryByText("Clientes em risco")).toBeNull();
-      expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+      expect(session.write).not.toHaveBeenCalled();
       expect(screen.getByLabelText("E-mail")).toHaveProp("value", "");
       expect(screen.getByLabelText("Senha")).toHaveProp("value", "");
     },
