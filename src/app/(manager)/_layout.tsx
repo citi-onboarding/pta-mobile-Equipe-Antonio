@@ -1,6 +1,7 @@
 import { Redirect, Stack } from "expo-router";
 
 import { SessionFeedback, SignOutBar, SignOutFailed } from "@/features/auth";
+import { OfflineFigures } from "@/features/manager-home";
 import { useSession } from "@/providers";
 
 export default function ManagerLayout() {
@@ -20,5 +21,13 @@ export default function ManagerLayout() {
   if (status === "sign-out-failed")
     return <SignOutFailed onSignOut={signOut} />;
 
+  if (status === "offline") {
+    return (
+      <OfflineFigures
+        onRetry={retry}
+        fallback={<SessionFeedback status={status} onRetry={retry} />}
+      />
+    );
+  }
   return <SessionFeedback status={status} onRetry={retry} />;
 }

@@ -1,4 +1,3 @@
-import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import {
   act,
@@ -12,6 +11,7 @@ import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
 import { queueDashboardResponses } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { mockSecureStore } from "@test/mocks/secure-store";
 import { waitFor } from "@test/render";
 
 /**
@@ -33,8 +33,8 @@ jest.mock(
 );
 
 const fetchMock = mockFetch();
-const readToken = jest.mocked(SecureStore.getItemAsync);
-const clearToken = jest.mocked(SecureStore.deleteItemAsync);
+const { session } = mockSecureStore();
+const { read: readToken, clear: clearToken } = session;
 const BACK = "Voltar para a tela inicial";
 const COUNTS = /^\d+ alto · \d+ médio$/;
 const manager = {
@@ -44,8 +44,7 @@ const manager = {
 };
 
 beforeEach(() => {
-  readToken.mockReset().mockResolvedValue("churn-risk-manager-token");
-  clearToken.mockReset().mockResolvedValue(undefined);
+  session.value = "churn-risk-manager-token";
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
 });
 

@@ -1,0 +1,126 @@
+---
+change_id: manager-home-offline-figures
+date: 2026-12-04
+status: in-progress
+owners: [Alam Guilherme Tavares Menezes]
+tags: [mobile, manager-home, auth, offline]
+related_adrs: [ADR-0002, ADR-0004]
+openspec_change: openspec/changes/manager-home-offline-figures/
+---
+
+# Keep the manager's latest totals available offline
+
+## Objective
+
+Meet US-016 by allowing the manager to see her last complete revenue and
+overdue totals, with their original fetch time, when the connection fails.
+
+## Change made
+
+Native SecureStore holds a versioned record containing only the reported
+closed-week dates, aggregate amounts and counts, and the original fetch instant.
+Web uses page memory. The store validates reads, serializes operations, and
+invalidates older request tickets when erasure starts.
+
+The session provider erases figures when access ends or changes. Token removal
+and navigation are independent of figure erasure. A replacement sign-in waits
+for erasure before accepting the new token.
+
+## Resulting behavior
+
+- Offline restoration with a saved token shows available aggregates with the
+  dated alert and retry. Protected content and navigation stay closed.
+- Without readable saved figures, offline restoration shows connection
+  feedback and retry. Online verification keeps figures hidden.
+- On a confirmed dashboard, a transport failure can show the saved pair if no
+  pair is already in memory. A successful retry replaces the saved view.
+- Sign-out, invalidation, a rejected role, and startup without a readable
+  token remove access to the snapshot. The next sign-in requires cleanup.
+
+## Impact
+
+The change modifies the authentication gate and applies to Android, iOS, and
+web. The dashboard and at-risk deep links retain their normal behavior after
+validation. Browser reload clears the snapshot. Existing API contracts,
+environment settings, native permissions, and package pins are unchanged.
+The production change ships as JavaScript only. The dated alert is announced
+once when shown with stored figures.
+
+## Validations executed
+
+Base: local `develop` at `f6f2804` with S2-18 PR commit `2901af1` integrated
+locally by requester authorization. Before opening the PR, only the S2-19
+change was reapplied to develop at `1ada4a5`, which contains the merged S2-18.
+
+| Command                                                                                                                                                                                                                                 | Observed output                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`                                                                                                                                                                                                        | `Lockfile is up to date, resolution step is skipped` and `Done in 7m 4.9s using pnpm v10.24.0`.                                                                                                                                                                                                                |
+| `pnpm test test/__tests__/manager-session.test.tsx test/__tests__/manager-sign-out.test.tsx src/features/manager-home/__tests__/update-time.test.ts --runInBand -t 'offline aggregate presentation\|offline fetch time\|T11\|T12\|T13'` | `Test Suites: 3 passed, 3 total`; `Tests: 53 skipped, 25 passed, 78 total`.                                                                                                                                                                                                                                    |
+| `pnpm format:check`                                                                                                                                                                                                                     | `All matched files use Prettier code style!`                                                                                                                                                                                                                                                                   |
+| `pnpm verify`                                                                                                                                                                                                                           | TypeScript and lint exited successfully. Jest reported `45 passed, 45 total` suites and `487 passed, 487 total` tests. Tooling reported `pass 29`; strict OpenSpec reported `Totals: 6 passed, 0 failed (6 items)`; the skills check passed. Jest reported that it force-exited one worker after the test run. |
+| `pnpm test:coverage`                                                                                                                                                                                                                    | Parallel run: `1 failed, 486 passed, 487 total`. A login test hit Jest's 5-second timeout.                                                                                                                                                                                                                     |
+| `pnpm test:coverage --runInBand`                                                                                                                                                                                                        | `45 passed, 45 total` suites and `487 passed, 487 total` tests. Statements 97.28%, branches 93.89%, functions 96.37%, lines 98.35%.                                                                                                                                                                            |
+| `pnpm build`                                                                                                                                                                                                                            | Android, iOS, and web bundled successfully with the public CI configuration. `Exported: dist`.                                                                                                                                                                                                                 |
+| `pnpm run doctor`                                                                                                                                                                                                                       | `19/20 checks passed. 1 checks failed.` Expo expected patch upgrades for `@expo/metro-runtime`, `expo`, and `expo-router`. The manifests and lockfile match `develop`. The requester authorized proceeding with this result recorded.                                                                          |
+
+After the Gate 2 fixes, the targeted suite reported `13 passed` tests across
+three suites. `pnpm format:check` passed and `pnpm verify` reported
+`45 passed, 45 total` suites, `491 passed, 491 total` tests, 29 tooling
+tests passing, and six valid OpenSpec changes. Jest again reported a worker
+termination warning. `pnpm test:coverage --runInBand` reported
+`491 passed, 491 total` tests with 97.30% statements, 93.73% branches,
+96.37% functions, and 98.36% lines. `pnpm build` bundled Android, iOS,
+and web and reported `Exported: dist`.
+
+The web export was exercised in Microsoft Edge with synthetic API responses
+at 360 × 800 and 412 × 915 in light and dark. In all four configurations,
+the loaded aggregate values and original update time remained visible when
+the network was disabled, the offline notice cleared on reconnection, and
+a page reload returned to sign-in without figures. All four layouts had no
+horizontal overflow, and screenshots were captured with synthetic data.
+
+On a physical Android device using Expo Go and the synthetic LAN API, the
+manager signed in and loaded the dashboard. In airplane mode the open app
+kept R$ 184.500,00 and 12 overdue customers on screen. A manual refresh
+showed the retryable network error and preserved the same totals. Expo Go
+could not reopen the project without reaching Metro, so this check does not
+establish persistence across a native restart. The footer was partly clipped
+above the sign-out bar in the supplied screenshot, and the tester reported
+difficulty scrolling to it.
+
+The native Android airplane-mode restart and sign-out, Android at two sizes
+and in both themes, and the airplane-mode screenshot for the PR are pending.
+There was no connected Android device, Android SDK, or installed Android
+emulator available on this host. iOS device verification is unavailable on
+Windows. CI is pending.
+
+The first independent Gate 2 review returned FAIL against `develop`
+(`f6f2804`) and the full local working tree. The follow-up review returned
+**PASS** after the app began revalidating across unknown connection states,
+kept the dated reading through failed retries, and strengthened T02, T05,
+T15, and T17. The planning prompt still records Gate 1 as pending.
+
+## Related artifacts
+
+- [Proposal](../../openspec/changes/manager-home-offline-figures/proposal.md)
+- [Design](../../openspec/changes/manager-home-offline-figures/design.md)
+- [Authentication specification](../../openspec/changes/manager-home-offline-figures/specs/auth/spec.md)
+- [Manager home specification](../../openspec/changes/manager-home-offline-figures/specs/manager-home/spec.md)
+- [Tasks](../../openspec/changes/manager-home-offline-figures/tasks.md)
+- [ADR-0004: Retain manager aggregates for offline restoration](../adr/0004-mobile-offline-figures.md)
+- [ADR-0002: Centralize the mobile manager session](../adr/0002-mobile-manager-session.md)
+
+## Usage
+
+Load the manager dashboard with a validated session. With a saved token and
+no connection, reopen the native app to see the last aggregate reading and
+its original fetch time. Use **Tentar novamente** to retry session validation.
+
+## Implementation notes
+
+An ADR is warranted because offline restoration changes a durable storage and
+authorization boundary and defines privacy and lifecycle invariants. ADR-0004
+records those decisions. A remotely revoked session can still display its
+last aggregates while the device remains offline. If native storage refuses
+both deletion and overwrite for both the token and the snapshot, an offline
+restart can expose that snapshot.
