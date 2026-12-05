@@ -4,10 +4,11 @@ import { LoginScreen, SessionFeedback, SignOutFailed } from "@/features/auth";
 import { useSession } from "@/providers";
 
 export default function LoginRoute() {
-  const { status, signIn, signOut, retry } = useSession();
+  const { status, sessionExpired, signIn, signOut, retry } = useSession();
 
   if (status === "authenticated") return <Redirect href="/" />;
-  if (status === "signed-out") return <LoginScreen onSignIn={signIn} />;
+  if (status === "signed-out")
+    return <LoginScreen onSignIn={signIn} sessionExpired={sessionExpired} />;
 
   if (status === "sign-out-failed")
     return <SignOutFailed onSignOut={signOut} />;

@@ -35,3 +35,23 @@ export function weekOverWeekPercent(
 export function formatPercent(percent: number): string {
   return percent > 0 ? `+${percent}%` : `${percent}%`;
 }
+
+/** Signed percentage rounded to one decimal, represented in tenths. */
+export function weekOverWeekTenths(
+  currentCents: number,
+  previousCents: number,
+): number | null {
+  if (previousCents <= 0) return null;
+  const difference = currentCents - previousCents;
+  const scaled = Math.abs(difference) * 1_000;
+  const remainder = scaled % previousCents;
+  const whole = (scaled - remainder) / previousCents;
+  const rounded = remainder * 2 >= previousCents ? whole + 1 : whole;
+  return difference < 0 ? -rounded : rounded;
+}
+
+export function formatPercentTenths(tenths: number): string {
+  const absolute = Math.abs(tenths);
+  const value = `${Math.floor(absolute / 10)},${absolute % 10}%`;
+  return tenths > 0 ? `+${value}` : tenths < 0 ? `-${value}` : value;
+}

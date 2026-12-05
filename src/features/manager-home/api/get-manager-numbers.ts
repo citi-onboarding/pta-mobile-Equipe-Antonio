@@ -1,0 +1,45 @@
+import { httpClient } from "@/services/http";
+
+import { overdueCustomersSchema, weeklyRevenueSchema } from "./schemas";
+
+export type ManagerNumbers = {
+  week: { start: string; end: string };
+  weeklyRevenueCents: number;
+  previousWeeklyRevenueCents: number;
+  lateCustomers: { count: number; overdueCents: number };
+  updatedAt: Date;
+};
+
+export async function getManagerNumbers(
+  signal?: AbortSignal,
+): Promise<ManagerNumbers> {
+  const [weeklyBody, overdueBody] = await Promise.all([
+    httpClient.get<unknown>("/api/v1/sales-dashboard/weekly-revenue", {
+      signal,
+    }),
+    httpClient.get<unknown>("/api/v1/sales-dashboard/overdue-customers", {
+      signal,
+    }),
+  ]);
+  const weekly = weeklyRevenueSchema.parse(weeklyBody);
+  const overdue = overdueCustomersSchema.parse(overdueBody);
+  // The server decides which week is closed (RN-17). The schema checks only
+  // that it is a Monday-to-Sunday week right after the previous one; the
+  // phone's clock may be wrong, or a day ahead around Sunday midnight.
+  const updatedAt = new Date();
+  const overdueCents = overdue.customers.reduce(
+    (total, customer) => total + customer.overdueCents,
+    0,
+  );
+  if (!Number.isSafeInteger(overdueCents)) {
+    throw new Error("Overdue total exceeds safe integer precision.");
+  }
+
+  return {
+    week: weekly.week,
+    weeklyRevenueCents: weekly.totalCents,
+    previousWeeklyRevenueCents: weekly.previousTotalCents,
+    lateCustomers: { count: overdue.customers.length, overdueCents },
+    updatedAt,
+  };
+}
