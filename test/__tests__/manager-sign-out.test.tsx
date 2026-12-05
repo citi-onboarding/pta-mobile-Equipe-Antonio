@@ -6,6 +6,7 @@ import { AccessibilityInfo, AppState } from "react-native";
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
 import { setConnection } from "@test/mocks/connection";
+import { queueDashboardResponses } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, fireEvent, screen, waitFor } from "@test/render";
 
@@ -28,6 +29,7 @@ const sessionToken = "saved-manager-token";
 const newToken = "new-manager-token";
 const currentUserUrl = `${env.apiBaseUrl}/api/v1/auth/me`;
 const logoutUrl = `${env.apiBaseUrl}/api/v1/auth/logout`;
+const expiredNotice = "Sessão vencida. Entre novamente.";
 const manager = {
   id: "219c9d13-31a3-49f5-8d28-30b0c933428d",
   email: "manager@example.test",
@@ -70,11 +72,17 @@ async function openApp(initialUrl = "/") {
   return { pathname: () => app.getPathname(), unmount: app.unmount };
 }
 
+/**
+ * Home asks for its readings as soon as it mounts, so they are queued before
+ * the app opens; queued later, a home reading would take the logout answer.
+ */
 async function openWithSavedManager() {
   savedToken = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+  queueDashboardResponses(fetchMock);
   const app = await openApp();
   expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   return app;
 }
 
@@ -87,6 +95,7 @@ async function signInAgain() {
   fetchMock.mockResolvedValueOnce(
     jsonResponse({ token: newToken, user: manager }),
   );
+  queueDashboardResponses(fetchMock);
   await fireEvent.changeText(screen.getByLabelText("E-mail"), manager.email);
   await fireEvent.changeText(
     screen.getByLabelText("Senha"),
@@ -94,6 +103,7 @@ async function signInAgain() {
   );
   await fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
   expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
 }
 
 function pressSignOut() {
@@ -114,6 +124,12 @@ function holdNextResponse() {
       }),
   );
   return (response: ReturnType<typeof jsonResponse>) => reply(response);
+}
+
+function currentUserRequests(): RequestInit[] {
+  return fetchMock.mock.calls
+    .filter(([url]) => url === currentUserUrl)
+    .map(([, request]) => request);
 }
 
 function logoutRequests(): RequestInit[] {
@@ -185,6 +201,8 @@ describe("manager sign-out", () => {
       await pressSignOut();
 
       await expectSignedOut(app);
+      // Leaving on purpose is not an expired session, even on a 401.
+      expect(screen.queryByText(expiredNotice)).toBeNull();
       expect(logoutRequests()).toHaveLength(1);
       expect(savedToken).toBeNull();
       const logged = consoleSpies
@@ -302,7 +320,8 @@ describe("manager sign-out", () => {
     await app.unmount();
 
     await expectSignedOut(await openApp());
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Only the first opening checked the token; the restart asks nothing.
+    expect(currentUserRequests()).toHaveLength(1);
   });
 
   it("allows signing in and out again with the new token", async () => {
@@ -341,12 +360,32 @@ describe("manager sign-out", () => {
       foreground?.("active");
     });
     await expectSignedOut(app);
+    expect(screen.queryByText(expiredNotice)).toBeNull();
     await signInAgain();
     await act(async () => reply(jsonResponse(null, { status: 204 })));
 
     expect(app.pathname()).toBe("/");
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
     expect(savedToken).toBe(newToken);
+  });
+
+  it("shows no expired-session notice when a home refresh answers 401 while signing out", async () => {
+    const app = await openWithSavedManager();
+    const reply = holdNextResponse();
+    await pressSignOut();
+    expect(logoutRequests()).toHaveLength(1);
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    const refreshControl =
+      screen.getByTestId("manager-home").props.refreshControl;
+    await act(async () => refreshControl.props.onRefresh());
+
+    await expectSignedOut(app);
+    expect(screen.queryByText(expiredNotice)).toBeNull();
+    await act(async () => reply(jsonResponse(null, { status: 204 })));
+    expect(screen.queryByText(expiredNotice)).toBeNull();
+    expect(savedToken).toBeNull();
   });
 });
 
@@ -457,17 +496,25 @@ describe("a sign-out that cannot remove the token", () => {
       }
       await app.unmount();
       if (answer instanceof Error) fetchMock.mockRejectedValueOnce(answer);
-      else fetchMock.mockResolvedValueOnce(answer);
+      else {
+        fetchMock.mockResolvedValueOnce(answer);
+        queueDashboardResponses(fetchMock);
+      }
 
       await openApp();
 
       expect(await screen.findByText(shows)).toBeOnTheScreen();
+      if (!(answer instanceof Error)) {
+        expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+      }
       expect(screen.queryByText("Clientes em risco") !== null).toBe(
         shows === "Clientes em risco",
       );
       expectNoSignIn();
       expect(savedToken).toBe(sessionToken);
-      expect(fetchMock.mock.lastCall?.[1].headers).toHaveProperty(
+      const checks = currentUserRequests();
+      expect(checks).toHaveLength(2);
+      expect(checks[1].headers).toHaveProperty(
         "Authorization",
         `Bearer ${sessionToken}`,
       );

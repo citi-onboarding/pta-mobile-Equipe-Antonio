@@ -35,11 +35,12 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 function SessionProbe() {
-  const { status, signIn, signOut, retry } = useSession();
+  const { status, sessionExpired, signIn, signOut, retry } = useSession();
 
   return (
     <>
       <Text>{status}</Text>
+      <Text>{sessionExpired ? "expired notice" : "no expired notice"}</Text>
       <Pressable accessibilityRole="button" onPress={retry}>
         <Text>Retry</Text>
       </Pressable>
@@ -439,6 +440,18 @@ describe("SessionProvider signing out", () => {
       await signingOut;
     });
     expect(screen.getByText("sign-out-failed")).toBeOnTheScreen();
+  });
+
+  it("signs out without the expired-session notice when the logout answers 401", async () => {
+    await restoreManager();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await pressButton("End session");
+    await act(async () => signingOut);
+
+    expect(screen.getByText("signed-out")).toBeOnTheScreen();
+    expect(screen.getByText("no expired notice")).toBeOnTheScreen();
+    expect(clear).toHaveBeenCalledWith("distrilux.manager.session");
   });
 
   it.each([
