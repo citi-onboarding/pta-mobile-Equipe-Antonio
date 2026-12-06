@@ -8,8 +8,9 @@ const reading = {
   previousWeeklyRevenueCents: 16113537,
   lateCustomers: { count: 12, overdueCents: -10000 },
   fetchedAt: "2026-11-30T17:32:00.000Z",
+  sessionActiveAt: "2026-11-30T17:31:58.000Z",
 };
-const stored = { version: 1, ...reading };
+const stored = { version: 2, ...reading };
 
 describe("web aggregate figures", () => {
   it("retains figures only in the current page and uses the same erase gate (T18)", async () => {

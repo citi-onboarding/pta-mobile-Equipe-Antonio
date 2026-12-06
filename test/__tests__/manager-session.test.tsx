@@ -488,6 +488,10 @@ describe("retained figures through session transitions", () => {
   );
 
   it("erases retained figures when reconnecting returns 401 (T13)", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(
+      new Date(storedFigures.sessionActiveAt).getTime() + 60_000,
+    );
     setConnection(false);
     const setOnline = observeConnection();
     session.value = sessionToken;
@@ -711,6 +715,7 @@ describe("dashboard reading retention", () => {
       ...storedFigures,
       lateCustomers: { count: 1, overdueCents: 10000 },
       fetchedAt: fetchedAt.toISOString(),
+      sessionActiveAt: fetchedAt.toISOString(),
     });
     expect(raw).not.toMatch(
       /PRIVATE-CUSTOMER-CODE|Private Company|Private Seller|"PE"|987654321/,
@@ -722,9 +727,16 @@ describe("offline aggregate presentation", () => {
   const notice = "Sem conexão · números de 30/11 às 14h32";
   const fetched = new Date(2026, 10, 30, 14, 32);
   const later = new Date(2026, 10, 30, 16);
-  const localReading = { ...storedFigures, fetchedAt: fetched.toISOString() };
+  const localReading = {
+    ...storedFigures,
+    fetchedAt: fetched.toISOString(),
+    sessionActiveAt: fetched.toISOString(),
+  };
+  const limitReached = new Date(2026, 10, 30, 16, 32);
 
-  function seedOffline(raw = JSON.stringify(localReading)) {
+  function seedOffline(raw = JSON.stringify(localReading), now = later) {
+    jest.useFakeTimers();
+    jest.setSystemTime(now);
     setConnection(false);
     session.value = sessionToken;
     figures.value = raw;
@@ -839,8 +851,6 @@ describe("offline aggregate presentation", () => {
   ])(
     "keeps the old fetch date and correctly formats %i overdue customers (T09)",
     async (count, overdueCents, detail) => {
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date(2026, 11, 4, 15));
       seedOffline(
         JSON.stringify({
           ...localReading,
@@ -1048,6 +1058,65 @@ describe("offline aggregate presentation", () => {
       expect(figures.read).not.toHaveBeenCalled();
     },
   );
+
+  it("shows only connection feedback when opened offline 2 hours after the last accepted request (C1)", async () => {
+    seedOffline(undefined, limitReached);
+    await openApp();
+
+    expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/R\$|números de/)).toBeNull();
+    await waitFor(() => expect(figures.value).toBeNull());
+    expect(session.value).toBe(sessionToken);
+    expect(clearToken).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("hides and erases figures on the open offline screen when the 2-hour limit passes (C1)", async () => {
+    seedOffline();
+    await openApp();
+    expect(await screen.findByText(notice)).toBeOnTheScreen();
+
+    await act(async () =>
+      jest.advanceTimersByTimeAsync(limitReached.getTime() - later.getTime()),
+    );
+
+    expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
+    expect(screen.queryByText(/R\$|números de/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    ).toBeOnTheScreen();
+    await waitFor(() => expect(figures.value).toBeNull());
+    expect(session.value).toBe(sessionToken);
+    expect(clearToken).not.toHaveBeenCalled();
+  });
+
+  it("drops figures past the limit when the offline app returns from 3 hours in the background (C1)", async () => {
+    const subscribe = jest.spyOn(AppState, "addEventListener");
+    seedOffline();
+    await openApp();
+    expect(await screen.findByText(notice)).toBeOnTheScreen();
+    const listeners = subscribe.mock.calls
+      .filter(([event]) => event === "change")
+      .map(([, listener]) => listener);
+
+    await act(async () => {
+      for (const listener of listeners) listener("background");
+    });
+    // Timers do not run while the app is suspended; only the clock moves.
+    jest.setSystemTime(new Date(2026, 10, 30, 19));
+    await act(async () => {
+      for (const listener of listeners) listener("active");
+    });
+
+    expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
+    expect(screen.queryByText(/R\$|números de/)).toBeNull();
+    await waitFor(() => expect(figures.value).toBeNull());
+    expect(session.value).toBe(sessionToken);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("hides stored values while an offline retry validates the token (T20)", async () => {
     seedOffline();

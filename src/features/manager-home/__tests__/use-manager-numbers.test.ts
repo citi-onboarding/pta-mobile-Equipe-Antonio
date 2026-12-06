@@ -245,4 +245,58 @@ describe("retained dashboard readings", () => {
       });
     },
   );
+
+  it("stores the time taken before the request as the session activity time (C1)", async () => {
+    jest.useFakeTimers();
+    try {
+      const startedAt = new Date(2026, 10, 30, 14, 32, 0);
+      const answeredAt = new Date(2026, 10, 30, 14, 32, 10);
+      jest.setSystemTime(startedAt);
+      const response = manualAsync<ReturnType<typeof jsonResponse>>();
+      fetchMock.mockImplementationOnce(response.fn);
+      fetchMock.mockImplementationOnce(response.fn);
+      await renderHook(() => useManagerNumbers());
+      await waitFor(() => expect(response.fn).toHaveBeenCalledTimes(2));
+
+      jest.setSystemTime(answeredAt);
+      await act(async () => {
+        response.call(0).resolve(jsonResponse(weekly(1000000)));
+        response.call(1).resolve(jsonResponse(overdue(1)));
+      });
+
+      await waitFor(() => expect(figures.value).not.toBeNull());
+      expect(JSON.parse(figures.value as string)).toMatchObject({
+        version: 2,
+        sessionActiveAt: startedAt.toISOString(),
+        fetchedAt: answeredAt.toISOString(),
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("still shows a 5-hour-old reading on a validated dashboard transport failure (C1)", async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(
+        new Date(storedFigures.sessionActiveAt).getTime() + 5 * 60 * 60 * 1000,
+      );
+      figures.value = JSON.stringify(storedFigures);
+      fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
+      fetchMock.mockResolvedValueOnce(jsonResponse(overdue(1)));
+
+      const { result } = await renderHook(() => useManagerNumbers());
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          numbers: null,
+          storedFigures,
+          error: "load",
+        }),
+      );
+      expect(figures.value).toBe(JSON.stringify(storedFigures));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

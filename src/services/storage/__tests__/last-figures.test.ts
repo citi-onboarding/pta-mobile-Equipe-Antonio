@@ -4,6 +4,7 @@ import { manualAsync } from "@test/mocks/manual-async";
 
 import {
   lastFigures as nativeFigures,
+  OFFLINE_FIGURES_MAX_AGE_MS,
   resetLastFiguresForTests as resetNativeFigures,
 } from "../last-figures";
 
@@ -14,8 +15,14 @@ const reading = {
   previousWeeklyRevenueCents: 16113537,
   lateCustomers: { count: 12, overdueCents: -10000 },
   fetchedAt: "2026-11-30T17:32:00.000Z",
+  sessionActiveAt: "2026-11-30T17:31:58.000Z",
 };
-const stored = { version: 1, ...reading };
+const stored = { version: 2, ...reading };
+const sessionActiveAt = new Date(reading.sessionActiveAt).getTime();
+const limitAt = (elapsedMs: number) => ({
+  now: new Date(sessionActiveAt + elapsedMs),
+  maxAgeMs: OFFLINE_FIGURES_MAX_AGE_MS,
+});
 
 const get = jest.mocked(SecureStore.getItemAsync);
 const set = jest.mocked(SecureStore.setItemAsync);
@@ -40,6 +47,14 @@ describe("native aggregate figures", () => {
     ["empty", ""],
     ["broken JSON", "{"],
     ["old version", JSON.stringify({ ...stored, version: 0 })],
+    [
+      "version 1 record",
+      JSON.stringify({ ...stored, version: 1, sessionActiveAt: undefined }),
+    ],
+    [
+      "missing session activity time",
+      JSON.stringify({ ...stored, sessionActiveAt: undefined }),
+    ],
     ["missing timestamp", JSON.stringify({ ...stored, fetchedAt: undefined })],
     [
       "customer name",
@@ -136,7 +151,7 @@ describe("native aggregate figures", () => {
     await cache.save(reading, ticket);
     await cache.save(latest, cache.ticket());
 
-    expect(await cache.read()).toEqual({ version: 1, ...latest });
+    expect(await cache.read()).toEqual({ version: 2, ...latest });
     expect([...entries.keys()]).toEqual([storageKey]);
     expect(set).toHaveBeenLastCalledWith(storageKey, expect.any(String), {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -155,6 +170,41 @@ describe("native aggregate figures", () => {
     await cache.save(reading, closedTicket);
     expect(await cache.read()).toBeNull();
     await cache.save(latest, cache.ticket());
-    expect(await cache.read()).toEqual({ version: 1, ...latest });
+    expect(await cache.read()).toEqual({ version: 2, ...latest });
+  });
+
+  it("matches the API session idle limit of 2 hours (C1)", () => {
+    expect(OFFLINE_FIGURES_MAX_AGE_MS).toBe(2 * 60 * 60 * 1000);
+  });
+
+  it("returns a reading 1h59 after the last accepted request (C1)", async () => {
+    entries.set(storageKey, JSON.stringify(stored));
+
+    expect(
+      await nativeFigures.read(limitAt(OFFLINE_FIGURES_MAX_AGE_MS - 60_000)),
+    ).toEqual(stored);
+    expect(entries.get(storageKey)).toBe(JSON.stringify(stored));
+  });
+
+  it.each([
+    ["exactly 2 hours old", OFFLINE_FIGURES_MAX_AGE_MS],
+    ["3 hours old", 3 * 60 * 60 * 1000],
+    ["dated after the current clock", -1000],
+  ])(
+    "erases a reading %s when a limit is given (C1)",
+    async (_label, elapsedMs) => {
+      entries.set(storageKey, JSON.stringify(stored));
+
+      expect(await nativeFigures.read(limitAt(elapsedMs))).toBeNull();
+      expect(entries.has(storageKey)).toBe(false);
+      expect(await nativeFigures.read()).toBeNull();
+    },
+  );
+
+  it("ignores the age when no limit is given (C1)", async () => {
+    entries.set(storageKey, JSON.stringify(stored));
+
+    expect(await nativeFigures.read()).toEqual(stored);
+    expect(entries.get(storageKey)).toBe(JSON.stringify(stored));
   });
 });

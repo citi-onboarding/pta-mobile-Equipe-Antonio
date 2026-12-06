@@ -32,10 +32,11 @@ export function queueDashboardResponses(
 }
 
 export const storedFigures = {
-  version: 1,
+  version: 2,
   week: { start: "2026-11-23", end: "2026-11-29" },
   weeklyRevenueCents: 18450000,
   previousWeeklyRevenueCents: 16113537,
   lateCustomers: { count: 12, overdueCents: 10000 },
   fetchedAt: "2026-11-30T17:32:00.000Z",
+  sessionActiveAt: "2026-11-30T17:32:00.000Z",
 };

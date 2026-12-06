@@ -2,7 +2,15 @@ import * as SecureStore from "expo-secure-store";
 
 import { createLastFigures } from "./last-figures-store";
 
-export type { LastFiguresInput, StoredFigures } from "./last-figures-store";
+export type {
+  LastFiguresInput,
+  ReadLimit,
+  StoredFigures,
+} from "./last-figures-store";
+export {
+  OFFLINE_FIGURES_MAX_AGE_MS,
+  offlineFiguresExpireAt,
+} from "./last-figures-store";
 
 const KEY = "distrilux.manager.last-figures";
 

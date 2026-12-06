@@ -49,6 +49,9 @@ export function useManagerNumbers() {
     }
 
     try {
+      // Taken before the request: the API renews the session when it receives
+      // the request, which can be up to the timeout before the answer.
+      const sessionActiveAt = new Date().toISOString();
       const numbers = await getManagerNumbers(controller.signal);
       if (!isCurrent()) return;
       hasLoaded.current = true;
@@ -61,7 +64,11 @@ export function useManagerNumbers() {
       });
       void lastFigures
         .save(
-          { ...numbers, fetchedAt: numbers.updatedAt.toISOString() },
+          {
+            ...numbers,
+            fetchedAt: numbers.updatedAt.toISOString(),
+            sessionActiveAt,
+          },
           ticket,
         )
         .catch(() => {});
@@ -69,6 +76,8 @@ export function useManagerNumbers() {
       if (!isCurrent()) return;
       // SessionProvider already invalidated the active session and redirects.
       if (error instanceof HttpError && error.status === 401) return;
+      // The token was validated in this session, so the offline-screen age
+      // limit does not apply here.
       const storedFigures =
         !hasLoaded.current && error instanceof HttpError && error.isNetworkError
           ? await lastFigures.read()

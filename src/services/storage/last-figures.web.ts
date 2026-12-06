@@ -1,6 +1,14 @@
 import { createLastFigures } from "./last-figures-store";
 
-export type { LastFiguresInput, StoredFigures } from "./last-figures-store";
+export type {
+  LastFiguresInput,
+  ReadLimit,
+  StoredFigures,
+} from "./last-figures-store";
+export {
+  OFFLINE_FIGURES_MAX_AGE_MS,
+  offlineFiguresExpireAt,
+} from "./last-figures-store";
 
 let cached: string | null = null;
 
