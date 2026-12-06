@@ -13,8 +13,13 @@
 ## 3. Consolidation
 
 - [x] 3.1 Run focused tests, format check, verify, coverage, build, strict OpenSpec validation and Expo Doctor.
-- [ ] 3.2 Verify Android in airplane mode through restart and sign-out, capture the PR screenshot, and check Android at two sizes in light and dark.
+- [ ] 3.2 Verify Android in airplane mode through restart and sign-out, including the 2-hour limit by moving the device clock forward, capture the PR screenshot, and check Android at two sizes in light and dark. iOS was checked by Antonio; Android is pending and must not be done by the author.
 - [x] 3.3 Write the change summary and ADR and obtain independent review.
 - [x] 3.4 Check the web export at two sizes in light and dark and capture the results.
+
+## 4. Review corrections
+
+- [x] 4.1 Hide and erase saved figures on the offline view 2 hours after the request that produced them (record version 2 with `sessionActiveAt`), with a timer while the view is open and a new read on foreground entry; the validated dashboard fallback keeps reading without the limit. Red, then green.
+- [x] 4.2 Update ADR-0004, this design, the specifications and the change summary; restore the sample-data `manager-home` change specification to its `develop` text.
 
 Archiving requires separate explicit permission.

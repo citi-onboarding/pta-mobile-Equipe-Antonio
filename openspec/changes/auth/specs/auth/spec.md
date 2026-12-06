@@ -50,7 +50,7 @@ On Android and iOS the app SHALL persist only the accepted session token and the
 #### Scenario: A stored session no longer belongs to the manager role
 
 - **WHEN** the API returns a different role while validating a saved token
-- **THEN** the token and saved figures are cleared and the app returns to sign-in
+- **THEN** the token is cleared and the app returns to sign-in
 
 #### Scenario: Secure storage fails
 
@@ -99,7 +99,7 @@ Only a confirmed manager SHALL navigate the dashboard and the at-risk customer l
 #### Scenario: The active session expires
 
 - **WHEN** the server identifies the current session as invalid at startup, on foreground resume or during an authenticated request
-- **THEN** the app clears its active and saved session and the saved figures, hides protected content and returns to sign-in, including after another restart
+- **THEN** the app clears its active and saved session, hides protected content and returns to sign-in, including after another restart
 
 #### Scenario: Delayed expiry from a previous session
 
@@ -117,27 +117,22 @@ The app SHALL send the active token as a Bearer credential on authenticated requ
 
 ### Requirement: Offline restoration
 
-If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated. With a saved manager token, the app SHALL show available aggregate figures with their original fetch time. While validation is in progress or fails while the device is online, it SHALL keep saved figures hidden.
+If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated.
 
 #### Scenario: Offline startup with a saved session
 
 - **WHEN** the app opens offline with a saved manager token
-- **THEN** it shows a no-connection notice and a retry action, keeps the token, shows available aggregates with their fetch time, and keeps the dashboard and the at-risk list closed
+- **THEN** it shows a no-connection notice and a retry action, keeps the token, and the dashboard and the at-risk list remain closed
 
 #### Scenario: Offline startup without a saved session
 
 - **WHEN** the app opens offline without a saved manager token
-- **THEN** it stays at sign-in, clears leftover figures and exposes neither dashboard numbers nor the at-risk list
+- **THEN** it stays at sign-in without exposing dashboard numbers or the at-risk list
 
 #### Scenario: Reconnect or retry
 
 - **WHEN** connectivity returns or the manager retries validation
 - **THEN** a valid manager response opens the dashboard, an invalid session clears the offline view and returns to sign-in, and a transient failure keeps the recovery available
-
-#### Scenario: Startup validation cannot confirm the manager (T20)
-
-- **WHEN** validation is in progress or an online validation fails through a timeout, transport error or server error
-- **THEN** the checking or retry feedback appears without stored figures
 
 #### Scenario: Connectivity loss during an authenticated session
 
@@ -146,7 +141,7 @@ If a previously accepted manager token is available and the app cannot validate 
 
 ### Requirement: Sign out
 
-The app SHALL let the confirmed manager sign out from anywhere in the manager area. Signing out MUST start erasing the stored token and the saved figures independently at the moment of the request, MUST ask the portal API to revoke the current session while waiting at most three seconds for it, and MUST then return to sign-in whatever the API answered, once the stored token has been deleted or overwritten. While the stored token cannot be removed, the app MUST NOT show sign-in or manager content.
+The app SHALL let the confirmed manager sign out from anywhere in the manager area. Signing out MUST erase the stored token starting at the moment of the request, MUST ask the portal API to revoke the current session while waiting at most three seconds for it, and MUST then return to sign-in whatever the API answered, once the stored token has been deleted or overwritten. While the stored token cannot be removed, the app MUST NOT show sign-in or manager content.
 
 #### Scenario: Manager signs out
 

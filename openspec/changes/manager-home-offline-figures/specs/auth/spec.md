@@ -91,12 +91,17 @@ Only a confirmed manager SHALL navigate the dashboard and the at-risk customer l
 
 ### Requirement: Offline restoration
 
-If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated. With a saved manager token, the app SHALL show available aggregate figures with their original fetch time. While validation is in progress or fails while the device is online, it SHALL keep saved figures hidden.
+If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated. With a saved manager token, the app SHALL show available aggregate figures with their original fetch time only while less than 2 hours (the API session idle limit) have passed since the request that produced them; at that limit, or when that request is dated after the device clock, it SHALL hide and erase the figures without changing the token or the session status. While validation is in progress or fails while the device is online, it SHALL keep saved figures hidden.
 
 #### Scenario: Offline startup with a saved session
 
 - **WHEN** the app opens offline with a saved manager token
 - **THEN** it shows a no-connection notice and a retry action, keeps the token, shows available aggregates with their fetch time, and keeps the dashboard and the at-risk list closed
+
+#### Scenario: Saved figures reach the session limit offline (C1)
+
+- **WHEN** the app opens offline with a saved manager token 2 hours or more after the request that produced the saved figures, the offline view stays open until that limit, or the app returns to the foreground after it
+- **THEN** it shows only the no-connection notice and retry, erases the saved figures, keeps the token and stays offline without validating; figures 1 hour 59 minutes old are still shown
 
 #### Scenario: Offline startup without a saved session
 

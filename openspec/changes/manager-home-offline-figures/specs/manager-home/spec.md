@@ -2,12 +2,12 @@
 
 ### Requirement: Retain only the last complete aggregate reading
 
-On Android and iOS the app SHALL retain the last successful complete reading in encrypted device storage. On the web the reading SHALL last only for the current page lifetime. It SHALL contain only a format version, the reported closed-week dates, current and previous revenue in integer cents, overdue customer count, overdue total in integer cents, and the original fetch instant.
+On Android and iOS the app SHALL retain the last successful complete reading in encrypted device storage. On the web the reading SHALL last only for the current page lifetime. It SHALL contain only a format version, the reported closed-week dates, current and previous revenue in integer cents, overdue customer count, overdue total in integer cents, the original fetch instant, and the session activity instant taken just before the request that produced the reading.
 
 #### Scenario: A complete reading contains customer details in its source (T01)
 
 - **WHEN** both readings succeed with underlying customer details
-- **THEN** only the listed aggregates and metadata are retained, with the same fetch instant as the displayed update
+- **THEN** only the listed aggregates and metadata are retained, with the same fetch instant as the displayed update and the session activity instant taken before the request
 
 #### Scenario: An incomplete reading or storage failure (T07, T08)
 
@@ -16,7 +16,7 @@ On Android and iOS the app SHALL retain the last successful complete reading in 
 
 #### Scenario: Unusable local data (T10)
 
-- **WHEN** a stored value is missing, empty, unreadable, expired in format, malformed, contains extra fields or has invalid dates or numbers
+- **WHEN** a stored value is missing, empty, unreadable, in an earlier format version (including version 1, which has no session activity instant), malformed, contains extra fields or has invalid dates or numbers
 - **THEN** there is no offline reading, invalid data is discarded where storage permits, and no storage error interrupts recovery
 
 #### Scenario: Saving and erasing overlap (T14, T15)
@@ -36,11 +36,11 @@ The app SHALL use the original date, local time and week of the saved reading. I
 #### Scenario: Offline restart and recovery (T02, T03)
 
 - **WHEN** the app opens offline with a saved manager token, including at either manager destination
-- **THEN** it shows the connection notice and retry, adds only the available saved aggregates with their date and local time, and keeps protected navigation and sign-out closed until validation succeeds
+- **THEN** it shows the connection notice and retry, adds only the available saved aggregates with their date and local time while they are within the offline session limit, and keeps protected navigation and sign-out closed until validation succeeds
 
 #### Scenario: Stored amounts and comparisons (T09, T22)
 
-- **WHEN** the latest reading was fetched on a prior date and includes zero previous revenue, zero overdue customers, or a negative overdue amount
+- **WHEN** the latest reading includes zero previous revenue, zero overdue customers, or a negative overdue amount
 - **THEN** the app shows the correct empty or negative presentation and formats the original date and time as “números de DD/MM às HHhMM”, including leading zeroes
 
 #### Scenario: Accessible notice (T19)
@@ -52,7 +52,7 @@ The app SHALL use the original date, local time and week of the saved reading. I
 
 ### Requirement: No-connection notice
 
-The app SHALL announce a lost connection once and preserve any complete reading already loaded in memory, including its original update time. If the initial reading fails at the transport level without a pair in memory, the app SHALL show the saved aggregate reading when available with its dated connection notice and retry feedback, even when connectivity is reported as online or unknown. The app SHALL keep this dated view until a complete reading succeeds. Android, iOS and web use their respective connectivity reports.
+The app SHALL announce a lost connection once and preserve any complete reading already loaded in memory, including its original update time. If the initial reading fails at the transport level without a pair in memory, the app SHALL show the saved aggregate reading when available with its dated connection notice and retry feedback, even when connectivity is reported as online or unknown. This fallback follows a validated session, so the offline session limit does not apply to it. The app SHALL keep this dated view until a complete reading succeeds. Android, iOS and web use their respective connectivity reports.
 
 #### Scenario: Phone without internet after a complete reading
 

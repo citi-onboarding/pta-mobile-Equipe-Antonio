@@ -18,8 +18,9 @@ overdue totals, with their original fetch time, when the connection fails.
 ## Change made
 
 Native SecureStore holds a versioned record containing only the reported
-closed-week dates, aggregate amounts and counts, and the original fetch instant.
-Web uses page memory. The store validates reads, serializes operations, and
+closed-week dates, aggregate amounts and counts, the original fetch instant,
+and the session activity instant taken just before the request. Web uses page
+memory. The store validates reads, serializes operations, and
 invalidates older request tickets when erasure starts.
 
 The session provider erases figures when access ends or changes. Token removal
@@ -30,6 +31,10 @@ for erasure before accepting the new token.
 
 - Offline restoration with a saved token shows available aggregates with the
   dated alert and retry. Protected content and navigation stay closed.
+- The offline view shows a reading only for less than 2 hours after the
+  request that produced it, the API session idle limit. At the limit, while
+  the view is open or on return to the foreground, the figures are hidden and
+  erased; the token and the session status stay as they were.
 - Without readable saved figures, offline restoration shows connection
   feedback and retry. Online verification keeps figures hidden.
 - On a confirmed dashboard, a transport failure can show the saved pair if no
@@ -100,6 +105,33 @@ The first independent Gate 2 review returned FAIL against `develop`
 kept the dated reading through failed retries, and strengthened T02, T05,
 T15, and T17. The planning prompt still records Gate 1 as pending.
 
+## Review corrections (06/12/2026)
+
+The review found that saved figures could appear offline long after the API
+session had expired, which the S2-19 task forbids. Antonio chose to follow the
+task with the 2-hour limit and had his session make the corrections:
+
+- The record moved to version 2 with `sessionActiveAt`, taken before the
+  request; version 1 records are discarded on read.
+- `lastFigures.read()` accepts an optional `{ now, maxAgeMs }`. The offline
+  view reads with `OFFLINE_FIGURES_MAX_AGE_MS` (2 hours, tied to the API's
+  `SESSION_TTL_HOURS`), schedules a timer until the limit and reads again on
+  foreground entry. The validated dashboard fallback reads without the limit.
+- ADR-0004, the design, and the specifications record the limit and the
+  accepted risks. The sample-data `manager-home` change specification was
+  restored to its `develop` text, and the `auth` and
+  `manager-home-real-numbers` specifications keep only the edits where their
+  old text became false.
+
+Red: with the new tests and the production code stashed, the focused run
+reported `27 failed, 68 passed, 95 total` (5 of 7 suites failed on
+assertions). Green: the same run reported `95 passed, 95 total`. After the
+corrections, `pnpm format:check` passed, `pnpm verify` reported `46 passed`
+suites and `510 passed` tests, 29 tooling tests, and six valid OpenSpec
+changes, and `pnpm test:coverage --runInBand` reported `510 passed` with
+97.26% statements, 94.12% branches, 96.48% functions, and 98.42% lines.
+Android in airplane mode, including the 2-hour limit, is still pending.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/manager-home-offline-figures/proposal.md)
@@ -121,6 +153,7 @@ its original fetch time. Use **Tentar novamente** to retry session validation.
 An ADR is warranted because offline restoration changes a durable storage and
 authorization boundary and defines privacy and lifecycle invariants. ADR-0004
 records those decisions. A remotely revoked session can still display its
-last aggregates while the device remains offline. If native storage refuses
+last aggregates while the device remains offline, for at most 2 hours after
+the last accepted request. If native storage refuses
 both deletion and overwrite for both the token and the snapshot, an offline
 restart can expose that snapshot.
