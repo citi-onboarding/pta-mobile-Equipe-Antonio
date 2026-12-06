@@ -17,11 +17,18 @@ import { useIsOnline } from "@/shared/hooks";
 type Session = { token: string };
 
 type SessionStatus =
-  "restoring" | "signed-out" | "authenticated" | "offline" | "unavailable";
+  | "restoring"
+  | "signed-out"
+  | "authenticated"
+  | "offline"
+  | "unavailable"
+  | "sign-out-failed";
 
 type SessionContextValue = {
   status: SessionStatus;
+  sessionExpired: boolean;
   signIn: (token: string) => Promise<void>;
+  signOut: (revoke: () => Promise<void>) => Promise<void>;
   retry: () => void;
 };
 
@@ -30,11 +37,16 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const online = useIsOnline();
   const [status, setStatus] = useState<SessionStatus>("restoring");
+  const [sessionExpired, setSessionExpired] = useState(false);
   const candidate = useRef<Session | null>(null);
   const confirmed = useRef<Session | null>(null);
   const validating = useRef<Session | null>(null);
   const retryAfterReconnect = useRef<Session | null>(null);
   const unbind = useRef<(() => void) | undefined>(undefined);
+  // A sign-out that has not finished, and whether its erase removed the token.
+  const leaving = useRef<{ session: Session; erased: Promise<boolean> } | null>(
+    null,
+  );
   const storageOperation = useRef<Promise<void>>(Promise.resolve());
   const connection = useRef(online);
   const mounted = useRef(false);
@@ -45,20 +57,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
+  const close = useCallback((expired = false) => {
+    candidate.current = null;
+    confirmed.current = null;
+    leaving.current = null;
+    unbind.current?.();
+    unbind.current = undefined;
+    setSessionExpired(expired);
+    setStatus("signed-out");
+  }, []);
+
   const invalidate = useCallback(
-    (session: Session) => {
+    (session: Session, expired = false) => {
       if (candidate.current !== session) return;
 
-      candidate.current = null;
-      confirmed.current = null;
-      unbind.current?.();
-      unbind.current = undefined;
-      setStatus("signed-out");
+      const pending = leaving.current;
+      if (pending?.session === session) {
+        // Sign-in must not show while the token may still be stored. Signing
+        // out never shows the expired-session notice, even on a 401.
+        void pending.erased.then((removed) => {
+          if (removed && candidate.current === session) close();
+        });
+        return;
+      }
+
+      close(expired);
       // In-memory access closes immediately. If native deletion fails, a later
       // startup still needs to validate the saved token with the API.
       void updateStorage(secureSession.clear).catch(() => {});
     },
-    [updateStorage],
+    [close, updateStorage],
   );
 
   const authenticate = useCallback(
@@ -67,7 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       confirmed.current = session;
       unbind.current?.();
       unbind.current = bindHttpSession(session.token, () =>
-        invalidate(session),
+        invalidate(session, true),
       );
       setStatus("authenticated");
     },
@@ -95,7 +123,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (candidate.current !== session) return;
 
         if (error instanceof HttpError && error.status === 401) {
-          invalidate(session);
+          invalidate(session, true);
         } else if (confirmed.current !== session) {
           setStatus(connection.current === false ? "offline" : "unavailable");
         }
@@ -154,6 +182,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       mounted.current = false;
       candidate.current = null;
       confirmed.current = null;
+      leaving.current = null;
       unbind.current?.();
       unbind.current = undefined;
     };
@@ -191,9 +220,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       if (!mounted.current) return;
       candidate.current = session;
+      setSessionExpired(false);
       authenticate(session);
     },
     [authenticate, updateStorage],
+  );
+
+  const signOut = useCallback(
+    async (revoke: () => Promise<void>) => {
+      const session = candidate.current;
+      if (!session || confirmed.current !== session) return;
+
+      // Erased at the tap: closing the app during the wait leaves no token behind.
+      const erased = updateStorage(async () => {
+        try {
+          await secureSession.clear();
+        } catch {
+          await secureSession.write("");
+        }
+      }).then(
+        () => true,
+        () => false,
+      );
+      leaving.current = { session, erased };
+      // Started while the session is still bound to the HTTP client.
+      const revoked = (async () => revoke())().catch(() => {});
+      const [removed] = await Promise.all([erased, revoked]);
+
+      // A 401 may have closed it already, and a newer session must stay open.
+      if (candidate.current !== session) return;
+      // The session stays in memory, so calling this again retries.
+      if (removed) close();
+      else setStatus("sign-out-failed");
+    },
+    [close, updateStorage],
   );
 
   const retry = useCallback(() => {
@@ -205,7 +265,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [validate]);
 
   return (
-    <SessionContext.Provider value={{ status, signIn, retry }}>
+    <SessionContext.Provider
+      value={{ status, sessionExpired, signIn, signOut, retry }}
+    >
       {children}
     </SessionContext.Provider>
   );

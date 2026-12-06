@@ -43,3 +43,28 @@
 - [x] 6.5 Run formatting, typecheck, lint, tests with coverage, `spec:validate`, export and doctor.
 - [x] 6.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
 - [x] 6.7 Update the change summary, architecture documents, README and ADR-0002.
+
+## 7. Sign out (S2-18)
+
+- [x] 7.1 SDD: add sign-out to the proposal, specification and design, correct the documented session length, and validate the change strictly.
+- [x] 7.2 Red: with the developer, write the failing tests for the revocation service, the provider sign-out, the sign-out hook, the sign-out bar and the real routes, and record the output of each slice.
+- [x] 7.3 Red: include the guards for design decisions: a response whose body stalls past the three-second deadline, and the bottom safe-area inset together with the no-literal-colors scan of the auth feature.
+- [x] 7.4 Green: implement each slice with the minimum code and rerun the same command.
+- [x] 7.5 Refactor, or record that none is needed.
+- [x] 7.6 Review the interface with `citi-distrilux-design` in light and dark color schemes.
+- [x] 7.7 Consolidation: update the change summary, README and folder structure, and check that no mention of the old session length remains.
+- [x] 7.8 Consolidation: have the user check sign-out on a physical device and on web, including an unreachable API, and record the result.
+- [x] 7.9 Consolidation: run formatting, typecheck, lint, tests with coverage, tooling tests, `spec:validate`, skills check, export and doctor.
+
+## 8. Sign-out that cannot remove the token (S2-18 review)
+
+- [x] 8.1 SDD: revise the specification, design and proposal after the pull request review, with the behavior and residual risks approved by Kaio and Antonio, and validate strictly.
+- [x] 8.2 Red: with the developer, write the failing tests for the provider, the failure notice and the real routes, including the restart with the token still stored, and record the output.
+- [x] 8.3 Green: implement each slice with the minimum code and rerun the same command.
+- [x] 8.4 Refactor, or record that none is needed.
+- [x] 8.5 Review the failure notice with `citi-distrilux-design` in light and dark color schemes.
+- [x] 8.6 Consolidation: update the change summary, have the user repeat sign-out on the device, and run the gates.
+
+## 9. Merge with the S2-17 manager home (Antonio's review)
+
+- [x] 9.1 Merge `develop` (S2-17), keep both the expired-session notice and sign-out in the provider and the sign-in route, queue the home readings in the sign-out route tests, and cover a 401 while signing out without the expired-session notice, with the red output recorded in the pull request.

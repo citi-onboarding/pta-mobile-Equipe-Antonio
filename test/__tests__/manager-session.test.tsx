@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
 import { setConnection } from "@test/mocks/connection";
+import { queueDashboardResponses } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, fireEvent, screen, waitFor } from "@test/render";
 
@@ -88,6 +89,7 @@ async function submitManagerCredentials() {
 async function openWithSavedManager() {
   savedToken = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+  queueDashboardResponses(fetchMock);
 
   const app = await openApp();
   await waitFor(() =>
@@ -102,6 +104,7 @@ async function openWithSavedManager() {
     ),
   );
   expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   return app;
 }
 
@@ -133,26 +136,35 @@ describe("manager session restoration", () => {
         }),
       }),
     );
+    queueDashboardResponses(fetchMock);
     await act(async () => resolveValidation(jsonResponse(manager)));
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     // The first test of the file also pays for loading every route.
-  }, 20_000);
+  }, 60_000);
 
   it("restores a previous valid session after the app remounts", async () => {
     const initial = await openWithSavedManager();
     await initial.unmount();
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueDashboardResponses(fetchMock);
 
     await openApp();
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    for (const [url, options] of fetchMock.mock.calls) {
+    expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    for (const [url, options] of fetchMock.mock.calls.filter(
+      ([url]) => url === currentUserUrl,
+    )) {
       expect(url).toBe(currentUserUrl);
       expect(options.method).toBe("GET");
     }
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === currentUserUrl),
+    ).toHaveLength(2);
   });
 
   it.each([
@@ -216,13 +228,15 @@ describe("manager session restoration", () => {
 
     setConnection(true);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueDashboardResponses(fetchMock);
     await fireEvent.press(
       screen.getByRole("button", { name: "Tentar novamente" }),
     );
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("revalidates on reconnect and clears a token the API rejects", async () => {
@@ -263,19 +277,21 @@ describe("manager session restoration", () => {
     await act(async () => changeConnection(true));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueDashboardResponses(fetchMock);
     await act(async () =>
       rejectOfflineRequest(new TypeError("Connection lost during the request")),
     );
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(clearToken).not.toHaveBeenCalled();
   });
 
   it("keeps the loaded numbers and their original update time after going offline", async () => {
     jest.useFakeTimers();
-    jest.setSystemTime(new Date(2026, 10, 28, 12));
+    jest.setSystemTime(new Date(2026, 10, 30, 12));
     const changeConnection = observeConnection();
     const app = await openWithSavedManager();
     const updated = await screen.findByText(/Atualizado às/i);
@@ -289,7 +305,7 @@ describe("manager session restoration", () => {
     expect(screen.getByText(/Atualizado às/i)).toHaveTextContent(
       originalTimestamp,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(app.pathname()).toBe("/");
   });
 
@@ -312,7 +328,7 @@ describe("authenticated transport and expiry", () => {
     await httpClient.get("https://other.example.test/data");
 
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      4,
       `${env.apiBaseUrl}/api/v1/manager-data`,
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -320,7 +336,7 @@ describe("authenticated transport and expiry", () => {
         }),
       }),
     );
-    const [, externalRequest] = fetchMock.mock.calls[2];
+    const [, externalRequest] = fetchMock.mock.calls[4];
     expect(externalRequest.headers).not.toHaveProperty("Authorization");
   });
 
@@ -340,7 +356,7 @@ describe("authenticated transport and expiry", () => {
 
     await app.unmount();
     await expectSignedOut(await openApp());
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("revalidates on foreground entry and clears an expired session", async () => {
@@ -358,7 +374,7 @@ describe("authenticated transport and expiry", () => {
     });
 
     await expectSignedOut(app);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(savedToken).toBeNull();
   });
 

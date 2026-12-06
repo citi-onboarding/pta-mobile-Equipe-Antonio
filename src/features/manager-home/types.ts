@@ -2,8 +2,8 @@
 export type Week = { start: string; end: string };
 
 /**
- * The manager's weekly overview, in the shape the portal API is expected to
- * return it in sprint 3. Money is in integer cents (RN-13).
+ * The manager's weekly overview built from the portal API readings. Money is
+ * in integer cents (RN-13); only churn risk remains illustrative.
  */
 export type ManagerOverview = {
   /** The last closed week, Monday to Sunday in Recife time (design D8). */
@@ -21,6 +21,6 @@ export type ManagerOverview = {
   riskCustomers: { high: number; medium: number };
   /** When these numbers were obtained. */
   updatedAt: Date;
-  /** True while the numbers are fixed sample data, not served by the API. */
+  /** Historical presentational fixture support; the live adapter always sets false. */
   isSample: boolean;
 };
