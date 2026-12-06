@@ -13,7 +13,7 @@
 ## 3. Consolidation
 
 - [x] 3.1 Run focused tests, format check, verify, coverage, build, strict OpenSpec validation and Expo Doctor.
-- [ ] 3.2 Verify Android in airplane mode through restart and sign-out, including the 2-hour limit by moving the device clock forward, capture the PR screenshot, and check Android at two sizes in light and dark. iOS was checked by Antonio; Android is pending and must not be done by the author.
+- [ ] 3.2 Verify Android in airplane mode through restart and sign-out, including the 2-hour limit by moving the device clock forward, capture the PR screenshot, and check Android at two sizes in light and dark. Antonio checked iOS on `d7dfa41`, before the 2-hour limit existed, so that check did not cover the limit; repeat the limit step on iOS if possible. Android is pending and must not be done by the author.
 - [x] 3.3 Write the change summary and ADR and obtain independent review.
 - [x] 3.4 Check the web export at two sizes in light and dark and capture the results.
 

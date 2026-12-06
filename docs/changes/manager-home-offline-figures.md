@@ -54,7 +54,7 @@ once when shown with stored figures.
 ## Validations executed
 
 Base: local `develop` at `f6f2804` with S2-18 PR commit `2901af1` integrated
-locally by requester authorization. Before opening the PR, only the S2-19
+locally by decision of the author (Alam). Before opening the PR, only the S2-19
 change was reapplied to develop at `1ada4a5`, which contains the merged S2-18.
 
 | Command                                                                                                                                                                                                                                 | Observed output                                                                                                                                                                                                                                                                                                |
@@ -66,7 +66,7 @@ change was reapplied to develop at `1ada4a5`, which contains the merged S2-18.
 | `pnpm test:coverage`                                                                                                                                                                                                                    | Parallel run: `1 failed, 486 passed, 487 total`. A login test hit Jest's 5-second timeout.                                                                                                                                                                                                                     |
 | `pnpm test:coverage --runInBand`                                                                                                                                                                                                        | `45 passed, 45 total` suites and `487 passed, 487 total` tests. Statements 97.28%, branches 93.89%, functions 96.37%, lines 98.35%.                                                                                                                                                                            |
 | `pnpm build`                                                                                                                                                                                                                            | Android, iOS, and web bundled successfully with the public CI configuration. `Exported: dist`.                                                                                                                                                                                                                 |
-| `pnpm run doctor`                                                                                                                                                                                                                       | `19/20 checks passed. 1 checks failed.` Expo expected patch upgrades for `@expo/metro-runtime`, `expo`, and `expo-router`. The manifests and lockfile match `develop`. The requester authorized proceeding with this result recorded.                                                                          |
+| `pnpm run doctor`                                                                                                                                                                                                                       | `19/20 checks passed. 1 checks failed.` Expo expected patch upgrades for `@expo/metro-runtime`, `expo`, and `expo-router`. The manifests and lockfile match `develop`. The author (Alam) decided to proceed with this result recorded.                                                                         |
 
 After the Gate 2 fixes, the targeted suite reported `13 passed` tests across
 three suites. `pnpm format:check` passed and `pnpm verify` reported
@@ -97,7 +97,9 @@ The native Android airplane-mode restart and sign-out, Android at two sizes
 and in both themes, and the airplane-mode screenshot for the PR are pending.
 There was no connected Android device, Android SDK, or installed Android
 emulator available on this host. iOS device verification is unavailable on
-Windows. CI is pending.
+Windows. Antonio tested the app on iOS at `d7dfa41`, before the review
+corrections, so that check did not cover the 2-hour limit. CI passed on
+`91e0c17`.
 
 The first independent Gate 2 review returned FAIL against `develop`
 (`f6f2804`) and the full local working tree. The follow-up review returned

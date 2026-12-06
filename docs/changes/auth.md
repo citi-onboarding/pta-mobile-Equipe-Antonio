@@ -53,7 +53,7 @@ destinations, let her sign out, and return to sign-in when the session expires.
   invalidate a newer session.
 - When a saved token cannot be checked offline, the app shows the connection
   notice and retry. Already displayed numbers retain their original update time.
-  Under S2-19, offline startup with a token can show the stored aggregates with their original fetch time while protected content remains closed.
+  Under S2-19, offline startup with a token can show the stored aggregates with their original fetch time for up to 2 hours after the last accepted request while protected content remains closed.
 - A successful validation answer that is not a user (an HTML page, an empty body,
   unrelated JSON) keeps the token: closed content stays closed with a retry, and
   an open session stays open. A role the app does not know still ends the session.

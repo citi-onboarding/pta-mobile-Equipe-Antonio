@@ -30,8 +30,10 @@ that constraint.
   in page memory. An offline restart with a readable token may show those aggregates
   and retry while navigation, the customer list and sign-out remain behind
   validation.
-- **D-B.** The server decides session expiry, and the offline view never
-  outlives it. The S2-19 task forbids figures after sign-out or after the
+- **D-B.** The server decides session expiry, and the offline view shows a
+  reading for no more than 2 hours after the last accepted request, measured
+  by the device clock (see Negative for the clock and revocation cases). The
+  S2-19 task forbids figures after sign-out or after the
   session expires. The API session ends after 2 hours without an accepted
   request (`SESSION_TTL_HOURS`, ADR-0001 and `deploy.md` in the API
   repository), and every saved reading came from an accepted request, so the
