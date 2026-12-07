@@ -8,7 +8,7 @@ export function ManagerHome({
 }: {
   onOpenRiskList?: () => void;
 }) {
-  const { numbers, loading, refreshing, error, retry, refresh } =
+  const { numbers, storedFigures, loading, refreshing, error, retry, refresh } =
     useManagerNumbers();
   const overview = numbers
     ? { ...numbers, riskCustomers: getSampleRiskCustomers(), isSample: false }
@@ -17,6 +17,7 @@ export function ManagerHome({
   return (
     <ManagerHomeScreen
       overview={overview}
+      storedFigures={storedFigures}
       loading={loading}
       refreshing={refreshing}
       error={error}

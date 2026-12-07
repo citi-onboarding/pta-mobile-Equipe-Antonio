@@ -1,13 +1,22 @@
-import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { AccessibilityInfo, AppState } from "react-native";
 
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
+import {
+  lastFigures,
+  resetLastFiguresForTests,
+} from "@/services/storage/last-figures";
 import { setConnection } from "@test/mocks/connection";
-import { queueDashboardResponses } from "@test/mocks/dashboard";
+import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { manualAsync } from "@test/mocks/manual-async";
+import {
+  figuresKey,
+  mockSecureStore,
+  sessionKey,
+} from "@test/mocks/secure-store";
 import { act, fireEvent, screen, waitFor } from "@test/render";
 
 /**
@@ -21,10 +30,8 @@ jest.mock(
 );
 
 const fetchMock = mockFetch();
-const readToken = jest.mocked(SecureStore.getItemAsync);
-const writeToken = jest.mocked(SecureStore.setItemAsync);
-const clearToken = jest.mocked(SecureStore.deleteItemAsync);
-const sessionKey = "distrilux.manager.session";
+const { session, figures } = mockSecureStore();
+const { write: writeToken, clear: clearToken } = session;
 const sessionToken = "saved-manager-token";
 const newToken = "new-manager-token";
 const currentUserUrl = `${env.apiBaseUrl}/api/v1/auth/me`;
@@ -36,15 +43,8 @@ const manager = {
   role: "MANAGER",
 };
 
-let savedToken: string | null;
-
 function repairStorage() {
-  writeToken.mockReset().mockImplementation(async (_key, token) => {
-    savedToken = token;
-  });
-  clearToken.mockReset().mockImplementation(async () => {
-    savedToken = null;
-  });
+  session.reset();
 }
 
 /** Neither deleting nor overwriting works, so the token stays where it is. */
@@ -52,13 +52,6 @@ function breakStorage() {
   clearToken.mockRejectedValue(new Error("Unable to delete"));
   writeToken.mockRejectedValue(new Error("Unable to write"));
 }
-
-beforeEach(() => {
-  savedToken = null;
-
-  readToken.mockReset().mockImplementation(async () => savedToken);
-  repairStorage();
-});
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -77,7 +70,7 @@ async function openApp(initialUrl = "/") {
  * the app opens; queued later, a home reading would take the logout answer.
  */
 async function openWithSavedManager() {
-  savedToken = sessionToken;
+  session.value = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
   queueDashboardResponses(fetchMock);
   const app = await openApp();
@@ -168,7 +161,7 @@ describe("manager sign-out", () => {
       "Authorization",
       `Bearer ${sessionToken}`,
     );
-    expect(savedToken).toBeNull();
+    expect(session.value).toBeNull();
     // The first test of the file also pays for loading every route.
   }, 20_000);
 
@@ -204,7 +197,7 @@ describe("manager sign-out", () => {
       // Leaving on purpose is not an expired session, even on a 401.
       expect(screen.queryByText(expiredNotice)).toBeNull();
       expect(logoutRequests()).toHaveLength(1);
-      expect(savedToken).toBeNull();
+      expect(session.value).toBeNull();
       const logged = consoleSpies
         .flatMap((spy) => spy.mock.calls.flat())
         .map((entry) =>
@@ -233,7 +226,7 @@ describe("manager sign-out", () => {
 
     await pressSignOut();
 
-    expect(savedToken).toBeNull();
+    expect(session.value).toBeNull();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(2_999);
     });
@@ -308,7 +301,11 @@ describe("manager sign-out", () => {
   });
 
   it("overwrites a token it cannot delete, and a restart stays at sign-in", async () => {
-    const app = await openWithSavedManager();
+    session.value = sessionToken;
+    fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueDashboardResponses(fetchMock);
+    const app = await openApp();
+    expect(await screen.findByText(/184\.500/)).toBeOnTheScreen();
     clearToken.mockRejectedValue(new Error("Unable to delete"));
     answerLogout();
 
@@ -316,12 +313,19 @@ describe("manager sign-out", () => {
 
     await expectSignedOut(app);
     expect(writeToken).toHaveBeenCalledWith(sessionKey, "", expect.anything());
-    expect(savedToken).toBe("");
+    expect(session.value).toBe("");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      currentUserUrl,
+      `${env.apiBaseUrl}/api/v1/sales-dashboard/weekly-revenue`,
+      `${env.apiBaseUrl}/api/v1/sales-dashboard/overdue-customers`,
+      logoutUrl,
+    ]);
+    expect(currentUserRequests()).toHaveLength(1);
+    fetchMock.mockClear();
     await app.unmount();
 
     await expectSignedOut(await openApp());
-    // Only the first opening checked the token; the restart asks nothing.
-    expect(currentUserRequests()).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("allows signing in and out again with the new token", async () => {
@@ -332,7 +336,7 @@ describe("manager sign-out", () => {
 
     await signInAgain();
 
-    expect(savedToken).toBe(newToken);
+    expect(session.value).toBe(newToken);
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
     answerLogout();
     await pressSignOut();
@@ -341,7 +345,7 @@ describe("manager sign-out", () => {
       expect.objectContaining({ Authorization: `Bearer ${sessionToken}` }),
       expect.objectContaining({ Authorization: `Bearer ${newToken}` }),
     ]);
-    expect(savedToken).toBeNull();
+    expect(session.value).toBeNull();
   });
 
   it("keeps a newer session open when an old sign-out settles late", async () => {
@@ -366,7 +370,7 @@ describe("manager sign-out", () => {
 
     expect(app.pathname()).toBe("/");
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
-    expect(savedToken).toBe(newToken);
+    expect(session.value).toBe(newToken);
   });
 
   it("shows no expired-session notice when a home refresh answers 401 while signing out", async () => {
@@ -385,7 +389,7 @@ describe("manager sign-out", () => {
     expect(screen.queryByText(expiredNotice)).toBeNull();
     await act(async () => reply(jsonResponse(null, { status: 204 })));
     expect(screen.queryByText(expiredNotice)).toBeNull();
-    expect(savedToken).toBeNull();
+    expect(session.value).toBeNull();
   });
 });
 
@@ -411,7 +415,7 @@ describe("without a confirmed manager session", () => {
     },
   ])("offers no sign-out $state", async ({ token, online, shows }) => {
     setConnection(online);
-    savedToken = token;
+    session.value = token;
     fetchMock.mockResolvedValue(jsonResponse({}, { status: 500 }));
 
     await openApp();
@@ -489,7 +493,7 @@ describe("a sign-out that cannot remove the token", () => {
     "does not show sign-in, and a restart $restart",
     async ({ answer, shows }) => {
       const app = await failToSignOutOffline();
-      expect(savedToken).toBe(sessionToken);
+      expect(session.value).toBe(sessionToken);
       for (const path of ["/login", "/", "/churn-risk"] as const) {
         await act(async () => router.push(path));
         await expectFailureScreen();
@@ -511,7 +515,7 @@ describe("a sign-out that cannot remove the token", () => {
         shows === "Clientes em risco",
       );
       expectNoSignIn();
-      expect(savedToken).toBe(sessionToken);
+      expect(session.value).toBe(sessionToken);
       const checks = currentUserRequests();
       expect(checks).toHaveLength(2);
       expect(checks[1].headers).toHaveProperty(
@@ -552,7 +556,7 @@ describe("a sign-out that cannot remove the token", () => {
     await pressRetry();
 
     await expectSignedOut(app);
-    expect(savedToken).toBeNull();
+    expect(session.value).toBeNull();
     expect(logoutRequests()).toHaveLength(4);
     expect(logoutRequests()[3].headers).toHaveProperty(
       "Authorization",
@@ -577,7 +581,7 @@ describe("a sign-out that cannot remove the token", () => {
       await pressSignOut();
 
       await expectFailureScreen();
-      expect(savedToken).toBe(sessionToken);
+      expect(session.value).toBe(sessionToken);
     },
   );
 
@@ -656,4 +660,201 @@ describe("a sign-out that cannot remove the token", () => {
       ).toHaveLength(3);
     },
   );
+});
+
+describe("retained figures on sign-out", () => {
+  it.each([true, false])(
+    "erases retained figures even when revocation is offline: %s (T11)",
+    async (online) => {
+      const app = await openWithSavedManager();
+      figures.value = JSON.stringify(storedFigures);
+      if (online) answerLogout();
+      else
+        fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
+
+      await pressSignOut();
+      await expectSignedOut(app);
+
+      await waitFor(() => expect(figures.value).toBeNull());
+      expect(await lastFigures.read()).toBeNull();
+      expect(session.value).toBeNull();
+      await app.unmount();
+      resetLastFiguresForTests();
+      setConnection(false);
+      await expectSignedOut(await openApp());
+      expect(screen.queryByText(/números de|R\$/)).toBeNull();
+    },
+  );
+
+  it("overwrites figures that cannot be deleted (T12)", async () => {
+    const app = await openWithSavedManager();
+    figures.value = JSON.stringify(storedFigures);
+    figures.clear.mockRejectedValue(new Error("Unable to delete"));
+    answerLogout();
+
+    await pressSignOut();
+    await expectSignedOut(app);
+
+    await waitFor(() => expect(figures.value).toBe(""));
+    expect(await lastFigures.read()).toBeNull();
+    expect(session.value).toBeNull();
+  });
+
+  it("erases the figures even when the token must stay stored (T12)", async () => {
+    const app = await openWithSavedManager();
+    figures.value = JSON.stringify(storedFigures);
+    breakStorage();
+    answerLogout();
+
+    await pressSignOut();
+    expect(
+      await screen.findByText(
+        "Não foi possível apagar o acesso salvo neste aparelho",
+      ),
+    ).toBeOnTheScreen();
+    expectNoManagerContent();
+
+    await waitFor(() => expect(figures.value).toBeNull());
+    expect(session.value).toBe(sessionToken);
+    expect(await lastFigures.read()).toBeNull();
+    await app.unmount();
+    resetLastFiguresForTests();
+    setConnection(false);
+    await openApp();
+    expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
+    expect(screen.queryByText(/números de|R\$/)).toBeNull();
+  });
+
+  it("reaches sign-in while figure erasure is still pending (T21)", async () => {
+    const app = await openWithSavedManager();
+    figures.value = JSON.stringify(storedFigures);
+    const deletion = manualAsync<void>();
+    figures.clear.mockImplementationOnce(deletion.fn);
+    answerLogout();
+
+    try {
+      await pressSignOut();
+      await expectSignedOut(app);
+
+      expect(figures.clear).toHaveBeenCalledWith(figuresKey);
+      expect(session.value).toBeNull();
+      expect(await lastFigures.read()).toBeNull();
+    } finally {
+      deletion.call(0).resolve();
+    }
+  });
+
+  it("reaches sign-in even when figures cannot be deleted or overwritten (T21)", async () => {
+    const app = await openWithSavedManager();
+    figures.value = JSON.stringify(storedFigures);
+    figures.clear.mockRejectedValue(new Error("Unable to delete"));
+    figures.write.mockRejectedValue(new Error("Unable to overwrite"));
+    answerLogout();
+
+    await pressSignOut();
+    await expectSignedOut(app);
+
+    await waitFor(() =>
+      expect(figures.write).toHaveBeenCalledWith(
+        figuresKey,
+        "",
+        expect.anything(),
+      ),
+    );
+    expect(session.value).toBeNull();
+    expect(await lastFigures.read()).toBeNull();
+  });
+});
+
+describe("dashboard requests crossing session cleanup", () => {
+  async function openWithPersistedFigures() {
+    session.value = sessionToken;
+    fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueDashboardResponses(fetchMock);
+    const app = await openApp();
+    expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
+    return app;
+  }
+
+  async function holdDashboardRefresh() {
+    const replyRevenue = holdNextResponse();
+    const replyOverdue = holdNextResponse();
+    const refreshControl =
+      screen.getByTestId("manager-home").props.refreshControl;
+    await act(async () => {
+      void refreshControl.props.onRefresh();
+    });
+    return async () => {
+      await act(async () => {
+        replyRevenue(
+          jsonResponse({
+            week: storedFigures.week,
+            previousWeek: { start: "2026-11-16", end: "2026-11-22" },
+            totalCents: 3000000,
+            previousTotalCents: 1000000,
+            bySeller: [],
+            byState: [],
+          }),
+        );
+        replyOverdue(jsonResponse({ asOf: "2026-11-30", customers: [] }));
+      });
+    };
+  }
+
+  it.each([false, true])(
+    "blocks saving while sign-out is pending, starting after foreground revalidation: %s (T14)",
+    async (startDuringSignOut) => {
+      const subscribe = jest.spyOn(AppState, "addEventListener");
+      const app = await openWithPersistedFigures();
+      await waitFor(() => expect(figures.write).toHaveBeenCalledTimes(1));
+      const finishBefore = startDuringSignOut
+        ? undefined
+        : await holdDashboardRefresh();
+      const finishLogout = holdNextResponse();
+
+      await pressSignOut();
+      expect(screen.getByText("Saindo…")).toBeOnTheScreen();
+      await waitFor(() => expect(figures.value).toBeNull());
+      if (startDuringSignOut) {
+        const change = subscribe.mock.calls.find(
+          ([event]) => event === "change",
+        )?.[1];
+        fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+        await act(async () => {
+          change?.("background");
+          change?.("active");
+        });
+        expect(
+          fetchMock.mock.calls.filter(([url]) => url === currentUserUrl),
+        ).toHaveLength(2);
+      }
+
+      const finish = finishBefore ?? (await holdDashboardRefresh());
+      await finish();
+      expect(screen.getByText("Saindo…")).toBeOnTheScreen();
+      expect(figures.write).toHaveBeenCalledTimes(1);
+      expect(figures.value).toBeNull();
+
+      await act(async () => finishLogout(jsonResponse(null, { status: 204 })));
+      await expectSignedOut(app);
+    },
+  );
+
+  it("keeps the store empty when a pending load completes after a 401 (T14)", async () => {
+    const app = await openWithPersistedFigures();
+    await waitFor(() => expect(figures.write).toHaveBeenCalledTimes(1));
+    const finish = await holdDashboardRefresh();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await act(async () => {
+      await expect(
+        httpClient.get("/api/v1/manager-data"),
+      ).rejects.toMatchObject({ status: 401 });
+    });
+    await expectSignedOut(app);
+    await finish();
+
+    expect(figures.write).toHaveBeenCalledTimes(1);
+    expect(figures.value).toBeNull();
+  });
 });

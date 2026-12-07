@@ -40,7 +40,7 @@ The app SHALL sign the sales manager in with the same email and password as the 
 
 ### Requirement: Restore the manager's session
 
-On Android and iOS the app SHALL persist only the accepted session token in encrypted device storage and confirm the user's role with the API before granting manager access. A browser session SHALL last for the current page lifetime.
+On Android and iOS the app SHALL persist only the accepted session token and the latest aggregate reading in encrypted device storage and confirm the user's role with the API before granting manager access. A browser session SHALL last for the current page lifetime.
 
 #### Scenario: Native restart with a valid token
 
@@ -117,7 +117,7 @@ The app SHALL send the active token as a Bearer credential on authenticated requ
 
 ### Requirement: Offline restoration
 
-If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated. The app does not store dashboard numbers, so none are shown at startup.
+If a previously accepted manager token is available and the app cannot validate it because the device is offline, the app SHALL show the connection status and a retry action, and SHALL keep the manager content closed until the session is validated.
 
 #### Scenario: Offline startup with a saved session
 

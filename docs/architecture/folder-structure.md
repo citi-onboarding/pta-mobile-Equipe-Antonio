@@ -40,7 +40,7 @@ nativewind-boilerplate/
 │  ├─ services/                 # the boundary with the outside world
 │  │  ├─ http/                  #   client, timeout, error mapping (R5)
 │  │  ├─ session/               #   who the current user is
-│  │  └─ storage/               #   the encrypted session token (memory on web)
+│  │  └─ storage/               #   encrypted session token and aggregate figures (memory on web)
 │  │
 │  ├─ providers/                # composition of the provider tree
 │  │  └─ session-provider.tsx   #   restores, validates and ends the session
