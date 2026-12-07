@@ -6,8 +6,8 @@
 
 ## 2. Red, Green and Refactor
 
-- [ ] 2.1 Write the record check tests first and watch them fail on the assertion: each invalid field, an unknown or upper-case band, non-calendar dates, a non-object element, a non-array input, the rejected count, and the sample source with no rejected record. Implement `schemas.ts` and the source; refactor while green.
-- [ ] 2.2 Write the hook and screen tests first and watch them fail: the left-out notice (singular, plural, none, every record left out, not while loading or after a failure), a rejected record that does not replace a valid one, the date that no longer fails the read, the loading announcement on opening and on retry, long lists drawn by demand, and nothing stored on the device. Implement the hook and the screen with `FlatList`; refactor while green.
+- [x] 2.1 Write the record check tests first and watch them fail on the assertion: each invalid field, an unknown or upper-case band, non-calendar dates, a non-object element, a non-array input, the rejected count, and the sample source with no rejected record. Implement `schemas.ts` and the source; refactor while green.
+- [x] 2.2 Write the hook and screen tests first and watch them fail: the left-out notice (singular, plural, none, every record left out, not while loading or after a failure), a rejected record that does not replace a valid one, the date that no longer fails the read, the loading announcement on opening and on retry, long lists drawn by demand, and nothing stored on the device. Implement the hook and the screen with `FlatList`; refactor while green.
 
 ## 3. Consolidation
 

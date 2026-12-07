@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
-import { StyleSheet } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 
 import {
   AA_TEXT,
@@ -24,7 +25,13 @@ import type { ThemeScheme } from "@/styles/theme";
 import { colors } from "@/styles/tokens";
 
 import { ChurnRiskScreen } from "../index";
-import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
+import { parseChurnRiskRecords } from "../schemas";
+import type {
+  ChurnRiskReading,
+  ChurnRiskRecord,
+  ChurnRiskSource,
+  RiskBand,
+} from "../types";
 
 const FIRST_ROW_SPOKEN =
   "Construtora Exemplo, carteira de Patrícia, risco Alto, comprou 60% menos nos últimos 3 meses, calculado em 23/11/2026";
@@ -75,6 +82,26 @@ async function renderWithManualSource(scheme?: ThemeScheme) {
 }
 
 const rows = () => screen.queryAllByTestId("churn-risk-row");
+
+/** A source that checks raw records the way every source must. */
+const checkedSource =
+  (raw: unknown[]): ChurnRiskSource =>
+  async () => ({ ...parseChurnRiskRecords(raw), isSample: false });
+
+/** A record of customer `id` with one field changed or removed. */
+function broken(
+  id: string,
+  edit: (value: Record<string, unknown>) => void,
+): unknown {
+  const value = structuredClone(record(id, "high")) as unknown as Record<
+    string,
+    unknown
+  >;
+  edit(value);
+  return value;
+}
+
+const PROBLEM_NOTICE = /registros? com problema/;
 
 describe("ChurnRiskScreen", () => {
   describe("sample list", () => {
@@ -247,7 +274,10 @@ describe("ChurnRiskScreen", () => {
     });
   });
 
-  describe("unreadable data", () => {
+  describe("a source that skips the record check", () => {
+    // Defence in depth (design D4 of churn-risk-record-validation): a source
+    // must build its reading with parseChurnRiskRecords; one that does not
+    // fails the read instead of breaking the row while it renders.
     it("shows the error and the retry instead of a date it cannot print", async () => {
       const { settle } = await renderWithManualSource();
 
@@ -589,6 +619,208 @@ describe("ChurnRiskScreen", () => {
       const buttons = screen.getAllByRole("button");
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveAccessibleName(BACK);
+    });
+  });
+
+  describe("records with a problem", () => {
+    it("leaves out a record without a seller, says so, and does not break", async () => {
+      await renderList({
+        source: checkedSource([
+          record("a", "high"),
+          broken("bad", (v) => delete v.seller),
+          record("b", "high"),
+        ]),
+      });
+
+      expect(await screen.findByText("2 alto · 0 médio")).toBeOnTheScreen();
+      expect(
+        screen.getByText("1 registro com problema não aparece"),
+      ).toBeOnTheScreen();
+      expect(rows()).toHaveLength(2);
+      expect(screen.getByText("Cliente a")).toBeOnTheScreen();
+      expect(screen.getByText("Cliente b")).toBeOnTheScreen();
+      expect(screen.queryByText("Cliente bad")).not.toBeOnTheScreen();
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+    });
+
+    it("counts unknown and upper-case bands in the plural notice", async () => {
+      await renderList({
+        source: checkedSource([
+          record("a", "high"),
+          broken("x", (v) => (v.band = "critical")),
+          broken("y", (v) => (v.band = "HIGH")),
+        ]),
+      });
+
+      expect(
+        await screen.findByText("2 registros com problema não aparecem"),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("1 alto · 0 médio")).toBeOnTheScreen();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it("shows no notice when every record passes the check", async () => {
+      await renderList({
+        source: checkedSource([record("a", "high"), record("b", "medium")]),
+      });
+
+      expect(await screen.findByText("1 alto · 1 médio")).toBeOnTheScreen();
+      expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("shows no notice on the sample list", async () => {
+      await renderList({});
+
+      expect(await screen.findByText("3 alto · 2 médio")).toBeOnTheScreen();
+      expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("shows the empty message and the notice when every record is left out", async () => {
+      await renderList({
+        source: checkedSource([
+          broken("x", (v) => (v.reason = "")),
+          broken("y", (v) => (v.calculatedOn = "2026-02-30")),
+        ]),
+      });
+
+      expect(await screen.findByText(EMPTY)).toBeOnTheScreen();
+      expect(
+        screen.getByText("2 registros com problema não aparecem"),
+      ).toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+    });
+
+    it("leaves out a listed customer with a date that does not exist, without an error", async () => {
+      await renderList({
+        source: checkedSource([
+          broken("x", (v) => (v.calculatedOn = "2026-02-30")),
+          record("a", "high"),
+        ]),
+      });
+
+      expect(
+        await screen.findByText("1 registro com problema não aparece"),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Cliente a")).toBeOnTheScreen();
+      expect(rows()).toHaveLength(1);
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+    });
+
+    it("counts bad dates of records it would not list, without an error", async () => {
+      await renderList({
+        source: checkedSource([
+          record("h", "high"),
+          { ...record("l", "low"), calculatedOn: "23/11/2026" },
+          broken("i", (v) => {
+            (v.customer as Record<string, unknown>).isActive = false;
+            v.calculatedOn = "23/11/2026";
+          }),
+        ]),
+      });
+
+      expect(
+        await screen.findByText("2 registros com problema não aparecem"),
+      ).toBeOnTheScreen();
+      expect(rows()).toHaveLength(1);
+      expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
+    });
+
+    it("draws the notice in the caution tone with its icon", async () => {
+      await renderList({
+        source: checkedSource([
+          record("a", "high"),
+          broken("x", (v) => delete v.seller),
+        ]),
+      });
+
+      const notice = await screen.findByText(
+        "1 registro com problema não aparece",
+      );
+      expect(notice.props.className.split(/\s+/)).toContain("text-warn");
+      expect(
+        within(notice.parent!).getByTestId("status-chip-icon-warn", {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
+    });
+
+    it("shows no notice while the read is pending or after it failed", async () => {
+      const { settle } = await renderWithManualSource();
+      expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
+
+      await settle(0, new Error("HTTP 500"));
+
+      expect(screen.getByText(ERROR)).toBeOnTheScreen();
+      expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
+    });
+
+    it("stores nothing on the device while it reads and checks the records", async () => {
+      await renderList({
+        source: checkedSource([
+          record("a", "high"),
+          broken("x", (v) => delete v.seller),
+        ]),
+      });
+      await screen.findByText("1 registro com problema não aparece");
+
+      expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("long lists", () => {
+    it("counts sixty customers but draws their rows as they are needed", async () => {
+      const sixty = Array.from({ length: 60 }, (_, index) =>
+        record(`c${index + 1}`, "high"),
+      );
+      await renderList({ source: checkedSource(sixty) });
+
+      expect(await screen.findByText("60 alto · 0 médio")).toBeOnTheScreen();
+      // Let every batch the list schedules on its own finish first.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      expect(rows().length).toBeGreaterThan(0);
+      expect(rows().length).toBeLessThan(60);
+      expect(screen.getByText("Cliente c1")).toBeOnTheScreen();
+    });
+  });
+
+  describe("loading announcement", () => {
+    it("announces the loading state once when the list opens, and not again on success", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      const { settle } = await renderWithManualSource();
+
+      expect(announce.mock.calls).toEqual([[LOADING]]);
+
+      await settle(0, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+      });
+
+      expect(announce.mock.calls).toEqual([[LOADING]]);
+    });
+
+    it("announces the loading state again when the manager retries", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      const { settle } = await renderWithManualSource();
+      await settle(0, new Error("HTTP 500"));
+      const beforeRetry = announce.mock.calls.filter(
+        ([text]) => text === LOADING,
+      ).length;
+
+      await fireEvent.press(screen.getByRole("button", { name: RETRY }));
+
+      expect(
+        announce.mock.calls.filter(([text]) => text === LOADING),
+      ).toHaveLength(beforeRetry + 1);
+      expect(beforeRetry).toBe(1);
     });
   });
 });

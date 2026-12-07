@@ -51,4 +51,9 @@ export type ChurnRiskSource = () => Promise<ChurnRiskReading>;
 export type ChurnRiskState =
   | { status: "loading" }
   | { status: "error" }
-  | ({ status: "success"; isSample: boolean } & AtRiskSelection);
+  | ({
+      status: "success";
+      isSample: boolean;
+      /** How many records the source left out because they failed the check. */
+      rejected: number;
+    } & AtRiskSelection);

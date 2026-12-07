@@ -71,8 +71,28 @@ describe("useChurnRisk", () => {
       status: "success",
       records: [],
       counts: { high: 0, medium: 0 },
+      rejected: 0,
       isSample: false,
     });
+  });
+
+  it("carries the number of records the source left out", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).resolve({
+        records: [record("h", "high")],
+        rejected: 3,
+        isSample: false,
+      });
+    });
+
+    const { state } = result.current;
+    expect(state.status).toBe("success");
+    if (state.status !== "success") return;
+    expect(state.rejected).toBe(3);
+    expect(ids(state.records)).toEqual(["h"]);
   });
 
   it("reports an error without the source's technical details", async () => {
@@ -191,7 +211,10 @@ describe("useChurnRisk", () => {
     expect(result.current.state).toEqual({ status: "error" });
   });
 
-  it("reports an error when a listed date is not a calendar date", async () => {
+  // Defence in depth (design D4 of churn-risk-record-validation): a source
+  // that skips parseChurnRiskRecords still fails the read instead of breaking
+  // the row while it renders.
+  it("fails the read when a source skips the record check and hands over a listed record with a bad date", async () => {
     const { source, read } = manualSource();
     const { result } = await renderHook(() => useChurnRisk(source));
 
