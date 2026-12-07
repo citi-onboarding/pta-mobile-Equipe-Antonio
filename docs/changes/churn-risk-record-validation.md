@@ -26,7 +26,7 @@ Make the list of customers at churn risk ready for real records (F27): a record 
   Unknown fields are dropped. An answer that is not a list throws, and the read fails.
 
 - `ChurnRiskReading` and the success state carry `rejected`. The sample source passes its records through the same check.
-- The hook keeps its date guard as defence in depth for a source that skips the check (design D4). Its tests were renamed to say so.
+- The hook keeps its date guard for a source that skips the check (design D4). It covers the date only. Its tests were renamed to say so.
 - The screen is a `FlatList`:
   - the back control, title, loading, error, counts and notices form the header;
   - rows are keyed by customer identifier;
@@ -74,6 +74,12 @@ On commit `6a3ef1f`, with Node 24.23.0 and pnpm 10.24.0:
   - `openspec validate --all --strict` → `Totals: 8 passed, 0 failed (8 items)`;
   - skills check ok.
 - `pnpm test:coverage --runInBand` → `Tests: 564 passed, 564 total`. All files `97.65` statements / `94.72` branches; `schemas.ts`, `churn-risk-screen.tsx` and `use-churn-risk.ts` `100` on every metric.
+
+PR review, 07/12/2026:
+
+- With the React Compiler now enabled in Jest (see `manager-home-return-refresh`), the churn-risk tests pass unchanged: `pnpm verify` → `Tests: 566 passed, 566 total`.
+- Web export in headless Chromium, scripted by Claude Code for the reviewer, with a fictional API: the sample list in light and dark at 390 px and dark at 320 px, no horizontal overflow and no console errors. The left-out notice is covered by tests only, since the sample has no rejected record.
+- Pending: Android, and the TalkBack loading announcement. The author reported an iPhone check, VoiceOver included, in the pull request.
 
 ## Related artifacts
 

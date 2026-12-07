@@ -211,9 +211,9 @@ describe("useChurnRisk", () => {
     expect(result.current.state).toEqual({ status: "error" });
   });
 
-  // Defence in depth (design D4 of churn-risk-record-validation): a source
-  // that skips parseChurnRiskRecords still fails the read instead of breaking
-  // the row while it renders.
+  // Defence in depth for the date only (design D4 of
+  // churn-risk-record-validation): a bad date from a source that skips
+  // parseChurnRiskRecords fails the read instead of breaking the row.
   it("fails the read when a source skips the record check and hands over a listed record with a bad date", async () => {
     const { source, read } = manualSource();
     const { result } = await renderHook(() => useChurnRisk(source));

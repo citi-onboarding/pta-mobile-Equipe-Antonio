@@ -215,4 +215,32 @@ describe("return to the app", () => {
     expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  const pullToRefresh = () => {
+    const { refreshControl } = screen.getByTestId("manager-home").props;
+    return act(async () => refreshControl.props.onRefresh());
+  };
+
+  it("dates the numbers when a manual update fails after midnight", async () => {
+    await openHomeAt(new Date(2026, 11, 4, 23, 50));
+    jest.setSystemTime(new Date(2026, 11, 5, 0, 5));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+
+    await pullToRefresh();
+
+    expect(screen.getByText("atualizado em 04/12 às 23:50")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 10.000,00")).toBeOnTheScreen();
+  });
+
+  it("shows only the time after a manual update that succeeds after midnight", async () => {
+    await openHomeAt(new Date(2026, 11, 4, 23, 50));
+    jest.setSystemTime(new Date(2026, 11, 5, 0, 5));
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(noOverdue));
+
+    await pullToRefresh();
+
+    expect(screen.getByText("atualizado às 00:05")).toBeOnTheScreen();
+  });
 });

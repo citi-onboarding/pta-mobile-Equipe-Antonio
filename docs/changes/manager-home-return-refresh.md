@@ -17,7 +17,8 @@ The manager leaves the app open and comes back the next day. The overview must n
 ## Change made
 
 - `useManagerNumbers` listens to `AppState`. A return is `previous !== "active" && next === "active"`, the rule `SessionProvider` and `useOfflineFigures` already use.
-- On every return the hook bumps a state value, so the overview renders again and `describeUpdateTime` compares the reading time with a fresh clock.
+- The hook keeps `now` in state, set on every return and whenever the current reading settles, and passes it down to `describeUpdateTime`. `ManagerHomeScreen` takes it as an optional prop.
+- `jest.config.js` compiles with the React Compiler when `app.json` enables it, as Metro does.
 - It calls the existing `load()` only when `useIsOnline()` is `true`, read through a ref so the listener does not resubscribe, and only when no reading is in flight. The in-flight marker holds the id of the current reading and is released in `finally` by that reading only, so a failed reading, a 401 or a reading replaced by pull to refresh never leaves it stuck (task S2-30, decision D1: no time window).
 - The shared AppState fake moved to `test/mocks/app-state.ts`.
 
@@ -28,6 +29,7 @@ The manager leaves the app open and comes back the next day. The overview must n
 - Unknown connection state on return: no request; numbers kept.
 - Two returns while the reading is still in flight: one pair of requests reaches the portal.
 - A reading on return that fails keeps the numbers and the update time, with the refresh error; the next return reads again.
+- A manual update after midnight dates the old numbers when it fails, and shows only the time when it succeeds.
 - Saved numbers on display (offline start) are replaced by a reading on return with a connection.
 - Going to the background reads nothing.
 - An expired session found on return leads to sign-in, through `SessionProvider`; the token is erased.
@@ -62,6 +64,16 @@ On commit `6a3ef1f`, with Node 24.23.0 and pnpm 10.24.0:
   A first run on a loaded machine had two first-test 5 s timeouts in route suites outside this change; the rerun passed.
 
 - `pnpm test:coverage --runInBand` → `Tests: 564 passed, 564 total`, all files `97.65` statements / `94.72` branches; `use-manager-numbers.ts` `98.52` / `94.44`, uncovered branches at lines 94 and 111 from before this change.
+
+PR review, 07/12/2026, on top of `4d18680`:
+
+- Defect found: `app.json` enables the React Compiler, which memoized the update time, so the app kept "atualizado às HH:MM" on the next day. Jest did not run the compiler, so the runs above passed. The day-change results above were not true of the built app.
+- Red: with the compiler enabled in Jest, `jest -i` → `Tests: 2 failed, 562 passed, 564 total`, both day-change tests; with the manual-update tests added, `jest -i manager-home-integration` → `3 failed, 4 passed`.
+- Green: `jest -i manager-home` → `Tests: 125 passed, 125 total`.
+- `pnpm format:check` and `pnpm verify` → `Test Suites: 47 passed`, `Tests: 566 passed, 566 total`, tooling `pass 29`, `Totals: 8 passed, 0 failed`.
+- `pnpm test:coverage --runInBand` → `Tests: 566 passed`, all files `97.65` statements / `94.55` branches.
+- Web export in headless Chromium, scripted by Claude Code for the reviewer, with a fictional API and the clock moved one day: return with a connection reads again; offline return shows "atualizado em 07/12 às 12:43" and "Sem conexão" with no request; the next return online reads again. Overview in light only.
+- Pending: Android and iPhone. The offline day change must be repeated on a device.
 
 ## Related artifacts
 

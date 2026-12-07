@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { HttpError } from "@/services/http";
@@ -37,7 +37,9 @@ export function useManagerNumbers() {
   const inFlight = useRef<number | null>(null);
   const isOnline = useIsOnline();
   const online = useRef(isOnline);
-  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  // State, not `new Date()` during render: the React Compiler would keep the
+  // old update time on screen (design D3).
+  const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async (initial = false) => {
     const requestId = ++sequence.current;
@@ -101,7 +103,10 @@ export function useManagerNumbers() {
         storedFigures: storedFigures ?? previous.storedFigures,
       }));
     } finally {
-      if (inFlight.current === requestId) inFlight.current = null;
+      if (inFlight.current === requestId) {
+        inFlight.current = null;
+        setNow(new Date());
+      }
     }
   }, []);
 
@@ -123,7 +128,7 @@ export function useManagerNumbers() {
     online.current = isOnline;
   }, [isOnline]);
 
-  // Back in the foreground the screen is drawn again, so the update time names
+  // Back in the foreground the clock moves, so the update time names
   // the day when the numbers are not from today (US-002), and the numbers are
   // read again when the phone reports a connection. The rule for a return is
   // the one SessionProvider and useOfflineFigures use.
@@ -133,7 +138,7 @@ export function useManagerNumbers() {
       const enteringForeground = previous !== "active" && next === "active";
       previous = next;
       if (!enteringForeground) return;
-      redraw();
+      setNow(new Date());
       if (online.current === true && inFlight.current === null) void load();
     });
     return () => subscription.remove();
@@ -141,6 +146,7 @@ export function useManagerNumbers() {
 
   return {
     ...state,
+    now,
     retry: () => load(),
     refresh: () => load(),
   };

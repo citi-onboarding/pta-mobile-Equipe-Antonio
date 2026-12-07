@@ -275,9 +275,9 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("a source that skips the record check", () => {
-    // Defence in depth (design D4 of churn-risk-record-validation): a source
-    // must build its reading with parseChurnRiskRecords; one that does not
-    // fails the read instead of breaking the row while it renders.
+    // A source must build its reading with parseChurnRiskRecords. For one that
+    // does not, only the date is guarded (design D4 of
+    // churn-risk-record-validation): a bad date fails the read.
     it("shows the error and the retry instead of a date it cannot print", async () => {
       const { settle } = await renderWithManualSource();
 

@@ -22,6 +22,8 @@ import { OverviewIndicators } from "./overview-indicators";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
+  /** The day the update time is written against; today when left out. */
+  now?: Date;
   storedFigures?: StoredFigures | null;
   loading?: boolean;
   refreshing?: boolean;
@@ -34,6 +36,7 @@ export type ManagerHomeScreenProps = {
 /** The screen renders a complete API pair and forwards user intent. */
 export function ManagerHomeScreen({
   overview,
+  now,
   storedFigures,
   loading = false,
   refreshing = false,
@@ -131,7 +134,7 @@ export function ManagerHomeScreen({
       </OverviewIndicators>
       {overview ? (
         <Text className="text-center font-medium text-sm text-ink">
-          {describeUpdateTime(overview.updatedAt, new Date())}
+          {describeUpdateTime(overview.updatedAt, now ?? new Date())}
         </Text>
       ) : null}
     </ScrollView>
