@@ -1,5 +1,4 @@
-import { AppState, type AppStateStatus } from "react-native";
-
+import { trackAppState } from "@test/mocks/app-state";
 import { storedFigures } from "@test/mocks/dashboard";
 import { mockSecureStore } from "@test/mocks/secure-store";
 import { act, renderHook } from "@test/render";
@@ -9,27 +8,6 @@ import { useOfflineFigures } from "../hooks/use-offline-figures";
 const { figures, session } = mockSecureStore();
 const activeAt = new Date(storedFigures.sessionActiveAt).getTime();
 const minutes = (count: number) => count * 60 * 1000;
-
-function trackAppState() {
-  const listeners = new Set<(state: AppStateStatus) => void>();
-  const remove = jest.fn();
-  jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
-    listeners.add(listener);
-    return {
-      remove: () => {
-        remove();
-        listeners.delete(listener);
-      },
-    };
-  });
-  return {
-    remove,
-    listeners,
-    emit(state: AppStateStatus) {
-      for (const listener of listeners) listener(state);
-    },
-  };
-}
 
 beforeEach(() => {
   jest.useFakeTimers();

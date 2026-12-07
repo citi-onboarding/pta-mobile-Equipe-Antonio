@@ -1,5 +1,8 @@
 import { bindHttpSession } from "@/services/http";
+import { trackAppState } from "@test/mocks/app-state";
+import { setConnection } from "@test/mocks/connection";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { manualAsync } from "@test/mocks/manual-async";
 import { act, renderWithProviders, screen, within } from "@test/render";
 
 import { ManagerHome } from "../index";
@@ -137,4 +140,79 @@ it("pulls both portal readings again and updates values and update time", async 
   } finally {
     jest.useRealTimers();
   }
+});
+
+describe("return to the app", () => {
+  const weekly = (totalCents: number) => ({
+    week: { start: "2026-11-23", end: "2026-11-29" },
+    previousWeek: { start: "2026-11-16", end: "2026-11-22" },
+    totalCents,
+    previousTotalCents: 800000,
+    bySeller: [],
+    byState: [],
+  });
+  const noOverdue = { asOf: "2026-11-30", customers: [] };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  /** Opens the home at `openedAt` (local time) with a complete first pair. */
+  async function openHomeAt(openedAt: Date) {
+    jest.useFakeTimers({ now: openedAt });
+    const appState = trackAppState();
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(1000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(noOverdue));
+    const view = await renderWithProviders(<ManagerHome />);
+    expect(await screen.findByText("R$ 10.000,00")).toBeOnTheScreen();
+    const returnToApp = () =>
+      act(async () => {
+        appState.emit("background");
+        appState.emit("active");
+      });
+    return { ...view, returnToApp };
+  }
+
+  it("dates yesterday's numbers while it reads them again, then shows the new time", async () => {
+    const { returnToApp } = await openHomeAt(new Date(2026, 10, 23, 23, 50));
+    expect(screen.getByText("atualizado às 23:50")).toBeOnTheScreen();
+    jest.setSystemTime(new Date(2026, 10, 24, 9, 0));
+    const response = manualAsync<ReturnType<typeof jsonResponse>>();
+    fetchMock.mockImplementationOnce(response.fn);
+    fetchMock.mockImplementationOnce(response.fn);
+
+    await returnToApp();
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(screen.getByText("atualizado em 23/11 às 23:50")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 10.000,00")).toBeOnTheScreen();
+
+    await act(async () => {
+      response.call(0).resolve(jsonResponse(weekly(2000000)));
+      response.call(1).resolve(jsonResponse(noOverdue));
+    });
+
+    expect(screen.getByText("R$ 20.000,00")).toBeOnTheScreen();
+    expect(screen.getByText("atualizado às 09:00")).toBeOnTheScreen();
+    expect(screen.queryByText(/atualizado em/)).not.toBeOnTheScreen();
+  });
+
+  it("keeps the numbers offline and dates them on return, without reading", async () => {
+    const { rerender, returnToApp } = await openHomeAt(
+      new Date(2026, 11, 4, 18, 40),
+    );
+    setConnection(false);
+    await rerender(<ManagerHome />);
+    expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
+    jest.setSystemTime(new Date(2026, 11, 5, 9, 0));
+    expect(screen.getByText("atualizado às 18:40")).toBeOnTheScreen();
+
+    await returnToApp();
+
+    expect(screen.getByText("atualizado em 04/12 às 18:40")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 10.000,00")).toBeOnTheScreen();
+    expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

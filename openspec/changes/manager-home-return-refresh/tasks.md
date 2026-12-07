@@ -5,10 +5,10 @@
 
 ## 2. Red, Green and Refactor
 
-- [ ] 2.1 Write the hook tests first and watch them fail on the assertion: same-day return reads again, unknown connection reads nothing, two returns with a reading in flight send one pair, a failed reading keeps the numbers, saved numbers are replaced, going to the background reads nothing, and the listener is removed on unmount.
-- [ ] 2.2 Implement the foreground listener, the redraw, the connection check and the in-flight guard in `useManagerNumbers`; refactor while green.
-- [ ] 2.3 Write the integration tests with a fake clock and fake `AppState`: the day change with a connection (dated time during the reading, new time after it) and the return without a connection (dated time, notice, no request), plus what the device stores; then make them pass.
-- [ ] 2.4 Write the route test for an expired session on return and make it pass without changing `SessionProvider`.
+- [x] 2.1 Write the hook tests first and watch them fail on the assertion: same-day return reads again, unknown connection reads nothing, two returns with a reading in flight send one pair, a failed reading keeps the numbers, saved numbers are replaced, going to the background reads nothing, and the listener is removed on unmount.
+- [x] 2.2 Implement the foreground listener, the redraw, the connection check and the in-flight guard in `useManagerNumbers`; refactor while green.
+- [x] 2.3 Write the integration tests with a fake clock and fake `AppState`: the day change with a connection (dated time during the reading, new time after it) and the return without a connection (dated time, notice, no request), plus what the device stores; then make them pass.
+- [x] 2.4 Write the route test for an expired session on return and make it pass without changing `SessionProvider`.
 
 ## 3. Consolidation
 

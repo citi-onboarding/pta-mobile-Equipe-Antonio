@@ -1,8 +1,12 @@
+import * as SecureStore from "expo-secure-store";
+
 import { bindHttpSession } from "@/services/http";
 import { lastFigures } from "@/services/storage/last-figures";
+import { trackAppState } from "@test/mocks/app-state";
+import { setConnection } from "@test/mocks/connection";
 import { storedFigures } from "@test/mocks/dashboard";
 import { manualAsync } from "@test/mocks/manual-async";
-import { mockSecureStore } from "@test/mocks/secure-store";
+import { figuresKey, mockSecureStore } from "@test/mocks/secure-store";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, renderHook, waitFor } from "@test/render";
 
@@ -298,5 +302,218 @@ describe("retained dashboard readings", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("return to the app", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** Mounts the hook with a fake AppState and waits for the first pair. */
+  async function loadFirstPair() {
+    const appState = trackAppState();
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(1000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(1)));
+    const hook = await renderHook(() => useManagerNumbers());
+    await waitFor(() =>
+      expect(hook.result.current.numbers?.weeklyRevenueCents).toBe(1000000),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const returnToApp = () =>
+      act(async () => {
+        appState.emit("background");
+        appState.emit("active");
+      });
+    return { ...hook, appState, returnToApp };
+  }
+
+  /** Two pending responses for the next reading, settled by the test. */
+  function pendingPair() {
+    const response = manualAsync<ReturnType<typeof jsonResponse>>();
+    fetchMock.mockImplementationOnce(response.fn);
+    fetchMock.mockImplementationOnce(response.fn);
+    return response;
+  }
+
+  it("reads both numbers again when the app returns with a connection", async () => {
+    const { result, returnToApp } = await loadFirstPair();
+    const firstTime = result.current.numbers?.updatedAt;
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
+
+    await returnToApp();
+
+    await waitFor(() =>
+      expect(result.current.numbers).toMatchObject({
+        weeklyRevenueCents: 2000000,
+        lateCustomers: { count: 2 },
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(result.current.numbers?.updatedAt).not.toBe(firstTime);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("listens while mounted and stops listening on unmount", async () => {
+    const { appState, unmount } = await loadFirstPair();
+    expect(appState.listeners.size).toBe(1);
+
+    await unmount();
+
+    expect(appState.listeners.size).toBe(0);
+    expect(appState.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing when the app only goes to the background", async () => {
+    const { appState } = await loadFirstPair();
+
+    await act(async () => {
+      appState.emit("inactive");
+      appState.emit("background");
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["offline", false],
+    ["of unknown connection", null],
+  ] as const)(
+    "reads nothing and keeps the numbers when the phone is %s on return",
+    async (_, connection) => {
+      const { result, rerender, returnToApp } = await loadFirstPair();
+      const previous = result.current.numbers;
+      setConnection(connection);
+      await rerender({});
+
+      await returnToApp();
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result.current.numbers).toBe(previous);
+      expect(result.current.refreshing).toBe(false);
+    },
+  );
+
+  it("sends one pair when the app returns twice while the reading is in flight", async () => {
+    const { result, returnToApp } = await loadFirstPair();
+    const response = pendingPair();
+
+    await returnToApp();
+    await returnToApp();
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await act(async () => {
+      response.call(0).resolve(jsonResponse(weekly(2000000)));
+      response.call(1).resolve(jsonResponse(overdue(2)));
+    });
+    expect(result.current.numbers?.weeklyRevenueCents).toBe(2000000);
+  });
+
+  it("keeps the numbers and their time when the reading on return fails, and reads on the next return", async () => {
+    const { result, returnToApp } = await loadFirstPair();
+    const previous = result.current.numbers;
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+
+    await returnToApp();
+
+    await waitFor(() => expect(result.current.error).toBe("refresh"));
+    expect(result.current.numbers).toEqual(previous);
+    expect(result.current.numbers?.updatedAt).toBe(previous?.updatedAt);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(3)));
+    await returnToApp();
+
+    await waitFor(() =>
+      expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  it("reads on the next return after a reading that got 401", async () => {
+    const { result, returnToApp } = await loadFirstPair();
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+
+    await returnToApp();
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(3)));
+    await returnToApp();
+
+    await waitFor(() =>
+      expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  it("reads on the next return after a pull to refresh replaced the reading in flight", async () => {
+    const { result, returnToApp } = await loadFirstPair();
+    pendingPair();
+    await returnToApp();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
+    await act(async () => result.current.refresh());
+    await waitFor(() =>
+      expect(result.current.numbers?.weeklyRevenueCents).toBe(2000000),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(3)));
+    await returnToApp();
+
+    await waitFor(() =>
+      expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+  });
+
+  it("replaces saved numbers on display when the app returns with a connection", async () => {
+    const appState = trackAppState();
+    figures.value = JSON.stringify(storedFigures);
+    fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(1)));
+    const { result } = await renderHook(() => useManagerNumbers());
+    await waitFor(() =>
+      expect(result.current).toMatchObject({ storedFigures, error: "load" }),
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
+
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        numbers: { weeklyRevenueCents: 2000000 },
+        storedFigures: null,
+        error: null,
+      }),
+    );
+  });
+
+  it("stores only the aggregate reading a pull to refresh stores", async () => {
+    const { returnToApp } = await loadFirstPair();
+    await waitFor(() => expect(figures.write).toHaveBeenCalledTimes(1));
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
+
+    await returnToApp();
+
+    await waitFor(() => expect(figures.write).toHaveBeenCalledTimes(2));
+    expect(
+      jest.mocked(SecureStore.setItemAsync).mock.calls.map(([key]) => key),
+    ).toEqual([figuresKey, figuresKey]);
+    expect(JSON.parse(figures.value as string)).toMatchObject({
+      weeklyRevenueCents: 2000000,
+      lateCustomers: { count: 2, overdueCents: 20000 },
+    });
   });
 });
