@@ -451,13 +451,20 @@ describe("return to the app", () => {
 
   it("reads on the next return after a pull to refresh replaced the reading in flight", async () => {
     const { result, returnToApp } = await loadFirstPair();
-    pendingPair();
+    const replaced = pendingPair();
     await returnToApp();
     expect(fetchMock).toHaveBeenCalledTimes(4);
 
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
     await act(async () => result.current.refresh());
+    // The replaced reading ends the way an aborted fetch does.
+    const aborted = new Error("The reading was replaced.");
+    aborted.name = "AbortError";
+    await act(async () => {
+      replaced.call(0).reject(aborted);
+      replaced.call(1).reject(aborted);
+    });
     await waitFor(() =>
       expect(result.current.numbers?.weeklyRevenueCents).toBe(2000000),
     );
