@@ -79,7 +79,7 @@ PR review, 07/12/2026:
 
 - With the React Compiler now enabled in Jest (see `manager-home-return-refresh`), the churn-risk tests pass unchanged: `pnpm verify` → `Tests: 566 passed, 566 total`.
 - Web export in headless Chromium, scripted by Claude Code for the reviewer, with a fictional API: the sample list in light and dark at 390 px and dark at 320 px, no horizontal overflow and no console errors. The left-out notice is covered by tests only, since the sample has no rejected record.
-- Pending: Android, and the TalkBack loading announcement. The author reported an iPhone check, VoiceOver included, in the pull request.
+- By hand on `0a68b97`, 07/12/2026, reported as passing by the PR reviewer: the TalkBack loading announcement on Android. The author reported an iPhone check, VoiceOver included, in the pull request.
 
 ## Related artifacts
 

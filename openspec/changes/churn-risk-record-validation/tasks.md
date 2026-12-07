@@ -15,6 +15,6 @@
 - [x] 3.2 Run focused tests, `pnpm format:check`, `pnpm verify` and `pnpm test:coverage`.
 - [ ] 3.3 Check by hand on Android and the web, light and dark, and with TalkBack the loading announcement. Record who checked it and when.
 - [x] 3.4 Write `docs/changes/churn-risk-record-validation.md` and the index entry; evaluate the ADR (expected: not applicable, local and reversible).
-- [ ] 3.5 Obtain the independent diff review (task S2-30, gate 2).
+- [x] 3.5 Obtain the independent diff review (task S2-30, gate 2).
 
 Archiving requires separate explicit permission. The MODIFIED requirements build on the `churn-risk` change, which is not archived yet: archive this change after it.

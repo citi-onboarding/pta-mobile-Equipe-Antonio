@@ -73,7 +73,7 @@ PR review, 07/12/2026, on top of `4d18680`:
 - `pnpm format:check` and `pnpm verify` → `Test Suites: 47 passed`, `Tests: 566 passed, 566 total`, tooling `pass 29`, `Totals: 8 passed, 0 failed`.
 - `pnpm test:coverage --runInBand` → `Tests: 566 passed`, all files `97.65` statements / `94.55` branches.
 - Web export in headless Chromium, scripted by Claude Code for the reviewer, with a fictional API and the clock moved one day: return with a connection reads again; offline return shows "atualizado em 07/12 às 12:43" and "Sem conexão" with no request; the next return online reads again. Overview in light only.
-- Pending: Android and iPhone. The offline day change must be repeated on a device.
+- By hand on `0a68b97`, 07/12/2026, reported as passing by the PR reviewer on Android and iPhone: the day change offline (dated time, "Sem conexão") and the return with a connection (new reading, time only).
 
 ## Related artifacts
 
