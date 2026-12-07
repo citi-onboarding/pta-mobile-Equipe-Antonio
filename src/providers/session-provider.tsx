@@ -11,6 +11,7 @@ import { AppState } from "react-native";
 
 import { bindHttpSession, HttpError } from "@/services/http";
 import { getCurrentRole } from "@/services/session/current-user";
+import { lastFigures } from "@/services/storage/last-figures";
 import { secureSession } from "@/services/storage/secure-session";
 import { useIsOnline } from "@/shared/hooks";
 
@@ -34,6 +35,10 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+function clearFiguresInBackground() {
+  void lastFigures.clear().catch(() => {});
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const online = useIsOnline();
   const [status, setStatus] = useState<SessionStatus>("restoring");
@@ -49,6 +54,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
   const storageOperation = useRef<Promise<void>>(Promise.resolve());
   const connection = useRef(online);
+  const lastKnownOffline = useRef(online === false);
   const mounted = useRef(false);
 
   const updateStorage = useCallback((operation: () => Promise<void>) => {
@@ -71,6 +77,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (session: Session, expired = false) => {
       if (candidate.current !== session) return;
 
+      clearFiguresInBackground();
+
       const pending = leaving.current;
       if (pending?.session === session) {
         // Sign-in must not show while the token may still be stored. Signing
@@ -92,6 +100,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const authenticate = useCallback(
     (session: Session) => {
       if (confirmed.current === session) return;
+      lastFigures.reopen();
       confirmed.current = session;
       unbind.current?.();
       unbind.current = bindHttpSession(session.token, () =>
@@ -145,7 +154,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const wasOffline = connection.current === false;
+    const wasOffline = lastKnownOffline.current;
+    // NetInfo can report an unknown state between losing and regaining service.
+    if (online !== null) lastKnownOffline.current = online === false;
     connection.current = online;
     const session = candidate.current;
     if (!session) return;
@@ -153,6 +164,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (online === false && confirmed.current !== session) {
       setStatus("offline");
     } else if (wasOffline && online === true && confirmed.current !== session) {
+      setStatus("restoring");
       void validate(session, true);
     }
   }, [online, validate]);
@@ -166,6 +178,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
 
       if (!token) {
+        clearFiguresInBackground();
         setStatus("signed-out");
         return;
       }
@@ -210,6 +223,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const session = { token };
 
       await updateStorage(async () => {
+        await lastFigures.clear();
         try {
           await secureSession.write(token);
         } catch (error) {
@@ -231,6 +245,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const session = candidate.current;
       if (!session || confirmed.current !== session) return;
 
+      clearFiguresInBackground();
       // Erased at the tap: closing the app during the wait leaves no token behind.
       const erased = updateStorage(async () => {
         try {

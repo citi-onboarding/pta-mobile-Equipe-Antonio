@@ -1,4 +1,3 @@
-import * as SecureStore from "expo-secure-store";
 import { AppState, Pressable, Text } from "react-native";
 
 import { env } from "@/config/env";
@@ -6,14 +5,14 @@ import { LoginScreen } from "@/features/auth";
 import { httpClient } from "@/services/http";
 import { setConnection } from "@test/mocks/connection";
 import { jsonResponse, mockFetch, textResponse } from "@test/mocks/http";
+import { mockSecureStore } from "@test/mocks/secure-store";
 import { act, fireEvent, renderWithProviders, screen } from "@test/render";
 
 import { SessionProvider, useSession } from "../session-provider";
 
 const fetchMock = mockFetch();
-const read = jest.mocked(SecureStore.getItemAsync);
-const write = jest.mocked(SecureStore.setItemAsync);
-const clear = jest.mocked(SecureStore.deleteItemAsync);
+const { session } = mockSecureStore();
+const { write, clear } = session;
 const user = {
   id: "test-user",
   email: "manager@example.test",
@@ -27,9 +26,7 @@ const revoke = async () => {
 
 beforeEach(() => {
   signingOut = undefined;
-  read.mockReset().mockResolvedValue("original-token");
-  write.mockReset().mockResolvedValue(undefined);
-  clear.mockReset().mockResolvedValue(undefined);
+  session.value = "original-token";
 });
 
 afterEach(() => jest.restoreAllMocks());

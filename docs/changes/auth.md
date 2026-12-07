@@ -43,17 +43,17 @@ destinations, let her sign out, and return to sign-in when the session expires.
 ## Resulting behavior
 
 - A manager signs in with the existing API, and the native app restores a valid
-  token after closing and reopening. The application stores only the token.
+  token after closing and reopening. Native storage holds the token and, under S2-19, the latest aggregate reading.
 - Other roles see “O app é exclusivo da gerência”. The fields are cleared and
   the returned token never reaches storage.
 - Unauthenticated access to either manager destination redirects to `/login`.
   The authenticated home-to-list and back links keep their existing addresses.
 - An expired session is cleared on API detection at startup, foreground entry,
-  or an authenticated request. A late response from an old session cannot
+  or an authenticated request. Under S2-19, expiry also clears the saved figures. A late response from an old session cannot
   invalidate a newer session.
 - When a saved token cannot be checked offline, the app shows the connection
   notice and retry. Already displayed numbers retain their original update time.
-  No dashboard numbers are stored, so none are shown at startup.
+  Under S2-19, offline startup with a token can show the stored aggregates with their original fetch time for up to 2 hours after the last accepted request while protected content remains closed.
 - A successful validation answer that is not a user (an HTML page, an empty body,
   unrelated JSON) keeps the token: closed content stays closed with a retry, and
   an open session stays open. A role the app does not know still ends the session.
@@ -344,7 +344,7 @@ after changing the value.
 ## Implementation notes
 
 The branch of S1-09 was rebased onto `develop` after S1-08 was merged. Not in
-this change: a data cache to show the last numbers at startup, switching users,
+this change: switching users,
 “remember me”, and erasing cached numbers on sign-out (S2-19, which can build on
 the provider's `signOut`).
 

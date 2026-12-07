@@ -70,3 +70,5 @@ for the server's idle-session renewal.
 - [S1-09 proposal](../../openspec/changes/auth/proposal.md)
 - [Session design](../../openspec/changes/auth/design.md)
 - [Change summary](../changes/auth.md)
+
+- [ADR-0004: Offline aggregate figures](0004-mobile-offline-figures.md) records the scope added in S2-19.

@@ -256,7 +256,7 @@ When the phone has no internet connection, the app SHALL tell the manager and SH
 
 #### Scenario: Phone without internet before a complete reading
 
-- **WHEN** the phone has no connection and no complete pair has loaded
+- **WHEN** the phone has no connection, no complete pair has loaded and no saved reading is available
 - **THEN** the app shows a loading or retryable error state without a revenue or overdue number
 
 #### Scenario: Network without internet on Android
