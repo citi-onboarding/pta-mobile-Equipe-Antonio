@@ -36,6 +36,7 @@ export function useChurnRisk(source: ChurnRiskSource = sampleChurnRiskSource): {
         setState({
           status: "success",
           ...selection,
+          rejected: reading.rejected,
           isSample: reading.isSample,
         });
       })

@@ -1,11 +1,18 @@
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { useEffect } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  FlatList,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, StatusIcon } from "@/shared/components";
 import { useTokens } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
-import type { ChurnRiskSource } from "../types";
+import type { ChurnRiskSource, ListedRecord } from "../types";
 import { ChurnRiskRow } from "./churn-risk-row";
 import { typography } from "./typography";
 
@@ -21,6 +28,11 @@ const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
 const SAMPLE_NOTICE = "dados de exemplo";
 const BACK = { label: "Voltar", spoken: "Voltar para a tela inicial" };
+/** Says how many records failed the check and stay out of the list. */
+const problemNotice = (count: number) =>
+  count === 1
+    ? "1 registro com problema não aparece"
+    : `${count} registros com problema não aparecem`;
 /** The spoken name keeps the visible label, for voice control (WCAG 2.5.3). */
 const RETRY = {
   label: "Tentar novamente",
@@ -55,26 +67,37 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** A caution line: icon and text, so the status is not told by color alone. */
+function Caution({ text }: { text: string }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <StatusIcon tone="warn" />
+      <Text className="shrink font-medium text-sm text-warn">{text}</Text>
+    </View>
+  );
+}
+
 /**
  * The manager's list of customers at high or medium churn risk (US-016 AC 2).
  * It renders the state of the read and forwards the back and retry intents;
- * reading, selecting and counting live in `useChurnRisk`.
+ * reading, checking, selecting and counting live in `useChurnRisk` and the
+ * source. Rows are drawn as they are needed, so a real portfolio stays light.
  */
 export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
   const insets = useSafeAreaInsets();
   const { azul } = useTokens();
   const { state, retry } = useChurnRisk(source);
+  const loading = state.status === "loading";
 
-  return (
-    <ScrollView
-      testID="churn-risk"
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-3 px-4"
-      style={{
-        paddingTop: insets.top + 16,
-        paddingBottom: insets.bottom + 16,
-      }}
-    >
+  // An indicator alone is not announced by TalkBack or VoiceOver, so each
+  // read that starts, on opening or on retry, is said once, as the overview
+  // says its error.
+  useEffect(() => {
+    if (loading) AccessibilityInfo.announceForAccessibility(LOADING);
+  }, [loading]);
+
+  const header = (
+    <View className="gap-3">
       <View className="self-start">
         <Button
           label={BACK.label}
@@ -90,7 +113,7 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
         Clientes em risco
       </Text>
 
-      {state.status === "loading" ? (
+      {loading ? (
         <ActivityIndicator accessibilityLabel={LOADING} color={azul} />
       ) : null}
 
@@ -104,23 +127,33 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
           >
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
-          {state.isSample ? (
-            <View className="flex-row items-center gap-2">
-              <StatusIcon tone="warn" />
-              <Text className="shrink font-medium text-sm text-warn">
-                {SAMPLE_NOTICE}
-              </Text>
-            </View>
+          {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
+          {state.rejected > 0 ? (
+            <Caution text={problemNotice(state.rejected)} />
           ) : null}
-          {state.records.length === 0 ? (
-            <Text className="font-sans text-base text-ink">{EMPTY}</Text>
-          ) : (
-            state.records.map((record) => (
-              <ChurnRiskRow key={record.customer.id} record={record} />
-            ))
-          )}
         </>
       ) : null}
-    </ScrollView>
+    </View>
+  );
+
+  return (
+    <FlatList<ListedRecord>
+      testID="churn-risk"
+      className="flex-1 bg-surface"
+      contentContainerClassName="gap-3 px-4"
+      style={{
+        paddingTop: insets.top + 16,
+        paddingBottom: insets.bottom + 16,
+      }}
+      data={state.status === "success" ? state.records : []}
+      keyExtractor={(record) => record.customer.id}
+      renderItem={({ item }) => <ChurnRiskRow record={item} />}
+      ListHeaderComponent={header}
+      ListEmptyComponent={
+        state.status === "success" ? (
+          <Text className="font-sans text-base text-ink">{EMPTY}</Text>
+        ) : undefined
+      }
+    />
   );
 }

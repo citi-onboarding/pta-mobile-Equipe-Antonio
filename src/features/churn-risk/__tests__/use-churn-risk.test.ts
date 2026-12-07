@@ -42,6 +42,7 @@ describe("useChurnRisk", () => {
           record("h", "high"),
           record("l", "low"),
         ],
+        rejected: 0,
         isSample: true,
       });
     });
@@ -59,15 +60,39 @@ describe("useChurnRisk", () => {
     const { result } = await renderHook(() => useChurnRisk(source));
 
     await act(async () => {
-      read(0).resolve({ records: [record("l", "low")], isSample: false });
+      read(0).resolve({
+        records: [record("l", "low")],
+        rejected: 0,
+        isSample: false,
+      });
     });
 
     expect(result.current.state).toEqual({
       status: "success",
       records: [],
       counts: { high: 0, medium: 0 },
+      rejected: 0,
       isSample: false,
     });
+  });
+
+  it("carries the number of records the source left out", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).resolve({
+        records: [record("h", "high")],
+        rejected: 3,
+        isSample: false,
+      });
+    });
+
+    const { state } = result.current;
+    expect(state.status).toBe("success");
+    if (state.status !== "success") return;
+    expect(state.rejected).toBe(3);
+    expect(ids(state.records)).toEqual(["h"]);
   });
 
   it("reports an error without the source's technical details", async () => {
@@ -96,7 +121,11 @@ describe("useChurnRisk", () => {
     expect(result.current.state).toEqual({ status: "loading" });
 
     await act(async () => {
-      read(1).resolve({ records: [record("h", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("h", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
 
     const { state } = result.current;
@@ -130,10 +159,18 @@ describe("useChurnRisk", () => {
     });
 
     await act(async () => {
-      read(1).resolve({ records: [record("newer", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("newer", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
     await act(async () => {
-      read(0).resolve({ records: [record("older", "high")], isSample: true });
+      read(0).resolve({
+        records: [record("older", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
 
     const { state } = result.current;
@@ -150,7 +187,11 @@ describe("useChurnRisk", () => {
     });
 
     await act(async () => {
-      read(1).resolve({ records: [record("newer", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("newer", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
     await act(async () => {
       read(0).reject(new Error("timeout"));
@@ -170,7 +211,10 @@ describe("useChurnRisk", () => {
     expect(result.current.state).toEqual({ status: "error" });
   });
 
-  it("reports an error when a listed date is not a calendar date", async () => {
+  // Defence in depth for the date only (design D4 of
+  // churn-risk-record-validation): a bad date from a source that skips
+  // parseChurnRiskRecords fails the read instead of breaking the row.
+  it("fails the read when a source skips the record check and hands over a listed record with a bad date", async () => {
     const { source, read } = manualSource();
     const { result } = await renderHook(() => useChurnRisk(source));
 
@@ -179,6 +223,7 @@ describe("useChurnRisk", () => {
         records: [
           { ...record("h", "high"), calculatedOn: "2026-11-23T00:00:00Z" },
         ],
+        rejected: 0,
         isSample: false,
       });
     });
@@ -202,6 +247,7 @@ describe("useChurnRisk", () => {
             calculatedOn: "23/11/2026",
           },
         ],
+        rejected: 0,
         isSample: false,
       });
     });

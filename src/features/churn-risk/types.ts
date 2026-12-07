@@ -30,9 +30,14 @@ export type AtRiskSelection = {
   counts: { high: number; medium: number };
 };
 
-/** One read of the records, and whether they are fixed sample data. */
+/**
+ * One read of the records, and whether they are fixed sample data. A source
+ * builds it with `parseChurnRiskRecords`: `records` holds only the records
+ * that passed the check, and `rejected` counts the others.
+ */
 export type ChurnRiskReading = {
   records: ChurnRiskRecord[];
+  rejected: number;
   isSample: boolean;
 };
 
@@ -46,4 +51,9 @@ export type ChurnRiskSource = () => Promise<ChurnRiskReading>;
 export type ChurnRiskState =
   | { status: "loading" }
   | { status: "error" }
-  | ({ status: "success"; isSample: boolean } & AtRiskSelection);
+  | ({
+      status: "success";
+      isSample: boolean;
+      /** How many records the source left out because they failed the check. */
+      rejected: number;
+    } & AtRiskSelection);

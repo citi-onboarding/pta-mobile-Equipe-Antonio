@@ -14,6 +14,13 @@ describe("sampleChurnRiskSource", () => {
     expect(reading.isSample).toBe(true);
   });
 
+  it("passes every sample record through the record check", async () => {
+    const reading = await sampleChurnRiskSource();
+
+    expect(reading.rejected).toBe(0);
+    expect(reading.records).toHaveLength(6);
+  });
+
   it("starts with Construtora Exemplo, in Patrícia's portfolio, at high risk", async () => {
     const { records } = await sampleChurnRiskSource();
 

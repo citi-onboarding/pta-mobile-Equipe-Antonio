@@ -9,6 +9,7 @@ import {
   lastFigures,
   resetLastFiguresForTests,
 } from "@/services/storage/last-figures";
+import { trackAppState } from "@test/mocks/app-state";
 import { setConnection } from "@test/mocks/connection";
 import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
@@ -374,6 +375,34 @@ describe("authenticated transport and expiry", () => {
     await expectSignedOut(app);
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(session.value).toBeNull();
+  });
+
+  it("signs out when the session expired while the app was in the background, though home reads again too", async () => {
+    const appState = trackAppState();
+    const app = await openWithSavedManager();
+    fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
+
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    await expectSignedOut(app);
+    expect(session.value).toBeNull();
+    expect(screen.queryByText("R$ 184.500,00")).toBeNull();
+    // The session check and one dashboard pair, both answered with 401.
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(
+      fetchMock.mock.calls
+        .slice(3)
+        .map(([url]) => String(url).split("/api")[1]),
+    ).toEqual(
+      expect.arrayContaining([
+        "/v1/auth/me",
+        "/v1/sales-dashboard/weekly-revenue",
+        "/v1/sales-dashboard/overdue-customers",
+      ]),
+    );
   });
 
   it("keeps the current session after a transient authenticated failure", async () => {
