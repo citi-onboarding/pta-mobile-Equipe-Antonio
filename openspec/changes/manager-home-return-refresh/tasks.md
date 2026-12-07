@@ -12,9 +12,9 @@
 
 ## 3. Consolidation
 
-- [ ] 3.1 Run focused tests, `pnpm format:check`, `pnpm verify` and `pnpm test:coverage`.
+- [x] 3.1 Run focused tests, `pnpm format:check`, `pnpm verify` and `pnpm test:coverage`.
 - [ ] 3.2 Review the overview with `citi-distrilux-design` and check it by hand on Android and the web, light and dark: leave the app, come back, with and without a connection. Record who checked it and when.
-- [ ] 3.3 Write `docs/changes/manager-home-return-refresh.md` and the index entry; evaluate the ADR (expected: not applicable, local and reversible).
+- [x] 3.3 Write `docs/changes/manager-home-return-refresh.md` and the index entry; evaluate the ADR (expected: not applicable, local and reversible).
 - [ ] 3.4 Obtain the independent diff review (task S2-30, gate 2).
 
 Archiving requires separate explicit permission. This change adds a requirement to `manager-home`, whose earlier changes (`manager-home`, `manager-home-real-numbers`, `manager-home-offline-figures`) are not archived yet: archive it after them.
