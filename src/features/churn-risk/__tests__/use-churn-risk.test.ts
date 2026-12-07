@@ -42,6 +42,7 @@ describe("useChurnRisk", () => {
           record("h", "high"),
           record("l", "low"),
         ],
+        rejected: 0,
         isSample: true,
       });
     });
@@ -59,7 +60,11 @@ describe("useChurnRisk", () => {
     const { result } = await renderHook(() => useChurnRisk(source));
 
     await act(async () => {
-      read(0).resolve({ records: [record("l", "low")], isSample: false });
+      read(0).resolve({
+        records: [record("l", "low")],
+        rejected: 0,
+        isSample: false,
+      });
     });
 
     expect(result.current.state).toEqual({
@@ -96,7 +101,11 @@ describe("useChurnRisk", () => {
     expect(result.current.state).toEqual({ status: "loading" });
 
     await act(async () => {
-      read(1).resolve({ records: [record("h", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("h", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
 
     const { state } = result.current;
@@ -130,10 +139,18 @@ describe("useChurnRisk", () => {
     });
 
     await act(async () => {
-      read(1).resolve({ records: [record("newer", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("newer", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
     await act(async () => {
-      read(0).resolve({ records: [record("older", "high")], isSample: true });
+      read(0).resolve({
+        records: [record("older", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
 
     const { state } = result.current;
@@ -150,7 +167,11 @@ describe("useChurnRisk", () => {
     });
 
     await act(async () => {
-      read(1).resolve({ records: [record("newer", "high")], isSample: true });
+      read(1).resolve({
+        records: [record("newer", "high")],
+        rejected: 0,
+        isSample: true,
+      });
     });
     await act(async () => {
       read(0).reject(new Error("timeout"));
@@ -179,6 +200,7 @@ describe("useChurnRisk", () => {
         records: [
           { ...record("h", "high"), calculatedOn: "2026-11-23T00:00:00Z" },
         ],
+        rejected: 0,
         isSample: false,
       });
     });
@@ -202,6 +224,7 @@ describe("useChurnRisk", () => {
             calculatedOn: "23/11/2026",
           },
         ],
+        rejected: 0,
         isSample: false,
       });
     });

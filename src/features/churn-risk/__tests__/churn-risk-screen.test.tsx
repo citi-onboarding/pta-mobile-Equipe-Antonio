@@ -149,6 +149,7 @@ describe("ChurnRiskScreen", () => {
         const { settle } = await renderWithManualSource(scheme);
         await settle(0, {
           records: [record("h", "high"), record("m", "medium")],
+          rejected: 0,
           isSample: false,
         });
 
@@ -198,7 +199,11 @@ describe("ChurnRiskScreen", () => {
       "draws the %s band, %s, with an alert %s icon in its token color",
       async (band, name, _shape, tone, otherTone) => {
         const { settle } = await renderWithManualSource();
-        await settle(0, { records: [record("c", band)], isSample: false });
+        await settle(0, {
+          records: [record("c", band)],
+          rejected: 0,
+          isSample: false,
+        });
 
         const badge = screen.getByTestId("risk-band-badge");
         const icon = within(badge).getByTestId(`status-chip-icon-${tone}`, {
@@ -250,6 +255,7 @@ describe("ChurnRiskScreen", () => {
         records: [
           { ...record("c", "high"), calculatedOn: "2026-11-23T00:00:00Z" },
         ],
+        rejected: 0,
         isSample: false,
       });
 
@@ -274,7 +280,11 @@ describe("ChurnRiskScreen", () => {
 
     it("is absent when the records are not sample data", async () => {
       const { settle } = await renderWithManualSource();
-      await settle(0, { records: [record("c", "high")], isSample: false });
+      await settle(0, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+      });
 
       expect(screen.getByText("Cliente c")).toBeOnTheScreen();
       expect(screen.queryByText(SAMPLE_NOTICE)).not.toBeOnTheScreen();
@@ -282,7 +292,11 @@ describe("ChurnRiskScreen", () => {
 
     it("stays next to the empty message for an empty sample", async () => {
       const { settle } = await renderWithManualSource();
-      await settle(0, { records: [record("c", "low")], isSample: true });
+      await settle(0, {
+        records: [record("c", "low")],
+        rejected: 0,
+        isSample: true,
+      });
 
       expect(screen.getByText(EMPTY)).toBeOnTheScreen();
       expect(screen.getByText(SAMPLE_NOTICE)).toBeOnTheScreen();
@@ -314,7 +328,7 @@ describe("ChurnRiskScreen", () => {
 
     it("shows the empty message when no customer is at risk", async () => {
       const { settle } = await renderWithManualSource();
-      await settle(0, { records: [], isSample: false });
+      await settle(0, { records: [], rejected: 0, isSample: false });
 
       expect(screen.getByText(EMPTY)).toBeOnTheScreen();
       expect(rows()).toHaveLength(0);
@@ -358,7 +372,11 @@ describe("ChurnRiskScreen", () => {
       expect(screen.getByLabelText(LOADING)).toBeOnTheScreen();
       expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
 
-      await settle(1, { records: [record("c", "high")], isSample: false });
+      await settle(1, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+      });
 
       expect(rows()).toHaveLength(1);
       expect(screen.queryByText(ERROR)).not.toBeOnTheScreen();
@@ -379,7 +397,11 @@ describe("ChurnRiskScreen", () => {
   describe("layout and accessibility", () => {
     it("uses the v2 page, title and shared record cards", async () => {
       const { settle } = await renderWithManualSource();
-      await settle(0, { records: [record("c", "high")], isSample: false });
+      await settle(0, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+      });
 
       expect(
         screen.getByTestId("churn-risk").props.className.split(/\s+/),
@@ -406,7 +428,11 @@ describe("ChurnRiskScreen", () => {
 
     it("draws the customer name in the primary ink at body size, not as a label", async () => {
       const { settle } = await renderWithManualSource();
-      await settle(0, { records: [record("c", "high")], isSample: false });
+      await settle(0, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+      });
 
       const name = within(screen.getByTestId("churn-risk-row"))
         .getByText("Cliente c")
@@ -464,6 +490,7 @@ describe("ChurnRiskScreen", () => {
       const { settle } = await renderWithManualSource();
       await settle(0, {
         records: [record("c", "high", longReason)],
+        rejected: 0,
         isSample: false,
       });
 
@@ -481,6 +508,7 @@ describe("ChurnRiskScreen", () => {
         records: [
           { ...customer, seller: { ...customer.seller, name: seller } },
         ],
+        rejected: 0,
         isSample: false,
       });
 
