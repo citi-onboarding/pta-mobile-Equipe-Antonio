@@ -93,13 +93,21 @@ establish persistence across a native restart. The footer was partly clipped
 above the sign-out bar in the supplied screenshot, and the tester reported
 difficulty scrolling to it.
 
-The native Android airplane-mode restart and sign-out, Android at two sizes
-and in both themes, and the airplane-mode screenshot for the PR are pending.
 There was no connected Android device, Android SDK, or installed Android
 emulator available on this host. iOS device verification is unavailable on
 Windows. Antonio tested the app on iOS at `d7dfa41`, before the review
 corrections, so that check did not cover the 2-hour limit. CI passed on
 `91e0c17`.
+
+On 06/12/2026, Bruno (not the author) ran the native Android check on
+`274b7d2` with a physical device, serving Metro over USB so the app reopened
+while the API was unreachable in airplane mode. Reopening offline showed the
+same figures with the original fetch time; first use offline, sign-out,
+switching accounts, and an expired session (401) showed no figures; both
+themes kept the notice clear of the system bars. The 2-hour limit and corrupt
+or old records were not exercised on the device. Antonio accepted the limit as
+covered by the unit tests and approved the merge without the screenshot or the
+second screen size.
 
 The first independent Gate 2 review returned FAIL against `develop`
 (`f6f2804`) and the full local working tree. The follow-up review returned
@@ -132,7 +140,8 @@ corrections, `pnpm format:check` passed, `pnpm verify` reported `46 passed`
 suites and `510 passed` tests, 29 tooling tests, and six valid OpenSpec
 changes, and `pnpm test:coverage --runInBand` reported `510 passed` with
 97.26% statements, 94.12% branches, 96.48% functions, and 98.42% lines.
-Android in airplane mode, including the 2-hour limit, is still pending.
+The Android airplane-mode check is recorded in the verification section
+above; the 2-hour limit is covered by the unit tests.
 
 ## Related artifacts
 
