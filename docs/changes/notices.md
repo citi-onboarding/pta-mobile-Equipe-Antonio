@@ -69,4 +69,4 @@ Open Avisos from the manager home. Configure the portal API to load real notices
 
 - The mobile app displays the server's `title` and `detail` verbatim. The current S3-09 waiting-order detail does not name the seller requested by US-017; this remains a known contract gap.
 - Sample companies use “Exemplo” in their names, not the task's Obras Pitanga and Comercial Surubim examples, to prevent sample records from being mistaken for real notices.
-- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. Two Gate 2 reviews found gaps in T03, T05, T07, T10, and T14; follow-up tests now cover those cases. A new independent Gate 2 verdict and manual device checks remain pending.
+- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. Two initial Gate 2 reviews found gaps in T03, T05, T07, T10, and T14; follow-up tests now cover those cases. Gate 2 passed on `b2d0d41f0875c6eaf6f15354fa7f297dd0cf6b17`. Manual device and assistive-technology checks remain pending.
