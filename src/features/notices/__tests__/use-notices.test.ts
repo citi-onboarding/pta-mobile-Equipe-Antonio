@@ -6,7 +6,10 @@ import { setConnection } from "@test/mocks/connection";
 import { act, renderHook } from "@test/render";
 import { HttpError } from "@/services/http";
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 type Reading = {
   notices: [];
@@ -75,6 +78,73 @@ describe("useNotices connectivity", () => {
       status: "success",
       ...firstReading,
     });
+  });
+
+  it("updates the reading time when a foreground refresh succeeds", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 8, 9, 10) });
+    const appState = trackAppState();
+    const { fn: source, call } = manualAsync<Reading>();
+    const { result } = await renderHook(() => useNotices!({ source }));
+    const firstReading: Reading = {
+      notices: [],
+      rejected: 0,
+      isSample: false,
+      fetchedAt: new Date(2026, 11, 8, 9, 10),
+    };
+
+    await act(async () => call(0).resolve(firstReading));
+    jest.setSystemTime(new Date(2026, 11, 8, 9, 15));
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    expect(source).toHaveBeenCalledTimes(2);
+    expect(result.current.state).toEqual({
+      status: "success",
+      ...firstReading,
+    });
+
+    const refreshedReading = {
+      ...firstReading,
+      fetchedAt: new Date(2026, 11, 8, 9, 15),
+    };
+    await act(async () => call(1).resolve(refreshedReading));
+
+    expect(result.current.state).toEqual({
+      status: "success",
+      ...refreshedReading,
+    });
+    expect(result.current.now).toEqual(new Date(2026, 11, 8, 9, 15));
+  });
+
+  it("shows an error when a foreground refresh fails", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 8, 9, 10) });
+    const appState = trackAppState();
+    const { fn: source, call } = manualAsync<Reading>();
+    const { result } = await renderHook(() => useNotices!({ source }));
+    const firstReading: Reading = {
+      notices: [],
+      rejected: 0,
+      isSample: false,
+      fetchedAt: new Date(2026, 11, 8, 9, 10),
+    };
+
+    await act(async () => call(0).resolve(firstReading));
+    jest.setSystemTime(new Date(2026, 11, 8, 9, 15));
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    expect(result.current.state).toEqual({
+      status: "success",
+      ...firstReading,
+    });
+    await act(async () => call(1).reject(new Error("Refresh failed")));
+
+    expect(result.current.state).toEqual({ status: "error" });
+    expect(result.current.now).toEqual(new Date(2026, 11, 8, 9, 15));
   });
 
   it("does not turn an unauthorized response into a notices error", async () => {

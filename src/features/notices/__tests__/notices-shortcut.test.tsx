@@ -1,4 +1,4 @@
-import { renderWithProviders, screen } from "@test/render";
+import { act, renderWithProviders, screen } from "@test/render";
 import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
 
@@ -8,6 +8,18 @@ import type { NoticesReading } from "../types";
 beforeEach(() => setConnection(true));
 
 describe("NoticesShortcut", () => {
+  it("uses a plain label after the notice read fails", async () => {
+    const { fn: source, call } = manualAsync<NoticesReading>();
+    await renderWithProviders(
+      <NoticesShortcut source={source} focused onPress={jest.fn()} />,
+    );
+
+    await act(async () => call(0).reject(new Error("Request failed")));
+
+    expect(screen.getByRole("button", { name: "Avisos" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Avisos \(\d+\)/ })).toBeNull();
+  });
+
   it("shows the count of valid notices after a successful read", async () => {
     const source = jest.fn(async () => ({
       notices: [

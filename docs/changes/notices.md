@@ -20,7 +20,7 @@ Give the manager a counted home shortcut to read the notices returned by the por
 - Added the accessible notices screen, status-aware rows, counted shortcut, and authenticated manager route.
 - Moved `describeUpdateTime` into shared utilities so both manager home and notices can use it without cross-feature imports.
 - Changed dashboard route-test defaults to return responses by URL and updated tests for the extra home request.
-- Expanded regression coverage after the first Gate 2 review for an empty result with a zero-count shortcut, HTTP errors without sample fallback followed by a successful retry, repeated accessibility announcements, and WCAG AA token contrast in both schemes.
+- Expanded regression coverage after Gate 2 reviews for an empty result with a zero-count shortcut, no shortcut count during errors, HTTP errors without sample fallback followed by a successful retry, foreground refresh success/failure and updated time, repeated accessibility announcements, and WCAG AA token contrast in both schemes.
 
 ## Resulting behavior
 
@@ -43,9 +43,11 @@ Give the manager a counted home shortcut to read the notices returned by the por
 - `node /home/bruno/.cache/node/corepack/v1/pnpm/10.24.0/bin/pnpm.cjs lint` — `eslint . --max-warnings=0` completed with exit code 0.
 - `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i test/__tests__/notices-navigation.test.tsx -t 'empty list|HTTP'` — 4 tests passed, 5 skipped by the filter.
 - `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i src/features/notices/__tests__/notices-screen.test.tsx -t 'announces loading again'` — 1 test passed.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i src/features/notices/__tests__/notices-shortcut.test.tsx -t 'plain label after'` — 1 test passed.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i src/features/notices/__tests__/use-notices.test.ts -t 'foreground refresh'` — 2 tests passed, 7 skipped by the filter.
 - `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i src/features/notices/__tests__/contrast.test.ts` — 10 contrast cases passed for five token pairs in both schemes; each pair measured at least 4.5:1.
-- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i` — 56 suites passed, 623 tests passed. Jest printed its existing open-handle warning after the suite.
-- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest --coverage -i` — 56 suites passed, 623 tests passed; total statements 97.83%, branches 94.9%, functions 97.05%, lines 98.67%. Jest printed its existing open-handle warning after the suite.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest -i` — 56 suites passed, 626 tests passed. Jest printed its existing open-handle warning after the suite.
+- `NODE_OPTIONS=--max-old-space-size=3072 node_modules/.bin/jest --coverage -i` — 56 suites passed, 626 tests passed; total statements 97.83%, branches 94.9%, functions 97.05%, lines 98.67%. Jest printed its existing open-handle warning after the suite.
 - `node /home/bruno/.cache/node/corepack/v1/pnpm/10.24.0/bin/pnpm.cjs test:tooling` — 29 tests passed, 0 failed when rerun outside the sandbox. Its first sandboxed run received `EPERM` when the tooling test tried to spawn `git`.
 - `node /home/bruno/.cache/node/corepack/v1/pnpm/10.24.0/bin/pnpm.cjs spec:validate` — 9 changes passed, 0 failed.
 - `node /home/bruno/.cache/node/corepack/v1/pnpm/10.24.0/bin/pnpm.cjs skills:check` — all 17 mirrored skills and 6 OpenSpec skills passed.
@@ -67,4 +69,4 @@ Open Avisos from the manager home. Configure the portal API to load real notices
 
 - The mobile app displays the server's `title` and `detail` verbatim. The current S3-09 waiting-order detail does not name the seller requested by US-017; this remains a known contract gap.
 - Sample companies use “Exemplo” in their names, not the task's Obras Pitanga and Comercial Surubim examples, to prevent sample records from being mistaken for real notices.
-- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. The first Gate 2 review found missing test coverage for T03, T07, and T14; follow-up tests now cover those cases. A new independent Gate 2 verdict and manual device checks remain pending.
+- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. Two Gate 2 reviews found gaps in T03, T05, T07, T10, and T14; follow-up tests now cover those cases. A new independent Gate 2 verdict and manual device checks remain pending.
