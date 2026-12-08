@@ -147,6 +147,40 @@ describe("NoticesScreen loading state", () => {
     expect(source).toHaveBeenCalledTimes(2);
   });
 
+  it("announces loading again on retry and announces the successful count", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const { fn: source, call } = manualAsync<NoticesReading>();
+    await renderWithProviders(
+      <NoticesScreen source={source} onBack={jest.fn()} />,
+    );
+
+    expect(
+      announce.mock.calls.filter(
+        ([message]) => message === "Carregando avisos…",
+      ),
+    ).toHaveLength(1);
+    await act(async () => call(0).reject(new Error("Request failed")));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+
+    expect(source).toHaveBeenCalledTimes(2);
+    expect(
+      announce.mock.calls.filter(
+        ([message]) => message === "Carregando avisos…",
+      ),
+    ).toHaveLength(2);
+
+    const result = reading([notice("contract_notice", "retry")]);
+    await act(async () => call(1).resolve(result));
+
+    expect(screen.getByText("Aviso retry")).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith("1 aviso");
+    expect(
+      announce.mock.calls.filter(([message]) => message === "1 aviso"),
+    ).toHaveLength(1);
+  });
+
   it("shows an empty message together with the read time", async () => {
     await renderWithProviders(
       <NoticesScreen source={async () => reading([])} onBack={jest.fn()} />,

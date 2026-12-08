@@ -85,6 +85,19 @@ afterEach(() => {
 });
 
 describe("notices navigation", () => {
+  it("shows an empty list, its read time, and a zero-count shortcut", async () => {
+    noticeCount = 0;
+    const app = await renderRouter("./src/app", { initialUrl: "/" });
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Avisos (0)" }),
+    );
+
+    expect(await screen.findByText("Nenhum aviso agora")).toBeOnTheScreen();
+    expect(screen.getByText(/atualizado às/)).toBeOnTheScreen();
+    expect(app.getPathname()).toBe("/notices");
+  });
+
   it("opens from the counted home shortcut and returns home", async () => {
     const app = await renderRouter("./src/app", { initialUrl: "/" });
     const shortcut = await screen.findByRole("button", { name: "Avisos (2)" });
@@ -155,6 +168,33 @@ describe("notices navigation", () => {
       }),
     );
   });
+
+  it.each([403, 404, 500])(
+    "shows no sample data after HTTP %i and retries to a successful list",
+    async (status) => {
+      noticesStatus = status;
+      const app = await renderRouter("./src/app", { initialUrl: "/notices" });
+
+      expect(
+        await screen.findByRole("alert", {
+          name: "Não foi possível carregar os avisos.",
+        }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("dados de exemplo")).toBeNull();
+      expect(screen.queryByText(/Exemplo/)).toBeNull();
+
+      noticesStatus = 200;
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Tentar novamente" }),
+      );
+
+      expect(
+        await screen.findByText(notices.notices[0].title),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("dados de exemplo")).toBeNull();
+      expect(app.getPathname()).toBe("/notices");
+    },
+  );
 });
 
 describe("manager access to notices", () => {

@@ -32,4 +32,7 @@
 - [x] 5.1 Run the scoped verification commands in CI order: format check, typecheck, lint, serial Jest suite, serial coverage, tooling tests, strict OpenSpec validation, skills check, and export build because a route is added.
 - [x] 5.2 Record the actual command outputs, the unverified device checks, the seller-name contract gap, sample-company naming, and dependency on back PR #57 for the PR description.
 - [x] 5.3 Create `docs/changes/notices.md`; record ADR as not applicable because the change is local and reversible.
-- [ ] 5.4 Commit the completed work with `[task:S3-11]` in each Conventional Commit subject, then request Gate 2 review before preparing the PR.
+- [x] 5.4 Commit the implementation with `[task:S3-11]` in the Conventional Commit subject and request Gate 2 review. The first review returned FAIL; follow-up is tracked below.
+- [x] 5.5 Address Gate 2 coverage findings for T03, T07, and T14 with zero-count, HTTP error/retry, repeated-announcement, and light/dark token-contrast tests; rerun the applicable gates.
+- [ ] 5.6 Commit the Gate 2 remediation with `[task:S3-11]` in the Conventional Commit subject, request an independent re-review, and record its verdict and reviewed SHA in the approved prompt.
+- [ ] 5.7 Complete and record manual Android, iPhone, and web checks in light and dark schemes at two screen sizes, including TalkBack/VoiceOver announcements.
