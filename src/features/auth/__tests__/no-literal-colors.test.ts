@@ -13,7 +13,7 @@ describe("auth colors", () => {
     expect(files).toEqual(
       expect.arrayContaining([
         "components/login-screen.tsx",
-        "components/sign-out-bar.tsx",
+        "components/manager-shell.tsx",
         "components/sign-out-failed.tsx",
         "index.ts",
       ]),

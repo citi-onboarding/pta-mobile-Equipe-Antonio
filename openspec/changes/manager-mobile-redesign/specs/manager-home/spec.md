@@ -1,0 +1,199 @@
+## ADDED Requirements
+
+### Requirement: Presentation of live overview and illustrative context
+
+The overview SHALL distinguish the validated revenue and overdue readings from illustrative pacing, historical chart and weekly agenda. The app SHALL keep the original date and offline restrictions when the real reading cannot be updated.
+
+#### Scenario: Manager checks presentation of live overview and illustrative context
+
+- **WHEN** a validated pair is available and illustrative context is shown
+- **THEN** the real readings and original retrieval time are shown and the illustrative blocks are labeled Dados de exemplo
+
+### Requirement: Board layout of the overview summary
+
+The overview SHALL open with today's weekday and date and a greeting for the time of day, without a personal name. It SHALL present the last closed week's revenue and its comparison with the week before together, in one summary, replacing the separate comparison indicator. The comparison SHALL keep the existing rounding and no-comparison rules and SHALL say in words whether revenue is above or below the week before, with the previous amount; a change that rounds to zero SHALL be described as a difference, neither above nor below. Late and at-risk customers SHALL be presented side by side, each offering “Ver lista” only where a list exists. Portal figures, offline restrictions and update times SHALL keep their existing behavior.
+
+#### Scenario: Opening the overview
+
+- **WHEN** the manager opens the overview on Monday, 7 December in the morning
+- **THEN** it reads “Segunda, 7 de dezembro” and “Bom dia”, with no personal name
+
+#### Scenario: Greeting later in the day
+
+- **WHEN** the manager opens the overview in the afternoon or in the evening
+- **THEN** it greets with “Boa tarde” or “Boa noite”
+
+#### Scenario: Revenue below the week before
+
+- **WHEN** the week's revenue is lower than the previous week's positive revenue
+- **THEN** one summary shows the amount, the percentage “abaixo da semana anterior” and the previous amount
+
+#### Scenario: Revenue above the week before
+
+- **WHEN** the week's revenue is higher than the previous week's positive revenue
+- **THEN** the same summary shows the percentage “acima da semana anterior” and the previous amount
+
+#### Scenario: Late and at-risk customers
+
+- **WHEN** a validated reading is shown
+- **THEN** late customers show their count and overdue amount, at-risk customers keep their example mark, and “Ver lista” under at-risk customers opens that list
+
+#### Scenario: Opening the overdue list from the summary
+
+- **WHEN** the manager presses “Ver lista” under late customers and the reading has overdue details
+- **THEN** the “Clientes em atraso” box opens with the overdue customers listed
+
+#### Scenario: No overdue list to open
+
+- **WHEN** only retained figures are shown, or no customer is late
+- **THEN** the late customers figure offers no “Ver lista”
+
+### Requirement: Revenue history in the summary
+
+The revenue summary SHALL include the history of the last 13 weeks, replacing the separate pacing panel. While no reading supplies that history, the 13 amounts and the normal range SHALL be fixed example values, labeled “Dados de exemplo”, and the app SHALL NOT state whether the real revenue is inside or outside that range. The history SHALL mark the normal range, tell apart weeks below, within and above it and the last closed week, name each in a legend, and offer a text alternative. Its first date SHALL be the start of the week twelve weeks before the last closed week. Retained figures SHALL show no history.
+
+#### Scenario: History inside the revenue summary
+
+- **WHEN** a validated reading for the week starting on 30 November is shown
+- **THEN** the revenue summary shows 13 bars labeled “Dados de exemplo”, from “07/09” to “semana passada”, with “últimas 13 semanas”
+
+#### Scenario: Reading the normal range
+
+- **WHEN** the history is shown
+- **THEN** the legend reads “Abaixo da faixa”, “Na faixa normal”, “Acima da faixa” and “Semana passada”, and a sentence gives the example limits as the middle half of the previous 12 weeks, with no verdict about the real revenue
+
+#### Scenario: History for a screen reader
+
+- **WHEN** a screen reader reaches the history
+- **THEN** it hears that the chart is an example and how many of the 12 previous weeks are below, within and above the range
+
+#### Scenario: Retained figures
+
+- **WHEN** only retained figures are shown
+- **THEN** no history, range or legend appears
+
+### Requirement: Weekly agenda on the overview
+
+The weekly agenda SHALL be fixed example subjects, labeled “Dados de exemplo”, with invented names marked as examples. Each subject SHALL show its signals in words, the customer, the seller and the reason. The manager SHALL be able to mark a subject as handled and undo it, see how many were handled, read why they are in that order, and preview the message for the seller. Nothing SHALL be sent or stored: the marks last only while the overview stays open, and the preview SHALL say it is a demonstration. The greeting SHALL be followed by how many example subjects are still open, saying they are examples. Retained figures SHALL show neither the agenda nor that count.
+
+#### Scenario: Reading the agenda
+
+- **WHEN** a validated reading is shown
+- **THEN** the greeting is followed by “3 assuntos de exemplo pedem a sua atenção.”, and the agenda lists three subjects with signals, customer, seller and reason, under “0 de 3 tratados”
+
+#### Scenario: Handling and undoing a subject
+
+- **WHEN** the manager presses “Já tratei” and then “Desfazer”
+- **THEN** the subject first reads “Marcado como tratado” with the time and the counts drop by one, and then returns to pending
+
+#### Scenario: Every subject handled
+
+- **WHEN** the manager has handled all three
+- **THEN** the agenda says “Pauta em dia” and so does the line under the greeting
+
+#### Scenario: Why this order
+
+- **WHEN** the manager presses “Por que nesta ordem?”
+- **THEN** the ordering rule is explained and called provisional
+
+#### Scenario: Previewing a message to the seller
+
+- **WHEN** the manager presses “Falar com” the seller of a subject
+- **THEN** the message is shown with “Demonstração: nada é enviado.” and can be closed, and the subject stays pending
+
+#### Scenario: Retained figures
+
+- **WHEN** only retained figures are shown
+- **THEN** there is no agenda and no count under the greeting
+
+### Requirement: Sales analysis of the closed week
+
+The sales analysis SHALL show the portal's revenue of the closed week by seller and by state at the same time, each ordered from the largest amount, with each row's amount, its signed change from the week before by the existing rounding rules, and bars comparing the two weeks. A row with nothing to compare SHALL say so. The manager SHALL be able to choose one seller or one state, never both, because the portal does not supply their combination; the choice SHALL show that total with its comparison and hide the other grouping, saying why, and SHALL be clearable. Revenue of the week that no seller row carries SHALL be stated. Nothing in this block SHALL be example data. Retained figures SHALL show no analysis.
+
+#### Scenario: Both groupings
+
+- **WHEN** a validated reading has sellers and states
+- **THEN** “Por vendedor” and “Por estado” are listed together, largest first, each row with its amount and signed change
+
+#### Scenario: Nothing to compare
+
+- **WHEN** a seller or state had no positive revenue the week before
+- **THEN** its row reads “sem comparação” instead of a percentage
+
+#### Scenario: Choosing a seller
+
+- **WHEN** the manager chooses a seller
+- **THEN** that seller's amount and comparison head the analysis, only that row is listed, and the state grouping is replaced by an explanation that the combination is not available
+
+#### Scenario: Choosing a state after a seller
+
+- **WHEN** a seller is chosen and the manager then chooses a state
+- **THEN** only the state is applied
+
+#### Scenario: Clearing the choice
+
+- **WHEN** the manager presses “Limpar filtro”
+- **THEN** both groupings return in full
+
+#### Scenario: Revenue outside the seller rows
+
+- **WHEN** the seller rows add up to less than the week's revenue
+- **THEN** the missing amount is stated as not appearing under any seller
+
+#### Scenario: No breakdown to show
+
+- **WHEN** the reading has no seller or state rows
+- **THEN** the analysis says there is no breakdown in this reading
+
+### Requirement: Week details as boxes
+
+Below the summary, a section titled “Detalhes da semana” SHALL present “Pautas da semana”, “Análise de vendas” and “Clientes em atraso” as boxes side by side, one swipe apart, with a position indicator naming each box that also moves to it. A closed box SHALL preview its content and offer “Ver tudo”; its actions and filters SHALL be available only once it is open. An open box SHALL cover the screen, scroll its whole content and be closable, including by the device's back action. Handled marks and the chosen filter SHALL survive closing a box while the overview stays open. The requirements for the agenda and the sales analysis apply to the open boxes. Retained figures SHALL show no section.
+
+#### Scenario: Closed boxes
+
+- **WHEN** a validated reading is shown
+- **THEN** “Detalhes da semana” holds the three boxes in that order, each with “Ver tudo”, and none offers its actions or filters
+
+#### Scenario: Opening and closing a box
+
+- **WHEN** the manager presses “Ver tudo” on a box and then closes it
+- **THEN** the whole content with its actions is shown, and then the closed boxes return
+
+#### Scenario: Keeping what was done
+
+- **WHEN** the manager handles a subject, closes the box and opens it again
+- **THEN** the subject is still marked as handled
+
+#### Scenario: Position indicator
+
+- **WHEN** the manager presses the indicator named for a box, or swipes to it
+- **THEN** that box is in view and its indicator is marked as current
+
+#### Scenario: Retained figures
+
+- **WHEN** only retained figures are shown
+- **THEN** there is no “Detalhes da semana” section
+
+### Requirement: Overdue customers box
+
+The “Clientes em atraso” box SHALL show, from the portal's reading, the count of late customers and the overdue amount, and how that amount splits by the age of each overdue title: “até 30 dias”, “31 a 60 dias”, “61 a 90 dias” and “mais de 90 dias”, with each range's amount in words. Any part of the overdue amount that no title carries SHALL be stated. It SHALL list each late customer with seller, state, overdue amount, longest delay and titles, replacing the separate “Detalhes dos atrasos” panel and its show and hide button. The late customers figure of the summary SHALL include the same split as a bar. Nothing in the box SHALL be example data.
+
+#### Scenario: Splitting the overdue amount by age
+
+- **WHEN** the reading has overdue titles 10, 30, 31, 90 and 91 days late
+- **THEN** the first two add to “até 30 dias” and each of the others to its own range
+
+#### Scenario: Listing late customers
+
+- **WHEN** the manager opens the box
+- **THEN** each late customer is listed with seller, state, overdue amount, longest delay and the number, due date and amount of each title
+
+#### Scenario: Amount outside the titles
+
+- **WHEN** the titles add up to less than the overdue amount
+- **THEN** the missing amount is stated as not belonging to any range
+
+#### Scenario: No late customer
+
+- **WHEN** no customer is late
+- **THEN** the box says there is no overdue title in this reading and shows no ranges

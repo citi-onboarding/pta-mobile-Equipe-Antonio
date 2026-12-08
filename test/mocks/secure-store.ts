@@ -4,6 +4,7 @@ import { resetLastFiguresForTests } from "@/services/storage/last-figures";
 
 export const sessionKey = "distrilux.manager.session";
 export const figuresKey = "distrilux.manager.last-figures";
+export const appearanceKey = "distrilux.appearance";
 
 export function mockSecureStore() {
   const entries = new Map<string, string>();
@@ -49,9 +50,11 @@ export function mockSecureStore() {
 
   const session = mockEntry(sessionKey);
   const figures = mockEntry(figuresKey);
+  const appearance = mockEntry(appearanceKey);
   const byKey = new Map([
     [sessionKey, session],
     [figuresKey, figures],
+    [appearanceKey, appearance],
   ]);
 
   function entry(key: string) {
@@ -64,6 +67,7 @@ export function mockSecureStore() {
     entries.clear();
     session.reset();
     figures.reset();
+    appearance.reset();
     resetLastFiguresForTests();
     jest
       .mocked(SecureStore.getItemAsync)
@@ -79,5 +83,5 @@ export function mockSecureStore() {
       .mockImplementation((...args) => entry(args[0]).clear(...args));
   });
 
-  return { session, figures };
+  return { session, figures, appearance };
 }

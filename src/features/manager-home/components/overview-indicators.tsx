@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
+import { View } from "react-native";
 
 import { formatCurrency } from "@/shared/utils";
 
 import { formatIsoDayMonth } from "../closed-week";
+import { countCustomers } from "../summary-text";
 import type { ManagerOverview } from "../types";
-import {
-  formatPercent,
-  formatPercentTenths,
-  weekOverWeekPercent,
-  weekOverWeekTenths,
-} from "../week-comparison";
+import { describeWeekChange } from "../week-comparison";
 import { IndicatorCard } from "./indicator-card";
 import { OverviewSection } from "./overview-section";
 
@@ -23,29 +20,29 @@ const NOTHING_TO_COMPARE = "sem semana anterior para comparar";
 export function OverviewIndicators({
   figures,
   isSample = false,
+  onOpenLateList,
+  lateAges,
+  history,
   children,
 }: {
   figures?: AggregateFigures;
   isSample?: boolean;
+  /** Given only when there is an overdue list to open. */
+  onOpenLateList?: () => void;
+  /** How the overdue amount splits by age, when the titles are known. */
+  lateAges?: ReactNode;
+  /** Shown inside the revenue summary, when there is one to show. */
+  history?: ReactNode;
   children?: ReactNode;
 }) {
-  const change = figures
-    ? isSample
-      ? weekOverWeekPercent(
-          figures.weeklyRevenueCents,
-          figures.previousWeeklyRevenueCents,
-        )
-      : weekOverWeekTenths(
-          figures.weeklyRevenueCents,
-          figures.previousWeeklyRevenueCents,
-        )
-    : null;
-  const changeText =
-    change === null
-      ? null
-      : isSample
-        ? formatPercent(change)
-        : formatPercentTenths(change);
+  const comparison =
+    (figures &&
+      describeWeekChange(
+        figures.weeklyRevenueCents,
+        figures.previousWeeklyRevenueCents,
+        { wholePercent: isSample },
+      )) ??
+    NOTHING_TO_COMPARE;
 
   return (
     <>
@@ -56,43 +53,39 @@ export function OverviewIndicators({
         >
           <IndicatorCard
             testID="card-revenue"
-            title="Faturamento da semana"
+            variant="summary"
+            title="Faturamento"
             value={formatCurrency(figures.weeklyRevenueCents)}
-            detail={
-              changeText === null
-                ? NOTHING_TO_COMPARE
-                : `${changeText} vs. semana anterior`
-            }
+            detail={comparison}
             isSample={isSample}
-          />
-          <IndicatorCard
-            testID="card-comparison"
-            title="Comparação com a semana anterior"
-            value={changeText ?? "—"}
-            detail={
-              changeText === null
-                ? NOTHING_TO_COMPARE
-                : `${formatCurrency(figures.previousWeeklyRevenueCents)} na semana anterior`
-            }
-            isSample={isSample}
-          />
+          >
+            {history}
+          </IndicatorCard>
         </OverviewSection>
       ) : null}
       <OverviewSection testID="section-today" title="Hoje">
-        {figures ? (
-          <IndicatorCard
-            testID="card-late"
-            title="Clientes em atraso"
-            value={String(figures.lateCustomers.count)}
-            detail={
-              figures.lateCustomers.count === 0
-                ? "nenhum título vencido"
-                : `${formatCurrency(figures.lateCustomers.overdueCents)} vencidos`
-            }
-            isSample={isSample}
-          />
-        ) : null}
-        {children}
+        <View className="flex-row gap-2.5">
+          {figures ? (
+            <IndicatorCard
+              testID="card-late"
+              title="Em atraso"
+              value={countCustomers(figures.lateCustomers.count)}
+              detail={
+                figures.lateCustomers.count === 0
+                  ? "nenhum título vencido"
+                  : `${formatCurrency(figures.lateCustomers.overdueCents)} vencidos`
+              }
+              isSample={isSample}
+              chart={lateAges}
+              action="Ver lista"
+              onPress={onOpenLateList}
+              accessibilityHint={
+                onOpenLateList ? "abre a lista de atrasos" : undefined
+              }
+            />
+          ) : null}
+          {children}
+        </View>
       </OverviewSection>
     </>
   );

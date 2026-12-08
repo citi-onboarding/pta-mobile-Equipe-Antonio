@@ -11,6 +11,7 @@ import { Button, Logo } from "@/shared/components";
 
 import { useLogin } from "../hooks/use-login";
 import { AuthFrame } from "./auth-frame";
+import { LoginScene } from "./login-scene";
 
 const fieldStyle =
   "min-h-12 rounded-md border border-line-forte px-3 py-2 font-sans text-base text-ink";
@@ -54,8 +55,14 @@ export function LoginScreen({
 
   return (
     <AuthFrame>
-      <View className="gap-1">
-        <Logo width={160} withTagline />
+      <View className="items-center gap-2">
+        <Logo width={236} withTagline />
+        <Text className="font-display-semibold text-xs uppercase tracking-widest text-azul">
+          Comercial · Gerência
+        </Text>
+        <Text className="text-center font-sans text-base text-ink-muted">
+          Sua pauta da semana, onde você estiver.
+        </Text>
         <Text
           accessibilityRole="header"
           className="font-display text-2xl text-ink"
@@ -133,6 +140,7 @@ export function LoginScreen({
         loading={isSubmitting}
         onPress={submitForm}
       />
+      <LoginScene />
     </AuthFrame>
   );
 }

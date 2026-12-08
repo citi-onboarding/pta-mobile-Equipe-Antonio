@@ -59,6 +59,9 @@ describe("manager numbers API", () => {
       previousWeeklyRevenueCents: 16113537,
       lateCustomers: { count: 2, overdueCents: 35050 },
       updatedAt: new Date("2026-11-30T14:00:00.000Z"),
+      bySeller: weekly.bySeller,
+      byState: weekly.byState,
+      overdueDetails: overdue.customers,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     for (const path of ["weekly-revenue", "overdue-customers"]) {

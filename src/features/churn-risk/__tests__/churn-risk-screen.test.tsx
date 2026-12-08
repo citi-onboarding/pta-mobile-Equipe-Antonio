@@ -434,7 +434,7 @@ describe("ChurnRiskScreen", () => {
       });
 
       expect(
-        screen.getByTestId("churn-risk").props.className.split(/\s+/),
+        screen.getByTestId("page-background").props.className.split(/\s+/),
       ).toContain("bg-surface");
       expect(
         screen
@@ -556,7 +556,7 @@ describe("ChurnRiskScreen", () => {
         const { settle } = await renderWithManualSource(scheme);
         await settle(0, new Error("offline"));
         const screenFill = classColor(
-          screen.getByTestId("churn-risk").props.className,
+          screen.getByTestId("page-background").props.className,
           "bg-",
           scheme,
         )!;

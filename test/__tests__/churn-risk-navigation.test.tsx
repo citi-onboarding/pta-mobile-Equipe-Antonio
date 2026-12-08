@@ -101,7 +101,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     expect(await screen.findByText("Hoje")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
-    expect(screen.getAllByTestId(/^card-/)).toHaveLength(4);
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
     // Back pops the list instead of stacking a second home screen on it.
     expect(router.canGoBack()).toBe(false);
   });

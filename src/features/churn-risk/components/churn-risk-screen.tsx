@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -9,6 +9,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, StatusIcon } from "@/shared/components";
+import { FilterGroup } from "@/shared/components/manager-page";
+import { PageBackground } from "@/shared/components/page-background";
 import { useTokens } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
@@ -21,6 +23,7 @@ export type ChurnRiskScreenProps = {
   source?: ChurnRiskSource;
   /** The manager asked to go back to the home screen. */
   onBack: () => void;
+  onOpenExample?: (id: string) => void;
 };
 
 const LOADING = "Carregando clientes em risco…";
@@ -83,11 +86,30 @@ function Caution({ text }: { text: string }) {
  * reading, checking, selecting and counting live in `useChurnRisk` and the
  * source. Rows are drawn as they are needed, so a real portfolio stays light.
  */
-export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
+export function ChurnRiskScreen({
+  source,
+  onBack,
+  onOpenExample,
+}: ChurnRiskScreenProps) {
   const insets = useSafeAreaInsets();
   const { azul } = useTokens();
   const { state, retry } = useChurnRisk(source);
   const loading = state.status === "loading";
+  const [band, setBand] = useState("Todas");
+  const [seller, setSeller] = useState("Todos");
+  const records = state.status === "success" ? state.records : [];
+  const interactive =
+    !!onOpenExample && state.status === "success" && state.isSample;
+  const visible = interactive
+    ? records.filter(
+        (record) =>
+          (band === "Todas" ||
+            (band === "Alto"
+              ? record.band === "high"
+              : record.band === "medium")) &&
+          (seller === "Todos" || seller === record.seller.name),
+      )
+    : records;
 
   // An indicator alone is not announced by TalkBack or VoiceOver, so each
   // read that starts, on opening or on retry, is said once, as the overview
@@ -128,6 +150,25 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
           {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
+          {interactive ? (
+            <>
+              <FilterGroup
+                label="Faixa de risco"
+                choices={["Todas", "Alto", "Médio"]}
+                value={band}
+                onChange={setBand}
+              />
+              <FilterGroup
+                label="Vendedor"
+                choices={[
+                  "Todos",
+                  ...new Set(records.map((record) => record.seller.name)),
+                ]}
+                value={seller}
+                onChange={setSeller}
+              />
+            </>
+          ) : null}
           {state.rejected > 0 ? (
             <Caution text={problemNotice(state.rejected)} />
           ) : null}
@@ -137,23 +178,41 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
   );
 
   return (
-    <FlatList<ListedRecord>
-      testID="churn-risk"
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-3 px-4"
-      style={{
-        paddingTop: insets.top + 16,
-        paddingBottom: insets.bottom + 16,
-      }}
-      data={state.status === "success" ? state.records : []}
-      keyExtractor={(record) => record.customer.id}
-      renderItem={({ item }) => <ChurnRiskRow record={item} />}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        state.status === "success" ? (
-          <Text className="font-sans text-base text-ink">{EMPTY}</Text>
-        ) : undefined
-      }
-    />
+    <PageBackground>
+      <FlatList<ListedRecord>
+        testID="churn-risk"
+        className="flex-1"
+        contentContainerClassName="gap-3 px-4"
+        style={{
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 16,
+        }}
+        data={visible}
+        keyExtractor={(record) => record.customer.id}
+        renderItem={({ item }) => (
+          <View className="gap-1">
+            <ChurnRiskRow record={item} />
+            {interactive ? (
+              <Button
+                label="Ver ficha"
+                accessibilityLabel={`Ver ficha de ${item.customer.name}`}
+                variant="ghost"
+                onPress={() => onOpenExample?.(item.customer.id)}
+              />
+            ) : null}
+          </View>
+        )}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          state.status === "success" ? (
+            <Text className="font-sans text-base text-ink">
+              {records.length && interactive
+                ? "Nenhum cliente com esse filtro."
+                : EMPTY}
+            </Text>
+          ) : undefined
+        }
+      />
+    </PageBackground>
   );
 }

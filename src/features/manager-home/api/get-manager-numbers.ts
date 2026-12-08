@@ -2,7 +2,9 @@ import { httpClient } from "@/services/http";
 
 import { overdueCustomersSchema, weeklyRevenueSchema } from "./schemas";
 
-export type ManagerNumbers = {
+import type { ManagerBreakdowns } from "../types";
+
+export type ManagerNumbers = ManagerBreakdowns & {
   week: { start: string; end: string };
   weeklyRevenueCents: number;
   previousWeeklyRevenueCents: number;
@@ -41,5 +43,8 @@ export async function getManagerNumbers(
     previousWeeklyRevenueCents: weekly.previousTotalCents,
     lateCustomers: { count: overdue.customers.length, overdueCents },
     updatedAt,
+    bySeller: weekly.bySeller,
+    byState: weekly.byState,
+    overdueDetails: overdue.customers,
   };
 }

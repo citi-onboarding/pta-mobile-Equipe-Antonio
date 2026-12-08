@@ -11,5 +11,12 @@ export default function ChurnRiskRoute() {
     else router.replace("/");
   };
 
-  return <ChurnRiskScreen onBack={goBack} />;
+  return (
+    <ChurnRiskScreen
+      onBack={goBack}
+      onOpenExample={(code) =>
+        router.push({ pathname: "/clientes/[code]", params: { code } })
+      }
+    />
+  );
 }

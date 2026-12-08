@@ -102,14 +102,14 @@ async function openWithSavedManager(customerCount = 1) {
       }),
     ),
   );
-  expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   return app;
 }
 
 async function expectSignedOut(app: Awaited<ReturnType<typeof openApp>>) {
   await waitFor(() => expect(app.pathname()).toBe("/login"));
-  expect(screen.queryByText("Clientes em risco")).toBeNull();
+  expect(screen.queryByText("Risco de perda")).toBeNull();
 }
 
 describe("manager session restoration", () => {
@@ -125,7 +125,7 @@ describe("manager session restoration", () => {
 
     await openApp();
 
-    expect(screen.queryByText("Clientes em risco")).toBeNull();
+    expect(screen.queryByText("Risco de perda")).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(
       currentUserUrl,
       expect.objectContaining({
@@ -138,7 +138,7 @@ describe("manager session restoration", () => {
     queueDashboardResponses(fetchMock);
     await act(async () => resolveValidation(jsonResponse(manager)));
 
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(3);
     // The first test of the file also pays for loading every route.
@@ -152,7 +152,7 @@ describe("manager session restoration", () => {
 
     await openApp();
 
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(6);
     for (const [url, options] of fetchMock.mock.calls.filter(
@@ -189,7 +189,7 @@ describe("manager session restoration", () => {
     const app = await openApp();
 
     await waitFor(() => expect(readToken).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText("Clientes em risco")).toBeNull();
+    expect(screen.queryByText("Risco de perda")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(app.pathname()).toBe("/login");
   });
@@ -211,7 +211,7 @@ describe("manager session restoration", () => {
 
     await submitManagerCredentials();
 
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(session.value).toBe(sessionToken);
   });
 
@@ -221,7 +221,7 @@ describe("manager session restoration", () => {
     const app = await openApp();
 
     expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
-    expect(screen.queryByText("Clientes em risco")).toBeNull();
+    expect(screen.queryByText("Risco de perda")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(clearToken).not.toHaveBeenCalled();
 
@@ -232,7 +232,7 @@ describe("manager session restoration", () => {
       screen.getByRole("button", { name: "Tentar novamente" }),
     );
 
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -281,7 +281,7 @@ describe("manager session restoration", () => {
       rejectOfflineRequest(new TypeError("Connection lost during the request")),
     );
 
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(4);
@@ -300,7 +300,7 @@ describe("manager session restoration", () => {
     await act(async () => changeConnection(false));
 
     expect(await screen.findByText("Sem conexão")).toBeOnTheScreen();
-    expect(screen.getByText("Clientes em risco")).toBeOnTheScreen();
+    expect(screen.getByText("Risco de perda")).toBeOnTheScreen();
     expect(screen.getByText(/Atualizado às/i)).toHaveTextContent(
       originalTimestamp,
     );
@@ -414,7 +414,7 @@ describe("authenticated transport and expiry", () => {
     });
 
     expect(app.pathname()).toBe("/");
-    expect(screen.getByText("Clientes em risco")).toBeOnTheScreen();
+    expect(screen.getByText("Risco de perda")).toBeOnTheScreen();
     expect(session.value).toBe(sessionToken);
     expect(clearToken).not.toHaveBeenCalled();
   });
@@ -478,7 +478,7 @@ describe("authenticated transport and expiry", () => {
       jsonResponse({ token: "new-manager-token", user: manager }),
     );
     await submitManagerCredentials();
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
 
     await act(async () => {
       resolveOldRequest(jsonResponse({}, { status: 401 }));
@@ -791,13 +791,15 @@ describe("offline aggregate presentation", () => {
         screen.getByText("Semana passada (23/11 a 29/11)"),
       ).toBeOnTheScreen();
       expect(screen.getByText("R$ 184.500,00")).toBeOnTheScreen();
-      expect(screen.getByText("+14,5%")).toBeOnTheScreen();
-      expect(screen.getByText("12")).toBeOnTheScreen();
+      expect(
+        screen.getByText(/^14,5% acima da semana anterior/),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("12 clientes")).toBeOnTheScreen();
       expect(screen.getByText("R$ 1.200,00 vencidos")).toBeOnTheScreen();
       expect(
         screen.queryByText(/16h00|atualizado|dados de exemplo/i),
       ).toBeNull();
-      expect(screen.queryByText("Clientes em risco")).toBeNull();
+      expect(screen.queryByText("Risco de perda")).toBeNull();
       expect(screen.queryByText("Construtora Exemplo")).toBeNull();
       expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -894,7 +896,7 @@ describe("offline aggregate presentation", () => {
       expect(screen.getByText(detail)).toBeOnTheScreen();
       expect(
         screen.getAllByText("sem semana anterior para comparar"),
-      ).toHaveLength(2);
+      ).toHaveLength(1);
     },
   );
 
