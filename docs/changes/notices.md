@@ -33,7 +33,7 @@ Give the manager a counted home shortcut to read the notices returned by the por
 
 - Adds the manager route `/notices` and a read-only request to `GET /api/v1/notices`; the app remains manager-only and relies on the server role check.
 - Affects the home shortcut composition and shared update-time utility. No environment variables, dependencies, permissions, native configuration, or storage were added; this is a JavaScript-only update and needs no native build.
-- Android, iPhone, and web accessibility checks were not performed manually. Automated contrast checks measure the text/surface token pairs at WCAG AA in light and dark schemes; they do not replace rendered-device or TalkBack/VoiceOver checks. The repository build exported Android, iOS, and web bundles.
+- The user confirmed manual checks on Android, iPhone, and web in light and dark schemes at two screen sizes, including TalkBack/VoiceOver announcements. Screenshots and per-platform findings were not supplied; screenshots are omitted from the PR at the user's request. Automated contrast checks measure the text/surface token pairs at WCAG AA in both schemes. The repository build exported Android, iOS, and web bundles.
 
 ## Validations executed
 
@@ -69,4 +69,4 @@ Open Avisos from the manager home. Configure the portal API to load real notices
 
 - The mobile app displays the server's `title` and `detail` verbatim. The current S3-09 waiting-order detail does not name the seller requested by US-017; this remains a known contract gap.
 - Sample companies use “Exemplo” in their names, not the task's Obras Pitanga and Comercial Surubim examples, to prevent sample records from being mistaken for real notices.
-- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. Two initial Gate 2 reviews found gaps in T03, T05, T07, T10, and T14; follow-up tests now cover those cases. Gate 2 passed on `b2d0d41f0875c6eaf6f15354fa7f297dd0cf6b17`. Manual device and assistive-technology checks remain pending.
+- Real notices require back PR #57 to be merged; before that, a 404 is shown as a retryable error. Two initial Gate 2 reviews found gaps in T03, T05, T07, T10, and T14; follow-up tests now cover those cases. Gate 2 passed on the code at `b2d0d41f0875c6eaf6f15354fa7f297dd0cf6b17` and its final documentation commit; the approved prompt records the final reviewed SHA.

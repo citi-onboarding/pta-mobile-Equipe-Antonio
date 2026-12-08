@@ -35,4 +35,4 @@
 - [x] 5.4 Commit the implementation with `[task:S3-11]` in the Conventional Commit subject and request Gate 2 review. The first review returned FAIL; follow-up is tracked below.
 - [x] 5.5 Address Gate 2 coverage findings for T03, T05, T07, T10, and T14 with zero-count, shortcut-error, HTTP error/retry, foreground-refresh success/failure, repeated-announcement, and light/dark token-contrast tests; rerun the applicable gates.
 - [x] 5.6 Commit the Gate 2 remediation with `[task:S3-11]` in the Conventional Commit subject, request an independent re-review, and record its verdict and reviewed SHA in the approved prompt.
-- [ ] 5.7 Complete and record manual Android, iPhone, and web checks in light and dark schemes at two screen sizes, including TalkBack/VoiceOver announcements.
+- [x] 5.7 Complete manual Android, iPhone, and web checks in light and dark schemes at two screen sizes, including TalkBack/VoiceOver announcements; the user confirmed completion and requested no screenshots in the PR.
