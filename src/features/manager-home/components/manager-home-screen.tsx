@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -15,7 +16,7 @@ import type { StoredFigures } from "@/services/storage/last-figures";
 
 import { getSampleRiskCustomers } from "../sample-data";
 import type { ManagerOverview } from "../types";
-import { describeUpdateTime } from "../update-time";
+import { describeUpdateTime } from "@/shared/utils";
 import { IndicatorCard } from "./indicator-card";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
@@ -31,6 +32,7 @@ export type ManagerHomeScreenProps = {
   onRetry?: () => void;
   onRefresh?: () => void;
   onOpenRiskList?: () => void;
+  noticesShortcut?: ReactNode;
 };
 
 /** The screen renders a complete API pair and forwards user intent. */
@@ -44,6 +46,7 @@ export function ManagerHomeScreen({
   onRetry,
   onRefresh,
   onOpenRiskList,
+  noticesShortcut,
 }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
@@ -83,6 +86,7 @@ export function ManagerHomeScreen({
       ) : isOnline === false && overview ? (
         <OfflineNotice />
       ) : null}
+      {noticesShortcut}
       {loading && !overview && !storedFigures ? (
         <View className="flex-row items-center gap-2 py-4">
           <ActivityIndicator />

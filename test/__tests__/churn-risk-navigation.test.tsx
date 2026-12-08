@@ -9,7 +9,10 @@ import {
 
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
-import { queueDashboardResponses } from "@test/mocks/dashboard";
+import {
+  queueDashboardResponses,
+  queueNoticeResponseOnce,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { mockSecureStore } from "@test/mocks/secure-store";
 import { waitFor } from "@test/render";
@@ -49,7 +52,10 @@ beforeEach(() => {
 });
 
 async function openFrom(initialUrl: string) {
-  if (initialUrl === "/") queueDashboardResponses(fetchMock);
+  if (initialUrl === "/") {
+    queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
+  }
   const rendered = await renderRouter("./src/app", { initialUrl });
   if (initialUrl === "/") {
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
