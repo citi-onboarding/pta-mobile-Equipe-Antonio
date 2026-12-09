@@ -80,6 +80,12 @@ export function useChurnRisk(source: ChurnRiskSource = churnRiskSource): {
     startRead();
   }, [isOffline, startRead]);
 
+  // Going offline discards the shown list or error, so reconnecting starts
+  // from loading instead of restoring it (adjusting state during render).
+  if (isOffline && state.status !== "offline") {
+    setState({ status: "offline" });
+  }
+
   const visibleState = isOffline
     ? { status: "offline" as const }
     : state.status === "offline"

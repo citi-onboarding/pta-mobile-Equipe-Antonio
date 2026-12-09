@@ -355,6 +355,31 @@ describe("useChurnRisk", () => {
         rerender(undefined);
       });
       expect(source).toHaveBeenCalledTimes(2);
+      expect(result.current.state).toEqual({ status: "loading" });
+    });
+
+    it("does not restore an earlier error after reconnecting", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(true);
+      const { source, read } = manualSource();
+      const { result, rerender } = await renderHook(() => useChurnRisk(source));
+
+      await act(async () => {
+        read(0).reject(new Error("network"));
+      });
+      expect(result.current.state).toEqual({ status: "error" });
+
+      await act(async () => {
+        setConnection(false);
+        rerender(undefined);
+      });
+      await act(async () => {
+        setConnection(true);
+        rerender(undefined);
+      });
+
+      expect(source).toHaveBeenCalledTimes(2);
+      expect(result.current.state).toEqual({ status: "loading" });
     });
 
     it("ignores a pending response after going offline", async () => {
