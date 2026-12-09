@@ -1,4 +1,10 @@
-import { fireEvent, renderWithProviders, screen, within } from "@test/render";
+import {
+  fireEvent,
+  renderWithProviders,
+  screen,
+  waitFor,
+  within,
+} from "@test/render";
 
 import { ManagerHomeScreen } from "../index";
 import type { ManagerOverview } from "../types";
@@ -140,9 +146,11 @@ describe("weekly summary for the board", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUMMARY }));
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
 
-    expect(
-      screen.queryByText("Resumo da semana para a diretoria"),
-    ).not.toBeOnTheScreen();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Resumo da semana para a diretoria"),
+      ).not.toBeOnTheScreen(),
+    );
     expect(screen.getByRole("button", { name: SUMMARY })).toBeOnTheScreen();
   });
 

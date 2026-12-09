@@ -221,3 +221,17 @@ The revenue summary SHALL mark the direction of its comparison with an arrow tha
 
 - **WHEN** the manager presses “Atualizar números” beside the update time
 - **THEN** the numbers are fetched again and the button is busy meanwhile
+
+### Requirement: Entering and leaving motion
+
+Every page SHALL fade in as it opens, and bars that show a share SHALL be drawn from their left edge. A bottom sheet SHALL grow up from its bottom edge when it opens and shrink back before the screen is told it closed, in about a quarter of a second. With reduced motion pages, bars and sheets SHALL appear and close at once.
+
+#### Scenario: Closing a sheet
+
+- **WHEN** the person presses “Fechar” on a bottom sheet
+- **THEN** the sheet shrinks back and only then does the screen return to the overview
+
+#### Scenario: Reduced motion
+
+- **WHEN** reduced motion is on and a sheet opens or closes
+- **THEN** it appears and closes with no movement

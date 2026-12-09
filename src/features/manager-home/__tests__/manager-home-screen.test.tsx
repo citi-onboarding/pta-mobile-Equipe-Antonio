@@ -5,6 +5,7 @@ import {
   renderWithProviders,
   screen,
   TEST_METRICS,
+  waitFor,
   within,
 } from "@test/render";
 import { setConnection } from "@test/mocks/connection";
@@ -1068,9 +1069,11 @@ describe("weekly agenda on the overview", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
 
-    expect(
-      screen.queryByText("Demonstração: nada é enviado."),
-    ).not.toBeOnTheScreen();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Demonstração: nada é enviado."),
+      ).not.toBeOnTheScreen(),
+    );
     expect(subject(1).getByText("Já tratei")).toBeOnTheScreen();
   });
 
