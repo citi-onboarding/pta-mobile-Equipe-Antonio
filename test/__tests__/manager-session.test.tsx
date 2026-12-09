@@ -14,7 +14,6 @@ import { setConnection } from "@test/mocks/connection";
 import {
   queueChurnRiskResponse,
   queueDashboardResponses,
-  queueNoticeResponseOnce,
   storedFigures,
 } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
@@ -94,7 +93,6 @@ async function openWithSavedManager(customerCount = 1) {
   session.value = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
   queueDashboardResponses(fetchMock, customerCount);
-  queueNoticeResponseOnce(fetchMock);
 
   const app = await openApp();
   await waitFor(() =>
@@ -142,12 +140,11 @@ describe("manager session restoration", () => {
       }),
     );
     queueDashboardResponses(fetchMock);
-    queueNoticeResponseOnce(fetchMock);
     await act(async () => resolveValidation(jsonResponse(manager)));
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     // The first test of the file also pays for loading every route.
   }, 60_000);
 
@@ -156,13 +153,12 @@ describe("manager session restoration", () => {
     await initial.unmount();
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
-    queueNoticeResponseOnce(fetchMock);
 
     await openApp();
 
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
     for (const [url, options] of fetchMock.mock.calls.filter(
       ([url]) => url === currentUserUrl,
     )) {
@@ -240,7 +236,6 @@ describe("manager session restoration", () => {
     setConnection(true);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
-    queueNoticeResponseOnce(fetchMock);
     await fireEvent.press(
       screen.getByRole("button", { name: "Tentar novamente" }),
     );
@@ -248,7 +243,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("revalidates on reconnect and clears a token the API rejects", async () => {
@@ -290,7 +285,6 @@ describe("manager session restoration", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
-    queueNoticeResponseOnce(fetchMock);
     await act(async () =>
       rejectOfflineRequest(new TypeError("Connection lost during the request")),
     );
@@ -298,7 +292,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(clearToken).not.toHaveBeenCalled();
   });
 
@@ -318,7 +312,7 @@ describe("manager session restoration", () => {
     expect(screen.getByText(/Atualizado às/i)).toHaveTextContent(
       originalTimestamp,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(app.pathname()).toBe("/");
   });
 
@@ -341,7 +335,7 @@ describe("authenticated transport and expiry", () => {
     await httpClient.get("https://other.example.test/data");
 
     expect(fetchMock).toHaveBeenNthCalledWith(
-      6,
+      5,
       `${env.apiBaseUrl}/api/v1/manager-data`,
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -349,7 +343,7 @@ describe("authenticated transport and expiry", () => {
         }),
       }),
     );
-    const [, externalRequest] = fetchMock.mock.calls[6];
+    const [, externalRequest] = fetchMock.mock.calls[5];
     expect(externalRequest.headers).not.toHaveProperty("Authorization");
   });
 
@@ -369,7 +363,7 @@ describe("authenticated transport and expiry", () => {
 
     await app.unmount();
     await expectSignedOut(await openApp());
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("revalidates on foreground entry and clears an expired session", async () => {
@@ -387,7 +381,7 @@ describe("authenticated transport and expiry", () => {
     });
 
     await expectSignedOut(app);
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(session.value).toBeNull();
   });
 
@@ -404,8 +398,8 @@ describe("authenticated transport and expiry", () => {
     await expectSignedOut(app);
     expect(session.value).toBeNull();
     expect(screen.queryByText("R$ 184.500,00")).toBeNull();
-    // The session check, notice read, and dashboard readings, all answered with 401.
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    // The session check and one dashboard pair, both answered with 401.
+    expect(fetchMock).toHaveBeenCalledTimes(8);
     expect(
       fetchMock.mock.calls
         .slice(3)
@@ -723,7 +717,6 @@ describe("dashboard reading retention", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ token: sessionToken, user: manager }),
     );
-    queueNoticeResponseOnce(fetchMock);
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         week: storedFigures.week,
@@ -886,10 +879,8 @@ describe("offline aggregate presentation", () => {
       expect(await screen.findByText(notice)).toBeOnTheScreen();
 
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
-      if (path === "/") {
-        queueDashboardResponses(fetchMock);
-        queueNoticeResponseOnce(fetchMock);
-      } else
+      if (path === "/") queueDashboardResponses(fetchMock);
+      else
         fetchMock.mockResolvedValueOnce(
           jsonResponse({
             asOf: "2026-12-07",
@@ -997,7 +988,6 @@ describe("offline aggregate presentation", () => {
         weeklyRevenueCents: 1000000,
       });
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
-      queueNoticeResponseOnce(fetchMock);
       if (timeout) {
         fetchMock.mockImplementationOnce(
           (_url, options: RequestInit) =>
@@ -1083,7 +1073,6 @@ describe("offline aggregate presentation", () => {
       figures.value = JSON.stringify(localReading);
       const setOnline = observeConnection();
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
-      queueNoticeResponseOnce(fetchMock);
       fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
       fetchMock.mockResolvedValueOnce(
         jsonResponse({ asOf: "2026-11-30", customers: [] }),
@@ -1095,7 +1084,7 @@ describe("offline aggregate presentation", () => {
       await act(async () => setOnline(false));
       await act(async () => setOnline(true));
       expect(screen.getByText(notice)).toBeOnTheScreen();
-      expect(fetchMock).toHaveBeenCalledTimes(6);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
 
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { status }));
       fetchMock.mockResolvedValueOnce(
@@ -1118,7 +1107,6 @@ describe("offline aggregate presentation", () => {
   it("keeps the ordinary dashboard error when the transport fails with no saved reading (T04)", async () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
-    queueNoticeResponseOnce(fetchMock);
     fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ asOf: "2026-11-30", customers: [] }),
