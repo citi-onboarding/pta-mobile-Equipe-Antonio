@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/shared/components";
 import {
@@ -39,6 +39,15 @@ export function TriageScreen() {
       description="Veja o tipo, o cliente e o motivo da classificação em um exemplo."
     >
       <ExampleNotice />
+      <View
+        testID="ai-notice"
+        className="border-l-4 border-l-azul bg-surface-alt px-3 py-2.5"
+      >
+        <Text className="font-sans text-sm leading-5 text-ink">
+          Leitura assistida: o app sugere o tipo e o cliente do documento, e uma
+          pessoa confirma o resultado.
+        </Text>
+      </View>
       {result ? (
         <>
           <Button
@@ -70,17 +79,25 @@ export function TriageScreen() {
               Demonstração. O app usa um PDF de exemplo local e apresenta um
               resultado fixo.
             </Copy>
-            <Button
-              label={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
                 selected
                   ? "PDF de exemplo selecionado"
                   : "Selecionar PDF de exemplo"
               }
-              variant="secondary"
+              accessibilityState={{ disabled: busy }}
               disabled={busy}
               onPress={() => setSelected(true)}
-            />
-            {selected ? <Copy>{file}</Copy> : null}
+              className="min-h-24 items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line-forte px-4 py-4"
+            >
+              <Text className="text-center font-display text-base text-ink">
+                Documento em PDF · Toque para escolher o arquivo
+              </Text>
+              <Text className="font-sans text-sm text-ink-muted">
+                {selected ? file : "PDF de até 10 MB"}
+              </Text>
+            </Pressable>
             {busy ? (
               <>
                 <ActivityIndicator />
@@ -93,7 +110,7 @@ export function TriageScreen() {
               </>
             ) : null}
             <Button
-              label="Simular triagem"
+              label="Enviar"
               disabled={busy || !selected}
               onPress={() => {
                 setNotice("");

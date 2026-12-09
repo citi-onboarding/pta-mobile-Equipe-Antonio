@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Text, View } from "react-native";
 
 import { StatusChip } from "@/shared/components";
 import {
@@ -40,9 +41,13 @@ const contracts = [
 
 export function ContractsScreen() {
   const [status, setStatus] = useState<string>(statuses[0]);
-  const visible = contracts.filter(
-    (contract) => status === statuses[0] || status === contract.status,
-  );
+  const visible = contracts
+    .filter((contract) => status === statuses[0] || status === contract.status)
+    .sort((a, b) => a.notice.localeCompare(b.notice));
+  const countOf = (situation: string) =>
+    situation === statuses[0]
+      ? contracts.length
+      : contracts.filter((contract) => contract.status === situation).length;
   return (
     <ManagerPage
       eyebrow="Contratos de fornecimento"
@@ -50,6 +55,22 @@ export function ContractsScreen() {
       description="Acompanhe as datas limite de aviso para decidir cada renovação a tempo."
     >
       <ExampleNotice />
+      <View className="flex-row flex-wrap gap-2">
+        {statuses.map((situation) => (
+          <View
+            key={situation}
+            testID="contract-counter"
+            className="min-w-[45%] flex-1 gap-1 rounded-lg border border-line bg-surface-raised p-3"
+          >
+            <Text className="font-display text-2xl text-ink">
+              {countOf(situation)}
+            </Text>
+            <Text className="font-sans text-sm text-ink-muted">
+              {situation}
+            </Text>
+          </View>
+        ))}
+      </View>
       <FilterGroup
         label="Situação"
         choices={statuses}
@@ -58,7 +79,7 @@ export function ContractsScreen() {
       />
       <Copy>{visible.length} contrato(s)</Copy>
       {visible.map(({ id, name, ends, notice, status, amendment }) => (
-        <Panel key={id} title={name}>
+        <Panel key={id} title={name} testID="contract-card" accent>
           <StatusChip
             label={status}
             tone={
@@ -69,10 +90,14 @@ export function ContractsScreen() {
                   : "bad"
             }
           />
-          <Fact label="Número">
-            {id}
-            {amendment ? " · Aditivo" : ""}
-          </Fact>
+          {amendment ? (
+            <View className="self-start rounded-full border border-line-forte px-2.5 py-0.5">
+              <Text className="font-display-semibold text-[13px] text-ink">
+                Aditivo
+              </Text>
+            </View>
+          ) : null}
+          <Fact label="Número">{id}</Fact>
           <Fact label="Fim da vigência">{ends}</Fact>
           <Fact label="Data limite de aviso">
             {notice.split("-").reverse().join("/")}

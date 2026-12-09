@@ -117,6 +117,7 @@ Refactor evidence (2026-12-08): the open box and the bottom sheet share one them
 - [x] 12.3a At-risk customers: summary line, segmented band, grouping by seller and the message demonstration.
 - [x] 12.3c Sign-in page: heading on the page, help line, scene across the foot.
 - [x] 12.3d Customers search and orders cards.
-- [ ] 12.3b Compare with their boards: customer sheet, Triagem, Contratos, Pedidos, Clientes.
+- [x] 12.3e Triage and contracts.
+- [ ] 12.3b Compare with their boards: customer sheet.
 - [ ] 12.4 Shared filters, drawer icons and footer, eyebrow texts.
 - [ ] 12.5 Android and iOS, finger swipe and back button, coverage, build, doctor, change documents, the web warning about `accessible`.
