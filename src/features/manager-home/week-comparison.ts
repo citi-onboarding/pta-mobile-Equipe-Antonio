@@ -97,3 +97,14 @@ export function describeWeekChange(
 
   return `${percent} ${relation} semana anterior (${formatCurrency(previousCents)})`;
 }
+
+/** Which way revenue moved, or null when it did not move or has no base. */
+export function weekChangeDirection(
+  currentCents: number,
+  previousCents: number,
+  options: { wholePercent: boolean },
+): "up" | "down" | null {
+  const result = weekChange(currentCents, previousCents, options);
+  if (result === null || result.change === 0) return null;
+  return result.change > 0 ? "up" : "down";
+}

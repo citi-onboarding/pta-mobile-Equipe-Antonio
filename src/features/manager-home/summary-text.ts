@@ -47,3 +47,24 @@ export function describeOpenSubjects(open: number): string {
     ? "1 assunto de exemplo pede a sua atenção."
     : `${open} assuntos de exemplo pedem a sua atenção.`;
 }
+
+/** The message for the board, from the week's real figures only. */
+export function describeWeeklySummary({
+  period,
+  revenue,
+  comparison,
+  lateCount,
+  overdue,
+}: {
+  period: string;
+  revenue: string;
+  comparison: string;
+  lateCount: number;
+  overdue: string;
+}): string {
+  const late =
+    lateCount === 0
+      ? "Nenhum cliente em atraso."
+      : `Clientes em atraso: ${countCustomers(lateCount)}, com ${overdue} vencidos.`;
+  return `Resumo da semana (${period}). Faturamento: ${revenue}, ${comparison}. ${late}`;
+}

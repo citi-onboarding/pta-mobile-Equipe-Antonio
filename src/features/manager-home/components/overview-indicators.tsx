@@ -6,7 +6,9 @@ import { formatCurrency } from "@/shared/utils";
 import { formatIsoDayMonth } from "../closed-week";
 import { countCustomers } from "../summary-text";
 import type { ManagerOverview } from "../types";
-import { describeWeekChange } from "../week-comparison";
+import { describeWeekChange, weekChangeDirection } from "../week-comparison";
+import { Button } from "@/shared/components";
+
 import { IndicatorCard } from "./indicator-card";
 import { OverviewSection } from "./overview-section";
 
@@ -23,6 +25,7 @@ export function OverviewIndicators({
   onOpenLateList,
   lateAges,
   history,
+  onOpenSummary,
   children,
 }: {
   figures?: AggregateFigures;
@@ -33,6 +36,8 @@ export function OverviewIndicators({
   lateAges?: ReactNode;
   /** Shown inside the revenue summary, when there is one to show. */
   history?: ReactNode;
+  /** Given only for a live reading: opens the summary for the board. */
+  onOpenSummary?: () => void;
   children?: ReactNode;
 }) {
   const comparison =
@@ -43,6 +48,14 @@ export function OverviewIndicators({
         { wholePercent: isSample },
       )) ??
     NOTHING_TO_COMPARE;
+
+  const direction =
+    figures &&
+    weekChangeDirection(
+      figures.weeklyRevenueCents,
+      figures.previousWeeklyRevenueCents,
+      { wholePercent: isSample },
+    );
 
   return (
     <>
@@ -57,9 +70,20 @@ export function OverviewIndicators({
             title="Faturamento"
             value={formatCurrency(figures.weeklyRevenueCents)}
             detail={comparison}
+            detailMark={direction}
             isSample={isSample}
           >
             {history}
+            {onOpenSummary ? (
+              <View className="items-start">
+                <Button
+                  accessibilityLabel="Resumo da semana"
+                  label="Resumo da semana"
+                  variant="primary"
+                  onPress={onOpenSummary}
+                />
+              </View>
+            ) : null}
           </IndicatorCard>
         </OverviewSection>
       ) : null}

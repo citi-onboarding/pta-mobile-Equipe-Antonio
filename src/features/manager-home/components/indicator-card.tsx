@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+
 import { StatusIcon } from "@/shared/components";
+import { useTokens } from "@/styles/tokens";
+
+import { ChangeMark } from "./change-mark";
+import { DECORATIVE } from "./decorative";
 export type IndicatorCardProps = {
   testID: string;
   title: string;
@@ -10,6 +16,8 @@ export type IndicatorCardProps = {
   isSample: boolean;
   /** "summary" spans the screen; "tile" shares a row with another card. */
   variant?: "summary" | "tile";
+  /** Which way the detail says the value moved, drawn as an arrow. */
+  detailMark?: "up" | "down" | null;
   /** A small drawing under the detail, part of the indicator. */
   chart?: ReactNode;
   /** Link text shown when the card can be pressed. */
@@ -53,6 +61,7 @@ export function IndicatorCard({
   detail,
   isSample,
   variant = "tile",
+  detailMark,
   chart,
   action,
   onPress,
@@ -63,6 +72,26 @@ export function IndicatorCard({
     .filter(Boolean)
     .join(", ");
   const look = VARIANTS[variant];
+  const tokens = useTokens();
+  const hero =
+    variant === "summary" ? (
+      <View
+        testID="card-hero-gradient"
+        {...DECORATIVE}
+        pointerEvents="none"
+        className="absolute inset-0"
+      >
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="hero" x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor={tokens.azul} stopOpacity={0.13} />
+              <Stop offset="0.58" stopColor={tokens.azul} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#hero)" />
+        </Svg>
+      </View>
+    ) : null;
 
   const content = (
     <>
@@ -74,12 +103,15 @@ export function IndicatorCard({
         {value}
       </Text>
       {detail ? (
-        <Text
-          className="font-medium text-[13px] leading-[18px] text-ink-muted"
-          style={styles.numbers}
-        >
-          {detail}
-        </Text>
+        <View className="flex-row items-center gap-1.5">
+          {detailMark ? <ChangeMark direction={detailMark} /> : null}
+          <Text
+            className="shrink font-medium text-[13px] leading-[18px] text-ink-muted"
+            style={styles.numbers}
+          >
+            {detail}
+          </Text>
+        </View>
       ) : null}
       {chart}
       {isSample ? (
@@ -113,7 +145,8 @@ export function IndicatorCard({
 
   if (children) {
     return (
-      <View testID={testID} className={`${CARD} ${look.card}`}>
+      <View testID={testID} className={`${CARD} ${look.card} overflow-hidden`}>
+        {hero}
         <View accessible accessibilityLabel={spoken} className="gap-1">
           {content}
         </View>

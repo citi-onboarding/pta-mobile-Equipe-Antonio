@@ -469,9 +469,13 @@ describe("ManagerHomeScreen", () => {
       const buttons = within(screen.getByTestId("section-today")).getAllByRole(
         "button",
       );
+      // The revenue indicator itself is text; only the summary action under
+      // it is a button.
       expect(
-        within(screen.getByTestId("section-week")).queryAllByRole("button"),
-      ).toHaveLength(0);
+        within(screen.getByTestId("section-week"))
+          .getAllByRole("button")
+          .map((button) => button.props.accessibilityLabel),
+      ).toEqual(["Resumo da semana"]);
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveProp("testID", "card-risk");
     });

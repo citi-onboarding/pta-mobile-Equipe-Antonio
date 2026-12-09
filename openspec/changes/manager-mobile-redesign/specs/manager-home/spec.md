@@ -197,3 +197,27 @@ The “Clientes em atraso” box SHALL show, from the portal's reading, the coun
 
 - **WHEN** no customer is late
 - **THEN** the box says there is no overdue title in this reading and shows no ranges
+
+### Requirement: Board details of the revenue and today summaries
+
+The revenue summary SHALL mark the direction of its comparison with an arrow that only repeats the sentence, and SHALL show no arrow when the change rounds to zero or there is nothing to compare. A live reading SHALL offer “Resumo da semana”, which previews a message for the board with the week's dates, revenue, comparison and late customers, and says that nothing is sent. Retained figures SHALL NOT offer it. The at-risk indicator SHALL draw one dot per customer, high risk first, as a picture beside the counts written in words. The update time SHALL sit beside a button that fetches the numbers again, shown as busy while it runs.
+
+#### Scenario: Arrow beside the comparison
+
+- **WHEN** revenue is above or below the week before
+- **THEN** an arrow up or down precedes the comparison sentence and is hidden from a screen reader
+
+#### Scenario: Summary for the board
+
+- **WHEN** the manager presses “Resumo da semana” on a live reading
+- **THEN** a message with the week's dates, revenue, comparison and late customers is shown with “Demonstração: nada é enviado.” and can be closed
+
+#### Scenario: Dots of the at-risk customers
+
+- **WHEN** three customers are at high risk and two at medium risk
+- **THEN** five dots are drawn, the three high-risk ones first, and the counts are still written in words
+
+#### Scenario: Refreshing from the update line
+
+- **WHEN** the manager presses “Atualizar números” beside the update time
+- **THEN** the numbers are fetched again and the button is busy meanwhile

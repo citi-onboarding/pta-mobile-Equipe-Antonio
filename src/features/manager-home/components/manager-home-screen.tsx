@@ -17,19 +17,27 @@ import type { StoredFigures } from "@/services/storage/last-figures";
 import { useWeeklyAgenda } from "../hooks/use-weekly-agenda";
 import { overdueAges } from "../overdue-ages";
 import { getSampleRiskCustomers } from "../sample-data";
+import { formatCurrency } from "@/shared/utils";
+
+import { formatIsoDayMonth } from "../closed-week";
 import {
   countCustomers,
   describeOpenSubjects,
   describeToday,
+  describeWeeklySummary,
   greetingFor,
 } from "../summary-text";
 import type { ManagerOverview } from "../types";
 import { describeUpdateTime } from "../update-time";
+import { describeWeekChange } from "../week-comparison";
 import { AgeBar } from "./age-bar";
 import { IndicatorCard } from "./indicator-card";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
 import { RevenueHistory } from "./revenue-history";
+import { RiskDots } from "./risk-dots";
+import { SummaryPreview } from "./summary-preview";
+import { SyncLine } from "./sync-line";
 import { type BoxKey, WeekDetails } from "./week-details";
 
 export type ManagerHomeScreenProps = {
@@ -62,6 +70,7 @@ export function ManagerHomeScreen({
   const riskCustomers = overview?.riskCustomers ?? getSampleRiskCustomers();
   const today = now ?? new Date();
   const [openedBox, setOpenedBox] = useState<BoxKey | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const agenda = useWeeklyAgenda();
   // Retained figures have no customer details, so there is nothing to list.
   const lateDetails =
@@ -175,6 +184,9 @@ export function ManagerHomeScreen({
               <RevenueHistory week={overview.week} />
             ) : undefined
           }
+          onOpenSummary={
+            overview && !storedFigures ? () => setSummaryOpen(true) : undefined
+          }
         >
           {!storedFigures ? (
             <IndicatorCard
@@ -182,6 +194,12 @@ export function ManagerHomeScreen({
               title="Risco de perda"
               value={countCustomers(riskCustomers.high + riskCustomers.medium)}
               detail={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
+              chart={
+                <RiskDots
+                  high={riskCustomers.high}
+                  medium={riskCustomers.medium}
+                />
+              }
               isSample
               action="Ver lista"
               onPress={onOpenRiskList}
@@ -192,9 +210,11 @@ export function ManagerHomeScreen({
           ) : null}
         </OverviewIndicators>
         {overview ? (
-          <Text className="text-center font-medium text-sm text-ink">
-            {describeUpdateTime(overview.updatedAt, today)}
-          </Text>
+          <SyncLine
+            text={describeUpdateTime(overview.updatedAt, today)}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
         ) : null}
         {overview && !storedFigures ? (
           <WeekDetails
@@ -206,6 +226,23 @@ export function ManagerHomeScreen({
           />
         ) : null}
       </ScrollView>
+      {summaryOpen && overview ? (
+        <SummaryPreview
+          message={describeWeeklySummary({
+            period: `${formatIsoDayMonth(overview.week.start)} a ${formatIsoDayMonth(overview.week.end)}`,
+            revenue: formatCurrency(overview.weeklyRevenueCents),
+            comparison:
+              describeWeekChange(
+                overview.weeklyRevenueCents,
+                overview.previousWeeklyRevenueCents,
+                { wholePercent: overview.isSample },
+              ) ?? "sem semana anterior para comparar",
+            lateCount: overview.lateCustomers.count,
+            overdue: formatCurrency(overview.lateCustomers.overdueCents),
+          })}
+          onClose={() => setSummaryOpen(false)}
+        />
+      ) : null}
     </PageBackground>
   );
 }
