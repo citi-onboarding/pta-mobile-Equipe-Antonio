@@ -26,8 +26,7 @@ describe("NoticesShortcut", () => {
         {
           kind: "contract_notice" as const,
           title: "Prazo de aviso de contrato",
-          detail:
-            "Contrato CF-2026-031 de Obras Exemplo: avisar até 20/12/2026.",
+          detail: "Contrato DEMO-031 de Obras Exemplo: avisar até 20/12/2026.",
           referenceDate: "2026-12-20",
         },
       ],
@@ -62,8 +61,7 @@ describe("NoticesShortcut", () => {
         {
           kind: "contract_notice",
           title: "Prazo de aviso de contrato",
-          detail:
-            "Contrato CF-2026-031 de Obras Exemplo: avisar até 20/12/2026.",
+          detail: "Contrato DEMO-031 de Obras Exemplo: avisar até 20/12/2026.",
           referenceDate: "2026-12-20",
         },
       ],

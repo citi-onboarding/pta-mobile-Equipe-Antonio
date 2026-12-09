@@ -57,15 +57,14 @@ describe("NoticesScreen loading state", () => {
         {
           kind: "contract_notice",
           title: "Prazo de aviso de contrato",
-          detail:
-            "Contrato CF-2026-031 de Obras Exemplo: avisar até 20/12/2026.",
+          detail: "Contrato DEMO-031 de Obras Exemplo: avisar até 20/12/2026.",
           referenceDate: "2026-12-20",
         },
         {
           kind: "order_waiting_finance",
           title: "Pedido aguardando o financeiro",
           detail:
-            "Pedido de R$ 18.400,00 de Comercial Exemplo aguarda o financeiro desde 03/12/2026.",
+            "Pedido de R$ 18.400,00 de Comercial Exemplo, vendedor Vendedor Exemplo, aguarda o financeiro desde 03/12/2026.",
           referenceDate: "2026-12-03",
         },
       ],
