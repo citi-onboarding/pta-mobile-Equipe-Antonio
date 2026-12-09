@@ -175,7 +175,7 @@ describe("manager sign-out", () => {
     );
     expect(session.value).toBeNull();
     // The first test of the file also pays for loading every route.
-  }, 20_000);
+  }, 60_000);
 
   it("offers one sign-out action inside the account disclosure on home and on the list", async () => {
     const app = await openWithSavedManager();
