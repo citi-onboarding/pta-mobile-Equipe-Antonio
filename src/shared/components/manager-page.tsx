@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FadeInView } from "./fade-in-view";
 import { PageBackground } from "./page-background";
 
 export function ManagerPage({
@@ -41,7 +42,9 @@ export function ManagerPage({
           </Text>
           {description ? <Copy>{description}</Copy> : null}
         </View>
-        {children}
+        <FadeInView testID="page-enter" className="gap-4">
+          {children}
+        </FadeInView>
       </ScrollView>
     </PageBackground>
   );
