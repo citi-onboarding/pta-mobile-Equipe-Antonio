@@ -235,3 +235,12 @@ Every page SHALL fade in as it opens, and bars that show a share SHALL be drawn 
 
 - **WHEN** reduced motion is on and a sheet opens or closes
 - **THEN** it appears and closes with no movement
+
+### Requirement: Press feedback
+
+A pressed button SHALL show an inset ring in its foreground color and leave its label color unchanged; the ring SHALL appear and fade over about a fifth of a second. With reduced motion, or when the button is disabled or loading, no ring SHALL be drawn.
+
+#### Scenario: Pressing a button
+
+- **WHEN** a button is pressed without reduced motion
+- **THEN** an inset ring appears and fades away when the press ends

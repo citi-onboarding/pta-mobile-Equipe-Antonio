@@ -14,6 +14,8 @@ const getAnimatedStyle = reanimated.getAnimatedStyle as unknown as (component: {
   props: Record<string, unknown>;
 }) => { transform?: unknown };
 
+const HIDDEN = { includeHiddenElements: true };
+
 describe("Button", () => {
   it("shows the label and fires onPress", async () => {
     const onPress = jest.fn();
@@ -217,6 +219,22 @@ describe("Button", () => {
       await advanceAnimation(175);
       expect(scale()).toBe(1);
       expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws an inset ring while pressed, as the web does", async () => {
+      await renderWithProviders(<Button label="Salvar" testID="btn" />);
+      const ring = () =>
+        getAnimatedStyle(screen.getByTestId("btn-ring", HIDDEN)) as {
+          opacity?: number;
+        };
+      expect(ring().opacity).toBe(0);
+
+      await pressIn();
+      expect(ring().opacity).toBe(1);
+
+      await fireEvent(screen.getByTestId("btn"), "pressOut");
+      await advanceAnimation(250);
+      expect(ring().opacity).toBe(0);
     });
 
     it("activates without scaling when reduced motion is enabled at mount", async () => {

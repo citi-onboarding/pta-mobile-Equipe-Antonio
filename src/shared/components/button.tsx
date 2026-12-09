@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Pressable,
+  StyleSheet,
   Text,
 } from "react-native";
 import Animated, {
@@ -41,6 +42,7 @@ const variants = {
 } satisfies Record<ButtonVariant, { container: string; label: string }>;
 
 const pressTiming = { duration: 150, easing: Easing.out(Easing.cubic) };
+const ringTiming = { duration: 150, easing: Easing.out(Easing.ease) };
 
 export function Button({
   label: text,
@@ -54,9 +56,13 @@ export function Button({
 }: ButtonProps) {
   const isInactive = disabled || loading;
   const { container, label } = variants[variant];
-  const { onAzul, azul } = useTokens();
+  const { onAzul, azul, ink } = useTokens();
+  const ringColor =
+    variant === "primary" ? onAzul : variant === "ghost" ? azul : ink;
   const reduceMotion = useRef(true);
   const scale = useSharedValue(1);
+  const ring = useSharedValue(0);
+  const ringStyle = useAnimatedStyle(() => ({ opacity: ring.get() }));
   const motionStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
   }));
@@ -69,7 +75,10 @@ export function Button({
       (enabled) => {
         preferenceChanged = true;
         reduceMotion.current = enabled;
-        if (enabled) scale.set(1);
+        if (enabled) {
+          scale.set(1);
+          ring.set(0);
+        }
       },
     );
 
@@ -83,15 +92,19 @@ export function Button({
       mounted = false;
       subscription?.remove();
     };
-  }, [scale]);
+  }, [scale, ring]);
 
   useEffect(() => {
-    if (isInactive) scale.set(1);
-  }, [isInactive, scale]);
+    if (isInactive) {
+      scale.set(1);
+      ring.set(0);
+    }
+  }, [isInactive, scale, ring]);
 
   function setPressed(pressed: boolean) {
     if (isInactive || reduceMotion.current) return;
     scale.set(withTiming(pressed ? 0.96 : 1, pressTiming));
+    ring.set(withTiming(pressed ? 1 : 0, ringTiming));
   }
 
   return (
@@ -113,6 +126,18 @@ export function Button({
           isInactive ? "opacity-50" : ""
         }`}
       >
+        <Animated.View
+          testID={testID ? `${testID}-ring` : undefined}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="rounded-md border-2"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderColor: ringColor },
+            ringStyle,
+          ]}
+        />
         {loading ? (
           <ActivityIndicator
             testID={testID ? `${testID}-loading` : undefined}
