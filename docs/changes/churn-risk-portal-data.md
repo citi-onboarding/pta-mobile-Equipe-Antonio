@@ -69,6 +69,6 @@ Open the manager home with an authenticated session and configured API. The risk
 ## Implementation notes
 
 - Gate 1: PASS, round 1, one reviewer, 2026-12-08. Gate 2 code review: PASS, round 1, one independent reviewer, 2026-12-08. The reviewed SHA is recorded in `prompts/S3-08.md`; no PR has been opened.
-- The PR should include the research plan from the task context, the three user decisions (offline aggregate storage, authoritative server counts, and `9 alto · 14 médio` wording), and the accepted risks above. Call out that aggregate storage extends the original task statement and is recorded in ADR-0004 D-A.
+- The PR should include the research plan from the task context, the three decisions taken during the task (offline aggregate storage, authoritative server counts, and `9 alto · 14 médio` wording), and the accepted risks above. Call out that aggregate storage extends the original task statement and is recorded in ADR-0004 D-A.
 - PR #14 (S3-11) overlaps the home screen and dashboard test mocks; whichever change lands second must rebase and retain both behaviors. No Android, iPhone, or web device verification was performed here.
 - Archive and merge are not part of this change-document step.

@@ -14,7 +14,7 @@ See `proposal.md` for motivation and `specs/` for the user-visible contract. The
 - Select the real source at call time using `env.hasConfiguredApi`. A configured API failure remains an error; it never selects sample data. This preserves predictable tests and prevents fictional customers from appearing real.
 - Adapt portal customer fields into the existing record validation shape, then use the existing selection and record-problem reporting. Keep server order and server counts; low band entries are omitted.
 - Add a third independent request after the existing revenue and overdue requests. An invalid or failed risk response yields `risk: null` but does not fail those figures.
-- Bump the stored record to version 3 and add only nullable risk aggregates (`high`, `medium`, `scoredOn`, `source`). Version 2 records are discarded. Customer details are never persisted. This deliberately extends the prior storage contract to support the user-approved offline home card.
+- Bump the stored record to version 3 and add only nullable risk aggregates (`high`, `medium`, `scoredOn`, `source`). Version 2 records are discarded. Customer details are never persisted. This deliberately extends the prior storage contract to support the offline home card that task S3-08 asks for.
 - Use the existing token-driven `IndicatorCard`, status icon, connection hook, and calendar-date formatter. The offline list has no data surface; dropping connection aborts and invalidates any active response.
 - No new dependency, native configuration, permission, route, or native build is needed.
 
@@ -31,4 +31,4 @@ No server or native migration is needed. Deploy the JavaScript update; version 2
 
 ## Open Questions
 
-None. The contract and offline-storage decision were confirmed on 2026-12-08.
+None. The offline storage follows task S3-08 and ADR-0004 D-A.

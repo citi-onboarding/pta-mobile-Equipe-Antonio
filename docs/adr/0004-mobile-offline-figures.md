@@ -31,9 +31,10 @@ that constraint.
   contains customer names, codes, or risk records. Web keeps that record in
   page memory. An offline restart with a readable token may show those
   aggregates and retry while navigation, the customer list and sign-out
-  remain behind validation. The risk aggregates are the approved narrow
-  extension to the original record; they use the same expiry and erasure
-  rules.
+  remain behind validation. The risk aggregates are the narrow extension
+  that task S3-08 asks for (the home screen keeps the last stored numbers
+  with their date when offline); they identify no customer and use the same
+  expiry and erasure rules.
 - **D-B.** The server decides session expiry, and the offline view shows a
   reading for no more than 2 hours after the last accepted request, measured
   by the device clock (see Negative for the clock and revocation cases). The
@@ -140,7 +141,7 @@ covers those failures while preserving the separate startup validation rule.
 
 This would keep the old storage shape, but the offline home card would either
 disappear or show a made-up count while the other saved figures remain
-available. The approved extension stores only four non-identifying summary
+available. The S3-08 extension stores only four non-identifying summary
 fields and follows the existing lifetime and erasure rules.
 
 ## References
