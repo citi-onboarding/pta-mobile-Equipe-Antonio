@@ -12,6 +12,7 @@ import { setConnection } from "@test/mocks/connection";
 import {
   queueChurnRiskResponse,
   queueDashboardResponses,
+  queueNoticeResponseOnce,
   storedFigures,
 } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
@@ -77,6 +78,7 @@ async function openWithSavedManager() {
   session.value = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
   queueDashboardResponses(fetchMock);
+  queueNoticeResponseOnce(fetchMock);
   const app = await openApp();
   expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
@@ -94,6 +96,7 @@ async function signInAgain() {
     jsonResponse({ token: newToken, user: manager }),
   );
   queueDashboardResponses(fetchMock);
+  queueNoticeResponseOnce(fetchMock);
   await fireEvent.changeText(screen.getByLabelText("E-mail"), manager.email);
   await fireEvent.changeText(
     screen.getByLabelText("Senha"),
@@ -309,6 +312,7 @@ describe("manager sign-out", () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     const app = await openApp();
     expect(await screen.findByText(/184\.500/)).toBeOnTheScreen();
     clearToken.mockRejectedValue(new Error("Unable to delete"));
@@ -321,6 +325,7 @@ describe("manager sign-out", () => {
     expect(session.value).toBe("");
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       currentUserUrl,
+      `${env.apiBaseUrl}/api/v1/notices`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/weekly-revenue`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/overdue-customers`,
       `${env.apiBaseUrl}/api/v1/churn-risk`,
@@ -509,6 +514,7 @@ describe("a sign-out that cannot remove the token", () => {
       else {
         fetchMock.mockResolvedValueOnce(answer);
         queueDashboardResponses(fetchMock);
+        queueNoticeResponseOnce(fetchMock);
       }
 
       await openApp();
@@ -777,6 +783,7 @@ describe("dashboard requests crossing session cleanup", () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     const app = await openApp();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     return app;
