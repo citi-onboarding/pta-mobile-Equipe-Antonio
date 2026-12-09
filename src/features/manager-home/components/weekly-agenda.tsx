@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { GrowBar } from "@/shared/components";
 import { ExampleNotice } from "@/shared/components/manager-page";
 
 import type { WeeklyAgendaState } from "../hooks/use-weekly-agenda";
@@ -31,7 +32,7 @@ export function WeeklyAgenda({
           {handledCount} de {subjects.length} tratados
         </Text>
         <View className="h-1.5 overflow-hidden rounded-full bg-surface-alt">
-          <View
+          <GrowBar
             className="h-full rounded-full bg-ok"
             style={{ width: `${(handledCount / subjects.length) * 100}%` }}
           />

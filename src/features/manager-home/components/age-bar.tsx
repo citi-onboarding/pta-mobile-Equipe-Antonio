@@ -1,5 +1,7 @@
 import { View } from "react-native";
 
+import { GrowBar } from "@/shared/components";
+
 import type { OverdueAge } from "../overdue-ages";
 import { DECORATIVE } from "./decorative";
 
@@ -17,7 +19,7 @@ export function AgeBar({
   className: string;
 }) {
   return (
-    <View
+    <GrowBar
       testID={testID}
       {...DECORATIVE}
       className={`flex-row gap-0.5 ${className}`}
@@ -31,6 +33,6 @@ export function AgeBar({
           />
         ) : null,
       )}
-    </View>
+    </GrowBar>
   );
 }
