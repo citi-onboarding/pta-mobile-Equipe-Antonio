@@ -17,3 +17,12 @@ The sign-in page SHALL show the DistriLux logo and “Comercial · Gerência”,
 
 - **WHEN** the sign-in page opens
 - **THEN** the heading leads into the labeled fields and “Entrar”, the help line follows, and the city scene is at the foot of the page
+
+### Requirement: Moving sign-in scene
+
+The sign-in scene SHALL move as in the web portal: the far and near buildings and the road pass behind the truck, the wheels turn, the truck body sways and an energy pulse runs along the road, all from one clock. A visible control SHALL pause and resume the animation, continuing from the same place. With reduced motion the scene SHALL stay still and the control SHALL NOT be shown. The scene SHALL stay out of the accessibility tree.
+
+#### Scenario: Pausing the scene
+
+- **WHEN** the manager presses “Pausar animação”
+- **THEN** the scene stops, the control reads “Retomar animação”, and pressing it resumes the motion from where it stopped
