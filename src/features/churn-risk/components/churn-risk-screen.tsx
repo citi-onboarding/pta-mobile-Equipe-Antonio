@@ -8,14 +8,20 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, StatusIcon } from "@/shared/components";
+import { Button, SegmentedControl, StatusIcon } from "@/shared/components";
 import { FilterGroup } from "@/shared/components/manager-page";
 import { PageBackground } from "@/shared/components/page-background";
+import { formatCalendarDate } from "@/shared/utils";
 import { useTokens } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type { ChurnRiskSource, ListedRecord } from "../types";
 import { ChurnRiskRow } from "./churn-risk-row";
+import {
+  groupBySeller,
+  SellerGroup,
+  type SellerGroupData,
+} from "./seller-group";
 import { typography } from "./typography";
 
 export type ChurnRiskScreenProps = {
@@ -25,6 +31,10 @@ export type ChurnRiskScreenProps = {
   onBack: () => void;
   onOpenExample?: (id: string) => void;
 };
+
+type ListItem =
+  | { kind: "group"; group: SellerGroupData }
+  | { kind: "record"; record: ListedRecord };
 
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
@@ -97,6 +107,7 @@ export function ChurnRiskScreen({
   const loading = state.status === "loading";
   const [band, setBand] = useState("Todas");
   const [seller, setSeller] = useState("Todos");
+  const [grouping, setGrouping] = useState("Por vendedor");
   const records = state.status === "success" ? state.records : [];
   const interactive =
     !!onOpenExample && state.status === "success" && state.isSample;
@@ -110,6 +121,11 @@ export function ChurnRiskScreen({
           (seller === "Todos" || seller === record.seller.name),
       )
     : records;
+
+  const grouped = interactive && grouping === "Por vendedor";
+  const items: ListItem[] = grouped
+    ? groupBySeller(visible).map((group) => ({ kind: "group", group }))
+    : visible.map((record) => ({ kind: "record", record }));
 
   // An indicator alone is not announced by TalkBack or VoiceOver, so each
   // read that starts, on opening or on retry, is said once, as the overview
@@ -144,15 +160,23 @@ export function ChurnRiskScreen({
       {state.status === "success" ? (
         <>
           <Text
-            className="font-medium text-base text-ink"
+            testID={interactive ? "risk-summary" : undefined}
+            className={
+              interactive
+                ? "font-sans text-base leading-5 text-ink-muted"
+                : "font-medium text-base text-ink"
+            }
             style={typography.numbers}
           >
-            {`${state.counts.high} alto · ${state.counts.medium} médio`}
+            {interactive
+              ? `${state.counts.high + state.counts.medium} clientes · ${state.counts.high} alto · ${state.counts.medium} médio · calculado em ${formatCalendarDate(records[0]?.calculatedOn ?? "")} por regra provisória`
+              : `${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
           {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
           {interactive ? (
             <>
-              <FilterGroup
+              <SegmentedControl
+                testID="band-segments"
                 label="Faixa de risco"
                 choices={["Todas", "Alto", "Médio"]}
                 value={band}
@@ -167,6 +191,12 @@ export function ChurnRiskScreen({
                 value={seller}
                 onChange={setSeller}
               />
+              <SegmentedControl
+                label="Agrupar"
+                choices={["Por vendedor", "Todos"]}
+                value={grouping}
+                onChange={setGrouping}
+              />
             </>
           ) : null}
           {state.rejected > 0 ? (
@@ -179,7 +209,7 @@ export function ChurnRiskScreen({
 
   return (
     <PageBackground>
-      <FlatList<ListedRecord>
+      <FlatList<ListItem>
         testID="churn-risk"
         className="flex-1"
         contentContainerClassName="gap-3 px-4"
@@ -187,21 +217,27 @@ export function ChurnRiskScreen({
           paddingTop: insets.top + 16,
           paddingBottom: insets.bottom + 16,
         }}
-        data={visible}
-        keyExtractor={(record) => record.customer.id}
-        renderItem={({ item }) => (
-          <View className="gap-1">
-            <ChurnRiskRow record={item} />
-            {interactive ? (
-              <Button
-                label="Ver ficha"
-                accessibilityLabel={`Ver ficha de ${item.customer.name}`}
-                variant="ghost"
-                onPress={() => onOpenExample?.(item.customer.id)}
-              />
-            ) : null}
-          </View>
-        )}
+        data={items}
+        keyExtractor={(item) =>
+          item.kind === "group" ? item.group.seller : item.record.customer.id
+        }
+        renderItem={({ item }) =>
+          item.kind === "group" ? (
+            <SellerGroup group={item.group} onOpenExample={onOpenExample} />
+          ) : (
+            <View className="gap-1">
+              <ChurnRiskRow record={item.record} />
+              {interactive ? (
+                <Button
+                  label="Ver ficha"
+                  accessibilityLabel={`Ver ficha de ${item.record.customer.name}`}
+                  variant="ghost"
+                  onPress={() => onOpenExample?.(item.record.customer.id)}
+                />
+              ) : null}
+            </View>
+          )
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={
           state.status === "success" ? (

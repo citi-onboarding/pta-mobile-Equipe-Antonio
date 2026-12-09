@@ -114,6 +114,7 @@ Refactor evidence (2026-12-08): the open box and the bottom sheet share one them
 - [x] 12.1a Overview: revenue card gradient and change arrow, “Resumo da semana”, at-risk dots, synchronization line with refresh.
 - [ ] 12.1b Overview: agenda purchase strip and “Ver ficha” (needs the customer sheet, block 6).
 - [ ] 12.2 Overview: box growth and shrink motion, “Falar com os vendedores” with its overdue list screen, example notice size in the agenda preview.
-- [ ] 12.3 Compare with their boards: Entrar, at-risk customers and customer sheet, Triagem, Contratos, Pedidos, Clientes.
+- [x] 12.3a At-risk customers: summary line, segmented band, grouping by seller and the message demonstration.
+- [ ] 12.3b Compare with their boards: Entrar, customer sheet, Triagem, Contratos, Pedidos, Clientes.
 - [ ] 12.4 Shared filters, drawer icons and footer, eyebrow texts.
 - [ ] 12.5 Android and iOS, finger swipe and back button, coverage, build, doctor, change documents, the web warning about `accessible`.
