@@ -10,8 +10,8 @@ import {
 import { Button, Logo } from "@/shared/components";
 
 import { useLogin } from "../hooks/use-login";
-import { AuthFrame } from "./auth-frame";
 import { LoginScene } from "./login-scene";
+import { LoginStage } from "./login-stage";
 
 const fieldStyle =
   "min-h-12 rounded-md border border-line-forte px-3 py-2 font-sans text-base text-ink";
@@ -54,25 +54,19 @@ export function LoginScreen({
   }
 
   return (
-    <AuthFrame>
-      <View className="items-center gap-2">
-        <Logo width={236} withTagline />
-        <Text className="font-display-semibold text-xs uppercase tracking-widest text-azul">
+    <LoginStage scene={<LoginScene />}>
+      <View className="items-center gap-1">
+        <Logo width={236} />
+        <Text className="font-display-semibold text-xs uppercase tracking-widest text-ink-muted">
           Comercial · Gerência
         </Text>
-        <Text className="text-center font-sans text-base text-ink-muted">
-          Sua pauta da semana, onde você estiver.
-        </Text>
-        <Text
-          accessibilityRole="header"
-          className="font-display text-2xl text-ink"
-        >
-          Entrar
-        </Text>
-        <Text className="font-sans text-base text-ink-muted">
-          Use o mesmo e-mail e senha do portal.
-        </Text>
       </View>
+      <Text
+        accessibilityRole="header"
+        className="font-display-extrabold text-[30px] leading-[34px] text-ink"
+      >
+        Sua pauta da semana, onde você estiver.
+      </Text>
       {sessionExpired ? (
         <Text
           accessibilityRole="alert"
@@ -140,7 +134,9 @@ export function LoginScreen({
         loading={isSubmitting}
         onPress={submitForm}
       />
-      <LoginScene />
-    </AuthFrame>
+      <Text className="text-center font-sans text-sm leading-5 text-ink-muted">
+        Use o mesmo e-mail e senha do portal. Esqueceu a senha? Fale com a TI.
+      </Text>
+    </LoginStage>
   );
 }

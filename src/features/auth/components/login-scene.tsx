@@ -14,11 +14,12 @@ export function LoginScene() {
   const palette = useTokens();
   return (
     <Animated.View
+      testID="login-scene"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
-      className="mt-6 h-40 w-full overflow-hidden rounded-lg"
+      className="h-40 w-full overflow-hidden"
     >
       <Svg
         width="100%"
