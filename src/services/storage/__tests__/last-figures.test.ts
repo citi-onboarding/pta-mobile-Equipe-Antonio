@@ -14,10 +14,18 @@ const reading = {
   weeklyRevenueCents: 18450000,
   previousWeeklyRevenueCents: 16113537,
   lateCustomers: { count: 12, overdueCents: -10000 },
+  risk: {
+    high: 9,
+    medium: 14,
+    scoredOn: "2026-12-07",
+    source: "days_rule" as const,
+  },
   fetchedAt: "2026-11-30T17:32:00.000Z",
   sessionActiveAt: "2026-11-30T17:31:58.000Z",
 };
-const stored = { version: 2, ...reading };
+const stored = { version: 3, ...reading };
+const { risk: _risk, ...versionTwoReading } = reading;
+const storedVersionTwo = { version: 2, ...versionTwoReading };
 const sessionActiveAt = new Date(reading.sessionActiveAt).getTime();
 const limitAt = (elapsedMs: number) => ({
   now: new Date(sessionActiveAt + elapsedMs),
@@ -51,6 +59,7 @@ describe("native aggregate figures", () => {
       "version 1 record",
       JSON.stringify({ ...stored, version: 1, sessionActiveAt: undefined }),
     ],
+    ["version 2 record", JSON.stringify(storedVersionTwo)],
     [
       "missing session activity time",
       JSON.stringify({ ...stored, sessionActiveAt: undefined }),
@@ -65,6 +74,24 @@ describe("native aggregate figures", () => {
       JSON.stringify({
         ...stored,
         lateCustomers: { ...stored.lateCustomers, customerCode: "C1" },
+      }),
+    ],
+    [
+      "risk customer code",
+      JSON.stringify({
+        ...stored,
+        risk: { ...stored.risk, customerCode: "C1" },
+      }),
+    ],
+    [
+      "negative risk count",
+      JSON.stringify({ ...stored, risk: { ...stored.risk, high: -1 } }),
+    ],
+    [
+      "invalid risk calculation date",
+      JSON.stringify({
+        ...stored,
+        risk: { ...stored.risk, scoredOn: "2026-02-30" },
       }),
     ],
     [
@@ -151,7 +178,7 @@ describe("native aggregate figures", () => {
     await cache.save(reading, ticket);
     await cache.save(latest, cache.ticket());
 
-    expect(await cache.read()).toEqual({ version: 2, ...latest });
+    expect(await cache.read()).toEqual({ version: 3, ...latest });
     expect([...entries.keys()]).toEqual([storageKey]);
     expect(set).toHaveBeenLastCalledWith(storageKey, expect.any(String), {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -170,7 +197,30 @@ describe("native aggregate figures", () => {
     await cache.save(reading, closedTicket);
     expect(await cache.read()).toBeNull();
     await cache.save(latest, cache.ticket());
-    expect(await cache.read()).toEqual({ version: 2, ...latest });
+    expect(await cache.read()).toEqual({ version: 3, ...latest });
+  });
+
+  it("writes only the approved risk aggregates and no customer details", async () => {
+    const ticket = nativeFigures.ticket();
+    const input = {
+      ...reading,
+      customerCode: "PRIVATE-CUSTOMER-CODE",
+      companyName: "Private Company",
+    };
+
+    await nativeFigures.save(input, ticket);
+
+    const raw = entries.get(storageKey)!;
+    expect(JSON.parse(raw)).toEqual(stored);
+    expect(raw).not.toMatch(/PRIVATE-CUSTOMER-CODE|Private Company/);
+  });
+
+  it("retains a null risk aggregate when the risk request did not succeed", async () => {
+    const input = { ...reading, risk: null };
+
+    await nativeFigures.save(input, nativeFigures.ticket());
+
+    expect(await nativeFigures.read()).toEqual({ version: 3, ...input });
   });
 
   it("matches the API session idle limit of 2 hours (C1)", () => {

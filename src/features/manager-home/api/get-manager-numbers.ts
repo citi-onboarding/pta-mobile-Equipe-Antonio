@@ -1,25 +1,48 @@
 import { httpClient } from "@/services/http";
+import { churnRiskSummarySchema } from "@/services/churn-risk/summary";
 
 import { overdueCustomersSchema, weeklyRevenueSchema } from "./schemas";
+import type { ManagerRiskCustomers } from "../types";
 
 export type ManagerNumbers = {
   week: { start: string; end: string };
   weeklyRevenueCents: number;
   previousWeeklyRevenueCents: number;
   lateCustomers: { count: number; overdueCents: number };
+  riskCustomers: ManagerRiskCustomers | null;
   updatedAt: Date;
 };
+
+async function getRiskCustomers(
+  signal?: AbortSignal,
+): Promise<ManagerRiskCustomers | null> {
+  try {
+    const body = await httpClient.get<unknown>("/api/v1/churn-risk", {
+      signal,
+    });
+    const summary = churnRiskSummarySchema.parse(body);
+    return {
+      high: summary.counts.high,
+      medium: summary.counts.medium,
+      scoredOn: summary.scoredOn,
+      source: summary.source,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function getManagerNumbers(
   signal?: AbortSignal,
 ): Promise<ManagerNumbers> {
-  const [weeklyBody, overdueBody] = await Promise.all([
+  const [weeklyBody, overdueBody, riskCustomers] = await Promise.all([
     httpClient.get<unknown>("/api/v1/sales-dashboard/weekly-revenue", {
       signal,
     }),
     httpClient.get<unknown>("/api/v1/sales-dashboard/overdue-customers", {
       signal,
     }),
+    getRiskCustomers(signal),
   ]);
   const weekly = weeklyRevenueSchema.parse(weeklyBody);
   const overdue = overdueCustomersSchema.parse(overdueBody);
@@ -40,6 +63,7 @@ export async function getManagerNumbers(
     weeklyRevenueCents: weekly.totalCents,
     previousWeeklyRevenueCents: weekly.previousTotalCents,
     lateCustomers: { count: overdue.customers.length, overdueCents },
+    riskCustomers,
     updatedAt,
   };
 }

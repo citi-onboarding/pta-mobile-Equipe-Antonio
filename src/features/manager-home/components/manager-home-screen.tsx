@@ -14,12 +14,11 @@ import { Button, Logo, StatusIcon } from "@/shared/components";
 import { useIsOnline } from "@/shared/hooks";
 import type { StoredFigures } from "@/services/storage/last-figures";
 
-import { getSampleRiskCustomers } from "../sample-data";
 import type { ManagerOverview } from "../types";
 import { describeUpdateTime } from "@/shared/utils";
-import { IndicatorCard } from "./indicator-card";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
+import { RiskCard } from "./risk-card";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
@@ -50,7 +49,6 @@ export function ManagerHomeScreen({
 }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
-  const riskCustomers = overview?.riskCustomers ?? getSampleRiskCustomers();
   const errorText =
     error === "refresh"
       ? "Não foi possível atualizar os números"
@@ -123,17 +121,10 @@ export function ManagerHomeScreen({
         figures={overview ?? storedFigures ?? undefined}
         isSample={overview?.isSample}
       >
-        {!storedFigures ? (
-          <IndicatorCard
-            testID="card-risk"
-            title="Clientes em risco"
-            value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
-            isSample
-            onPress={onOpenRiskList}
-            accessibilityHint={
-              onOpenRiskList ? "abre a lista de clientes em risco" : undefined
-            }
-          />
+        {overview ? (
+          <RiskCard risk={overview.riskCustomers} onPress={onOpenRiskList} />
+        ) : storedFigures?.risk ? (
+          <RiskCard risk={storedFigures.risk} onPress={onOpenRiskList} />
         ) : null}
       </OverviewIndicators>
       {overview ? (

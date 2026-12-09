@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Logo } from "@/shared/components";
 
 import { useOfflineFigures } from "../hooks/use-offline-figures";
+import { RiskCard } from "./risk-card";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
 
@@ -35,7 +36,9 @@ export function OfflineFigures({
     >
       <Logo width={144} />
       <OfflineNotice fetchedAt={figures.fetchedAt} />
-      <OverviewIndicators figures={figures} />
+      <OverviewIndicators figures={figures}>
+        {figures.risk ? <RiskCard risk={figures.risk} /> : null}
+      </OverviewIndicators>
       <Button
         accessibilityLabel="Tentar novamente"
         label="Tentar novamente"

@@ -37,6 +37,13 @@ const overdue = {
   asOf: "2026-11-30",
   customers: [customer("C1", 10000), customer("C2", 25050)],
 };
+const churnRisk = {
+  asOf: "2026-12-07",
+  source: "days_rule",
+  scoredOn: "2026-12-07",
+  counts: { high: 9, medium: 14 },
+  customers: [],
+};
 
 let unbind: (() => void) | undefined;
 beforeEach(() => {
@@ -49,18 +56,25 @@ afterEach(() => {
 });
 
 describe("manager numbers API", () => {
-  it("reads both portal routes with the bound token and combines only validated values", async () => {
+  it("reads the portal routes with the bound token and combines validated values", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+    fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
 
     await expect(getManagerNumbers()).resolves.toEqual({
       week: weekly.week,
       weeklyRevenueCents: 18450000,
       previousWeeklyRevenueCents: 16113537,
       lateCustomers: { count: 2, overdueCents: 35050 },
+      riskCustomers: {
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "days_rule",
+      },
       updatedAt: new Date("2026-11-30T14:00:00.000Z"),
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     for (const path of ["weekly-revenue", "overdue-customers"]) {
       expect(fetchMock).toHaveBeenCalledWith(
         `${env.apiBaseUrl}/api/v1/sales-dashboard/${path}`,
@@ -71,7 +85,88 @@ describe("manager numbers API", () => {
         }),
       );
     }
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      `${env.apiBaseUrl}/api/v1/churn-risk`,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer manager-token",
+        }),
+      }),
+    );
   });
+
+  it("reads the risk summary with the session and validates its aggregate fields", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+    fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
+
+    await expect(getManagerNumbers()).resolves.toMatchObject({
+      riskCustomers: {
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "days_rule",
+      },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      `${env.apiBaseUrl}/api/v1/churn-risk`,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer manager-token",
+        }),
+      }),
+    );
+  });
+
+  it.each([404, 503])(
+    "keeps revenue and overdue figures when the risk request returns %i",
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+      fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, { status }));
+
+      await expect(getManagerNumbers()).resolves.toMatchObject({
+        weeklyRevenueCents: 18450000,
+        lateCustomers: { count: 2, overdueCents: 35050 },
+        riskCustomers: null,
+      });
+    },
+  );
+
+  it("keeps revenue and overdue figures when the risk request fails on the network", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+
+    await expect(getManagerNumbers()).resolves.toMatchObject({
+      weeklyRevenueCents: 18450000,
+      lateCustomers: { count: 2, overdueCents: 35050 },
+      riskCustomers: null,
+    });
+  });
+
+  it.each([
+    ["missing counts", { ...churnRisk, counts: undefined }],
+    ["negative counts", { ...churnRisk, counts: { high: -1, medium: 0 } }],
+    ["unknown source", { ...churnRisk, source: "heuristic" }],
+    ["invalid date", { ...churnRisk, scoredOn: "2026-02-30" }],
+  ])(
+    "keeps revenue and overdue figures when risk has %s",
+    async (_name, riskBody) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+      fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+      fetchMock.mockResolvedValueOnce(jsonResponse(riskBody));
+
+      await expect(getManagerNumbers()).resolves.toMatchObject({
+        weeklyRevenueCents: 18450000,
+        lateCustomers: { count: 2, overdueCents: 35050 },
+        riskCustomers: null,
+      });
+    },
+  );
 
   it("accepts an empty overdue list as zero", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly));

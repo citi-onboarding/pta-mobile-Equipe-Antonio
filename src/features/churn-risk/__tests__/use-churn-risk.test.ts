@@ -1,8 +1,16 @@
 import { act, renderHook } from "@test/render";
+import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
 
+import { env } from "@/config/env";
+
 import { useChurnRisk } from "../hooks/use-churn-risk";
-import type { ChurnRiskReading, ChurnRiskRecord, RiskBand } from "../types";
+import type {
+  ChurnRiskReading,
+  ChurnRiskRecord,
+  ChurnRiskSource,
+  RiskBand,
+} from "../types";
 
 function record(id: string, band: RiskBand): ChurnRiskRecord {
   return {
@@ -16,7 +24,12 @@ function record(id: string, band: RiskBand): ChurnRiskRecord {
 
 function manualSource() {
   const { fn, call } = manualAsync<ChurnRiskReading>();
-  return { source: fn, read: call };
+  const signals: (AbortSignal | undefined)[] = [];
+  const source: ChurnRiskSource = jest.fn((signal) => {
+    signals.push(signal);
+    return fn();
+  });
+  return { source, read: call, signals };
 }
 
 const ids = (records: ChurnRiskRecord[]) => records.map((r) => r.customer.id);
@@ -53,6 +66,29 @@ describe("useChurnRisk", () => {
     expect(ids(state.records)).toEqual(["h", "m"]);
     expect(state.counts).toEqual({ high: 1, medium: 1 });
     expect(state.isSample).toBe(true);
+  });
+
+  it("uses portal counts instead of counts from the validated records", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).resolve({
+        records: [record("h", "high")],
+        rejected: 1,
+        isSample: false,
+        summary: {
+          source: "model",
+          scoredOn: "2026-12-07",
+          counts: { high: 9, medium: 14 },
+        },
+      });
+    });
+
+    const { state } = result.current;
+    expect(state.status).toBe("success");
+    if (state.status !== "success") return;
+    expect(state.counts).toEqual({ high: 9, medium: 14 });
   });
 
   it("succeeds with an empty list when no customer is eligible", async () => {
@@ -256,5 +292,127 @@ describe("useChurnRisk", () => {
     expect(state.status).toBe("success");
     if (state.status !== "success") return;
     expect(ids(state.records)).toEqual(["h"]);
+  });
+
+  describe("portal connectivity", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("does not read while offline and reads again after reconnecting", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(false);
+      const { source, read } = manualSource();
+      const { result, rerender } = await renderHook(() => useChurnRisk(source));
+
+      expect(result.current.state).toEqual({ status: "offline" });
+      expect(source).not.toHaveBeenCalled();
+
+      await act(async () => {
+        setConnection(true);
+        rerender(undefined);
+      });
+
+      expect(source).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        read(0).resolve({
+          records: [record("h", "high")],
+          rejected: 0,
+          isSample: false,
+        });
+      });
+      expect(result.current.state.status).toBe("success");
+    });
+
+    it("clears and aborts the active list when the connection drops", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(true);
+      const { source, read, signals } = manualSource();
+      const { result, rerender } = await renderHook(() => useChurnRisk(source));
+
+      expect(source).toHaveBeenCalledTimes(1);
+      expect(signals[0]).toBeInstanceOf(AbortSignal);
+
+      await act(async () => {
+        read(0).resolve({
+          records: [record("visible", "high")],
+          rejected: 0,
+          isSample: false,
+        });
+      });
+      expect(result.current.state.status).toBe("success");
+
+      await act(async () => {
+        setConnection(false);
+        rerender(undefined);
+      });
+
+      expect(result.current.state).toEqual({ status: "offline" });
+      expect(signals[0]?.aborted).toBe(true);
+
+      await act(async () => {
+        setConnection(true);
+        rerender(undefined);
+      });
+      expect(source).toHaveBeenCalledTimes(2);
+      expect(result.current.state).toEqual({ status: "loading" });
+    });
+
+    it("does not restore an earlier error after reconnecting", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(true);
+      const { source, read } = manualSource();
+      const { result, rerender } = await renderHook(() => useChurnRisk(source));
+
+      await act(async () => {
+        read(0).reject(new Error("network"));
+      });
+      expect(result.current.state).toEqual({ status: "error" });
+
+      await act(async () => {
+        setConnection(false);
+        rerender(undefined);
+      });
+      await act(async () => {
+        setConnection(true);
+        rerender(undefined);
+      });
+
+      expect(source).toHaveBeenCalledTimes(2);
+      expect(result.current.state).toEqual({ status: "loading" });
+    });
+
+    it("ignores a pending response after going offline", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(true);
+      const { source, read } = manualSource();
+      const { result, rerender } = await renderHook(() => useChurnRisk(source));
+
+      await act(async () => {
+        setConnection(false);
+        rerender(undefined);
+      });
+      expect(result.current.state).toEqual({ status: "offline" });
+
+      await act(async () => {
+        read(0).resolve({
+          records: [record("late", "high")],
+          rejected: 0,
+          isSample: false,
+        });
+      });
+
+      expect(result.current.state).toEqual({ status: "offline" });
+    });
+
+    it("reads while connectivity is unknown", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(null);
+      const { source } = manualSource();
+
+      await renderHook(() => useChurnRisk(source));
+
+      expect(source).toHaveBeenCalledTimes(1);
+    });
   });
 });
