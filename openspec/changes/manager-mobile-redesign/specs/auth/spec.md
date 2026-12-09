@@ -26,3 +26,22 @@ The sign-in scene SHALL move as in the web portal: the far and near buildings an
 
 - **WHEN** the manager presses “Pausar animação”
 - **THEN** the scene stops, the control reads “Retomar animação”, and pressing it resumes the motion from where it stopped
+
+### Requirement: Sign-in opening sequence
+
+The sign-in page SHALL open with a short sequence: the camera starts zoomed on the road and the truck while the DistriLux logo appears at the center of the screen; the camera then pulls back to show the city; the logo rises to its place at the top; and the form fades in last. The sequence SHALL take about four seconds, play once per visit to the page, and offer a “Pular abertura” control that jumps to the end. With reduced motion the page SHALL appear in its final state with no control to skip.
+
+#### Scenario: Playing the opening
+
+- **WHEN** the sign-in page opens without reduced motion
+- **THEN** the form is not yet visible, the scene is zoomed, and after the sequence the form is visible and the scene is at its normal size
+
+#### Scenario: Skipping the opening
+
+- **WHEN** the person presses “Pular abertura”
+- **THEN** the page shows its final state at once and the control is gone
+
+#### Scenario: Reduced motion
+
+- **WHEN** the sign-in page opens with reduced motion
+- **THEN** it shows its final state at once and offers no “Pular abertura” control

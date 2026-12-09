@@ -54,13 +54,17 @@ export function LoginScreen({
   }
 
   return (
-    <LoginStage scene={<LoginScene />}>
-      <View className="items-center gap-1">
-        <Logo width={236} />
-        <Text className="font-display-semibold text-xs uppercase tracking-widest text-ink-muted">
-          Comercial · Gerência
-        </Text>
-      </View>
+    <LoginStage
+      scene={<LoginScene />}
+      header={
+        <View className="items-center gap-1">
+          <Logo width={236} />
+          <Text className="font-display-semibold text-xs uppercase tracking-widest text-ink-muted">
+            Comercial · Gerência
+          </Text>
+        </View>
+      }
+    >
       <Text
         accessibilityRole="header"
         className="font-display-extrabold text-[30px] leading-[34px] text-ink"
