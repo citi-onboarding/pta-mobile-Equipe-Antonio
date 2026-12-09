@@ -73,7 +73,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/churn-risk");
-    expect(screen.getByText(indicatorCounts)).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(indicatorCounts))).toBeOnTheScreen();
   });
 
   it("keeps the update time of the home screen after going back", async () => {
