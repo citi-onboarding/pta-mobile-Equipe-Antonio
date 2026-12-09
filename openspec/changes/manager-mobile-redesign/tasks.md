@@ -118,6 +118,7 @@ Refactor evidence (2026-12-08): the open box and the bottom sheet share one them
 - [x] 12.3c Sign-in page: heading on the page, help line, scene across the foot.
 - [x] 12.3d Customers search and orders cards.
 - [x] 12.3e Triage and contracts.
-- [ ] 12.3b Compare with their boards: customer sheet.
+- [x] 12.3b Customer sheet: back link, chips, month labels.
+- [ ] 12.3f Sheet still missing: connected points, overdue titles list, “Falar com” card.
 - [ ] 12.4 Shared filters, drawer icons and footer, eyebrow texts.
 - [ ] 12.5 Android and iOS, finger swipe and back button, coverage, build, doctor, change documents, the web warning about `accessible`.

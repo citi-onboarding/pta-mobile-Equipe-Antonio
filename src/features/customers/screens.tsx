@@ -118,13 +118,34 @@ export function CustomerSheet({
       title={customer.name}
       description={`${customer.segment} · Carteira de ${customer.seller}`}
     >
-      <Button label="Voltar" variant="ghost" onPress={onBack} />
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="Voltar para Clientes"
+        onPress={onBack}
+        className="min-h-11 justify-center self-start"
+      >
+        <Text className="font-display-semibold text-base text-azul">
+          ‹ Clientes
+        </Text>
+      </Pressable>
       <ExampleNotice />
-      <Panel title="Cadastro">
+      <View testID="customer-chips" className="flex-row flex-wrap gap-2">
         <StatusChip
           tone={customer.status === "Ativo" ? "ok" : "bad"}
           label={customer.status}
         />
+        {[customer.segment, customer.city].map((label) => (
+          <View
+            key={label}
+            className="min-h-[26px] justify-center rounded-full border border-line-forte px-2.5"
+          >
+            <Text className="font-display-semibold text-[13px] text-ink">
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Panel title="Cadastro">
         <Copy>
           {customer.code} · CNPJ {customer.cnpj} · {customer.city}
         </Copy>
@@ -204,6 +225,16 @@ function Rhythm({ customer }: { customer: SampleCustomer }) {
             className="flex-1 rounded-sm bg-azul"
             style={{ height: `${height}%` }}
           />
+        ))}
+      </View>
+      <View testID="rhythm-months" className="flex-row gap-2">
+        {["jun", "jul", "ago", "set", "out", "nov"].map((month) => (
+          <Text
+            key={month}
+            className="flex-1 text-center font-sans text-xs text-ink-muted"
+          >
+            {month}
+          </Text>
         ))}
       </View>
       <Copy>Junho a novembro · regra ilustrativa de ritmo.</Copy>
