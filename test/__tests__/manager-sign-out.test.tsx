@@ -9,7 +9,11 @@ import {
   resetLastFiguresForTests,
 } from "@/services/storage/last-figures";
 import { setConnection } from "@test/mocks/connection";
-import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
+import {
+  queueChurnRiskResponse,
+  queueDashboardResponses,
+  storedFigures,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { manualAsync } from "@test/mocks/manual-async";
 import {
@@ -80,8 +84,9 @@ async function openWithSavedManager() {
 }
 
 async function openRiskList() {
+  queueChurnRiskResponse(fetchMock);
   await fireEvent.press(screen.getByTestId("card-risk"));
-  expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+  expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
 }
 
 async function signInAgain() {
@@ -135,7 +140,7 @@ function expectNoManagerContent() {
   const hidden = { includeHiddenElements: true };
   expect(screen.queryByTestId("manager-home", hidden)).toBeNull();
   expect(screen.queryByText("Clientes em risco", hidden)).toBeNull();
-  expect(screen.queryByText("Construtora Exemplo", hidden)).toBeNull();
+  expect(screen.queryByText("Comercial Surubim", hidden)).toBeNull();
 }
 
 async function expectSignedOut(app: App) {
@@ -318,6 +323,7 @@ describe("manager sign-out", () => {
       currentUserUrl,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/weekly-revenue`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/overdue-customers`,
+      `${env.apiBaseUrl}/api/v1/churn-risk`,
       logoutUrl,
     ]);
     expect(currentUserRequests()).toHaveLength(1);

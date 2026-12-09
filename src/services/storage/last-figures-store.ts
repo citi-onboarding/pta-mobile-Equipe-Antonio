@@ -13,8 +13,8 @@ import { z } from "zod";
  */
 export const OFFLINE_FIGURES_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
-// Version 2 added `sessionActiveAt`; a version 1 record is discarded on read.
-const version = 2;
+// Version 3 adds only the latest risk aggregates; earlier records are discarded.
+const version = 3;
 const figuresSchema = z.strictObject({
   version: z.literal(version),
   week: z.strictObject({ start: z.iso.date(), end: z.iso.date() }),
@@ -24,6 +24,14 @@ const figuresSchema = z.strictObject({
     count: z.int().nonnegative(),
     overdueCents: z.int(),
   }),
+  risk: z
+    .strictObject({
+      high: z.int().nonnegative(),
+      medium: z.int().nonnegative(),
+      scoredOn: z.iso.date(),
+      source: z.enum(["model", "days_rule"]),
+    })
+    .nullable(),
   fetchedAt: z.iso.datetime(),
   /** Taken just before the request that produced this reading. */
   sessionActiveAt: z.iso.datetime(),
@@ -108,6 +116,15 @@ export function createLastFigures(storage: Storage) {
           count: input.lateCustomers.count,
           overdueCents: input.lateCustomers.overdueCents,
         },
+        risk:
+          input.risk === null
+            ? null
+            : {
+                high: input.risk.high,
+                medium: input.risk.medium,
+                scoredOn: input.risk.scoredOn,
+                source: input.risk.source,
+              },
         fetchedAt: input.fetchedAt,
         sessionActiveAt: input.sessionActiveAt,
       };

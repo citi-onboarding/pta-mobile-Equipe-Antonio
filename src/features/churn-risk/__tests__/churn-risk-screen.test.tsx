@@ -21,11 +21,13 @@ import {
 import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
 
+import { env } from "@/config/env";
 import type { ThemeScheme } from "@/styles/theme";
 import { colors } from "@/styles/tokens";
 
 import { ChurnRiskScreen } from "../index";
 import { parseChurnRiskRecords } from "../schemas";
+import { churnRiskSource, sampleChurnRiskSource } from "../source";
 import type {
   ChurnRiskReading,
   ChurnRiskRecord,
@@ -42,6 +44,7 @@ const RETRY = "Tentar novamente";
 const RETRY_HINT = "Carrega a lista de clientes em risco outra vez";
 const BACK = "Voltar para a tela inicial";
 const SAMPLE_NOTICE = "dados de exemplo";
+const OFFLINE_NOTICE = "Conecte-se para ver os clientes em risco";
 const SCHEMES = ["light", "dark"] as const;
 
 function record(
@@ -81,6 +84,10 @@ async function renderWithManualSource(scheme?: ThemeScheme) {
   return { source, settle };
 }
 
+async function renderSampleList(scheme?: ThemeScheme) {
+  await renderList({ source: sampleChurnRiskSource }, scheme);
+}
+
 const rows = () => screen.queryAllByTestId("churn-risk-row");
 
 /** A source that checks raw records the way every source must. */
@@ -106,13 +113,13 @@ const PROBLEM_NOTICE = /registros? com problema/;
 describe("ChurnRiskScreen", () => {
   describe("sample list", () => {
     it("marks the list as sample data", async () => {
-      await renderList({});
+      await renderSampleList();
 
       expect(await screen.findByText(SAMPLE_NOTICE)).toBeOnTheScreen();
     });
 
     it("shows Construtora Exemplo, Carteira de Patrícia, Alto and the reason on the first row", async () => {
-      await renderList({});
+      await renderSampleList();
       await screen.findByText("Construtora Exemplo");
 
       const first = within(rows()[0]!);
@@ -125,7 +132,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("gives every row a reason, a labeled badge and the calculation date", async () => {
-      await renderList({});
+      await renderSampleList();
       await screen.findByText("Construtora Exemplo");
 
       expect(rows()).toHaveLength(5);
@@ -140,7 +147,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("counts three high and two medium customers", async () => {
-      await renderList({});
+      await renderSampleList();
 
       expect(await screen.findByText("3 alto · 2 médio")).toBeOnTheScreen();
       expect(rows()).toHaveLength(5);
@@ -149,7 +156,7 @@ describe("ChurnRiskScreen", () => {
     it("shows the calculation date, not the moment the list is opened", async () => {
       jest.useFakeTimers({ now: new Date(2026, 10, 24, 21, 37) });
       try {
-        await renderList({});
+        await renderSampleList();
         await screen.findByText("Construtora Exemplo");
 
         expect(screen.getAllByText("calculado em 23/11/2026")).toHaveLength(5);
@@ -162,10 +169,71 @@ describe("ChurnRiskScreen", () => {
 
     it("reads the samples while the phone is offline", async () => {
       setConnection(false);
+      const configuredApi = jest.replaceProperty(
+        env,
+        "hasConfiguredApi",
+        false,
+      );
 
-      await renderList({});
+      try {
+        await renderList({ source: churnRiskSource });
 
-      expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+        expect(
+          await screen.findByText("Construtora Exemplo"),
+        ).toBeOnTheScreen();
+      } finally {
+        configuredApi.restore();
+      }
+    });
+  });
+
+  describe("portal summary", () => {
+    it.each([
+      ["days_rule", "Nota provisória: dias sem comprar"],
+      ["model", null],
+    ] as const)("shows the calculation date for %s", async (source, notice) => {
+      const { settle } = await renderWithManualSource();
+      await settle(0, {
+        records: [record("c", "high")],
+        rejected: 0,
+        isSample: false,
+        summary: {
+          source,
+          scoredOn: "2026-12-07",
+          counts: { high: 9, medium: 14 },
+        },
+      });
+
+      expect(screen.getByText("9 alto · 14 médio")).toBeOnTheScreen();
+      expect(screen.getByText("calculado em 07/12/2026")).toBeOnTheScreen();
+      if (notice) expect(screen.getByText(notice)).toBeOnTheScreen();
+      else
+        expect(
+          screen.queryByText("Nota provisória: dias sem comprar"),
+        ).not.toBeOnTheScreen();
+    });
+  });
+
+  describe("offline portal list", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("announces the connection requirement and hides all list data", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(false);
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        "announceForAccessibility",
+      );
+      const { source } = await renderWithManualSource();
+
+      expect(screen.getByRole("alert")).toHaveTextContent(OFFLINE_NOTICE);
+      expect(announce).toHaveBeenCalledWith(OFFLINE_NOTICE);
+      expect(source).not.toHaveBeenCalled();
+      expect(screen.queryByText(/alto · .*médio/)).not.toBeOnTheScreen();
+      expect(rows()).toHaveLength(0);
+      expect(screen.queryByText(EMPTY)).not.toBeOnTheScreen();
     });
   });
 
@@ -247,7 +315,7 @@ describe("ChurnRiskScreen", () => {
     );
 
     it("hides the band icon from screen readers, which hear the band name", async () => {
-      await renderList({});
+      await renderSampleList();
       const firstRow = (await screen.findAllByTestId("churn-risk-row"))[0]!;
 
       const icon = within(firstRow).getByTestId("status-chip-icon-bad", {
@@ -260,7 +328,7 @@ describe("ChurnRiskScreen", () => {
 
   describe("seller label", () => {
     it("labels the seller of every row as the owner of the portfolio", async () => {
-      await renderList({});
+      await renderSampleList();
       await screen.findByText("Construtora Exemplo");
 
       // The list order: the three high-risk customers, then the two medium ones.
@@ -297,7 +365,7 @@ describe("ChurnRiskScreen", () => {
 
   describe("sample data notice", () => {
     it("uses the caution tone and icon for sample data", async () => {
-      await renderList({});
+      await renderSampleList();
 
       const notice = await screen.findByText(SAMPLE_NOTICE);
       expect(notice.props.className.split(/\s+/)).toContain("text-warn");
@@ -479,7 +547,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("reads each row as one sentence", async () => {
-      await renderList({});
+      await renderSampleList();
 
       const row = await screen.findByLabelText(FIRST_ROW_SPOKEN);
       expect(row).toHaveProp("accessible", true);
@@ -496,7 +564,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("announces the title as a header", async () => {
-      await renderList({});
+      await renderSampleList();
 
       expect(
         screen.getByRole("header", { name: "Clientes em risco" }),
@@ -504,7 +572,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("keeps the content clear of the system bars", async () => {
-      await renderList({});
+      await renderSampleList();
 
       const style = StyleSheet.flatten(
         screen.getByTestId("churn-risk").props.style,
@@ -600,7 +668,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("draws the counts and the calculation dates with tabular figures", async () => {
-      await renderList({});
+      await renderSampleList();
       const counts = await screen.findByText("3 alto · 2 médio");
       const dates = screen.getAllByText("calculado em 23/11/2026");
 
@@ -613,7 +681,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("offers no actions beyond going back on a loaded list", async () => {
-      await renderList({});
+      await renderSampleList();
       await screen.findByText("Construtora Exemplo");
 
       const buttons = screen.getAllByRole("button");
@@ -669,7 +737,7 @@ describe("ChurnRiskScreen", () => {
     });
 
     it("shows no notice on the sample list", async () => {
-      await renderList({});
+      await renderSampleList();
 
       expect(await screen.findByText("3 alto · 2 médio")).toBeOnTheScreen();
       expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();

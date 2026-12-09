@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, StatusIcon } from "@/shared/components";
+import { formatCalendarDate } from "@/shared/utils";
 import { useTokens } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
@@ -26,6 +27,8 @@ export type ChurnRiskScreenProps = {
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
+const OFFLINE = "Conecte-se para ver os clientes em risco";
+const PROVISIONAL = "Nota provisória: dias sem comprar";
 const SAMPLE_NOTICE = "dados de exemplo";
 const BACK = { label: "Voltar", spoken: "Voltar para a tela inicial" };
 /** Says how many records failed the check and stay out of the list. */
@@ -67,6 +70,21 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function OfflineNotice() {
+  return (
+    <View
+      accessible
+      accessibilityRole="alert"
+      className="flex-row items-start gap-2 rounded-lg bg-warn-bg p-4"
+    >
+      <StatusIcon tone="warn" />
+      <Text className="min-w-0 flex-1 font-sans text-base text-warn">
+        {OFFLINE}
+      </Text>
+    </View>
+  );
+}
+
 /** A caution line: icon and text, so the status is not told by color alone. */
 function Caution({ text }: { text: string }) {
   return (
@@ -93,8 +111,12 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
   // read that starts, on opening or on retry, is said once, as the overview
   // says its error.
   useEffect(() => {
-    if (loading) AccessibilityInfo.announceForAccessibility(LOADING);
-  }, [loading]);
+    if (state.status === "offline") {
+      AccessibilityInfo.announceForAccessibility(OFFLINE);
+    } else if (loading) {
+      AccessibilityInfo.announceForAccessibility(LOADING);
+    }
+  }, [loading, state.status]);
 
   const header = (
     <View className="gap-3">
@@ -118,6 +140,7 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
       ) : null}
 
       {state.status === "error" ? <ReadError onRetry={retry} /> : null}
+      {state.status === "offline" ? <OfflineNotice /> : null}
 
       {state.status === "success" ? (
         <>
@@ -127,6 +150,17 @@ export function ChurnRiskScreen({ source, onBack }: ChurnRiskScreenProps) {
           >
             {`${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
+          {state.summary ? (
+            <Text
+              className="font-medium text-sm text-ink-muted"
+              style={typography.numbers}
+            >
+              {`calculado em ${formatCalendarDate(state.summary.scoredOn)}`}
+            </Text>
+          ) : null}
+          {state.summary?.source === "days_rule" ? (
+            <Caution text={PROVISIONAL} />
+          ) : null}
           {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
           {state.rejected > 0 ? (
             <Caution text={problemNotice(state.rejected)} />

@@ -1,4 +1,3 @@
-import { getSampleRiskCustomers } from "../sample-data";
 import { useManagerNumbers } from "../hooks/use-manager-numbers";
 import { ManagerHomeScreen } from "./manager-home-screen";
 
@@ -18,9 +17,7 @@ export function ManagerHome({
     retry,
     refresh,
   } = useManagerNumbers();
-  const overview = numbers
-    ? { ...numbers, riskCustomers: getSampleRiskCustomers(), isSample: false }
-    : undefined;
+  const overview = numbers ? { ...numbers, isSample: false } : undefined;
 
   return (
     <ManagerHomeScreen
