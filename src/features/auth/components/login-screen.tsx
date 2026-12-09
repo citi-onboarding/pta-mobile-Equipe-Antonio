@@ -7,9 +7,10 @@ import {
   View,
 } from "react-native";
 
-import { Button, Logo } from "@/shared/components";
+import { Button } from "@/shared/components";
 
 import { useLogin } from "../hooks/use-login";
+import { LoginHeader } from "./login-logo";
 import { LoginScene } from "./login-scene";
 import { LoginStage } from "./login-stage";
 
@@ -56,14 +57,7 @@ export function LoginScreen({
   return (
     <LoginStage
       scene={<LoginScene />}
-      header={
-        <View className="items-center gap-1">
-          <Logo width={236} />
-          <Text className="font-display-semibold text-xs uppercase tracking-widest text-ink-muted">
-            Comercial · Gerência
-          </Text>
-        </View>
-      }
+      header={(progress) => <LoginHeader progress={progress} />}
     >
       <Text
         accessibilityRole="header"
@@ -79,42 +73,44 @@ export function LoginScreen({
           Sessão vencida. Entre novamente.
         </Text>
       ) : null}
-      <View className="gap-1">
-        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
-          E-mail
-        </Text>
-        <TextInput
-          accessibilityLabel="E-mail"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          className={fieldStyle}
-          editable={!isSubmitting}
-          keyboardType="email-address"
-          onChangeText={setEmail}
-          onSubmitEditing={() => passwordInput.current?.focus()}
-          returnKeyType="next"
-          value={email}
-        />
-      </View>
-      <View className="gap-1">
-        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
-          Senha
-        </Text>
-        <TextInput
-          ref={passwordInput}
-          accessibilityLabel="Senha"
-          autoCapitalize="none"
-          autoComplete="current-password"
-          autoCorrect={false}
-          className={fieldStyle}
-          editable={!isSubmitting}
-          onChangeText={setPassword}
-          onSubmitEditing={submitForm}
-          returnKeyType="go"
-          secureTextEntry
-          value={password}
-        />
+      <View testID="login-fields" className="gap-5">
+        <View className="gap-2">
+          <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+            E-mail
+          </Text>
+          <TextInput
+            accessibilityLabel="E-mail"
+            autoCapitalize="none"
+            autoComplete="email"
+            autoCorrect={false}
+            className={fieldStyle}
+            editable={!isSubmitting}
+            keyboardType="email-address"
+            onChangeText={setEmail}
+            onSubmitEditing={() => passwordInput.current?.focus()}
+            returnKeyType="next"
+            value={email}
+          />
+        </View>
+        <View className="gap-2">
+          <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+            Senha
+          </Text>
+          <TextInput
+            ref={passwordInput}
+            accessibilityLabel="Senha"
+            autoCapitalize="none"
+            autoComplete="current-password"
+            autoCorrect={false}
+            className={fieldStyle}
+            editable={!isSubmitting}
+            onChangeText={setPassword}
+            onSubmitEditing={submitForm}
+            returnKeyType="go"
+            secureTextEntry
+            value={password}
+          />
+        </View>
       </View>
       {error ? (
         <Text

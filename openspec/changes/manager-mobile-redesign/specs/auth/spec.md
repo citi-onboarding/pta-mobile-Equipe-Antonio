@@ -45,3 +45,17 @@ The sign-in page SHALL open with a short sequence: the camera starts zoomed on t
 
 - **WHEN** the sign-in page opens with reduced motion
 - **THEN** it shows its final state at once and offers no “Pular abertura” control
+
+### Requirement: Animated sign-in logo and form spacing
+
+During the opening, the DistriLux name SHALL appear first with a glow behind it; the mark and the speed lines SHALL then join it while the whole lockup settles centered horizontally; and a shine SHALL run across the name every five seconds afterwards. With reduced motion the lockup SHALL appear whole and the shine SHALL NOT run. The heading, the field group and the button SHALL be separated by clear space, and the e-mail and password fields SHALL NOT touch each other or the button.
+
+#### Scenario: Logo sequence
+
+- **WHEN** the sign-in page opens without reduced motion
+- **THEN** the name is visible before the mark, the mark then appears and the name moves to complete the centered lockup
+
+#### Scenario: Spaced form
+
+- **WHEN** the sign-in form is shown
+- **THEN** the fields are separated from the heading, from each other and from the button

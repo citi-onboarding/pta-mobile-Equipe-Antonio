@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Animated, {
   cancelAnimation,
+  type SharedValue,
   Easing,
   runOnJS,
   useAnimatedStyle,
@@ -19,20 +20,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** The opening takes about four seconds, split into the parts below. */
-const INTRO_MS = 4_200;
-const ZOOM = 2.4;
-/** Fractions of the opening: the logo appears, the camera pulls back, the logo rises, the form shows. */
-const LOGO_IN = [0.04, 0.2] as const;
-const PULL_BACK = [0.2, 0.68] as const;
-const LOGO_RISE = [0.6, 0.82] as const;
-const FORM_IN = [0.8, 1] as const;
-
-function part(progress: number, [from, to]: readonly [number, number]) {
-  "worklet";
-  const t = Math.min(1, Math.max(0, (progress - from) / (to - from)));
-  return 1 - Math.pow(1 - t, 3);
-}
+import {
+  FORM_IN,
+  INTRO_MS,
+  LOGO_RISE,
+  part,
+  PULL_BACK,
+  ZOOM,
+} from "./login-intro";
 
 /**
  * The sign-in page: the form on the dark page itself, with the city scene
@@ -45,7 +40,7 @@ export function LoginStage({
   children,
   scene,
 }: {
-  header: ReactNode;
+  header: (progress: SharedValue<number>) => ReactNode;
   children: ReactNode;
   scene: ReactNode;
 }) {
@@ -83,7 +78,6 @@ export function LoginStage({
   const logo = useAnimatedStyle(() => {
     const rise = part(intro.get(), LOGO_RISE);
     return {
-      opacity: part(intro.get(), LOGO_IN),
       transform: [
         { translateY: lift * (1 - rise) },
         { scale: 1 + 0.2 * (1 - rise) },
@@ -112,10 +106,12 @@ export function LoginStage({
             style={logo}
             onLayout={(event) => setHeaderBox(event.nativeEvent.layout)}
           >
-            {header}
+            {header(intro)}
           </Animated.View>
-          <Animated.View testID="login-form" className="gap-4" style={form}>
-            {children}
+          <Animated.View testID="login-form" style={form}>
+            <View testID="login-body" className="gap-6">
+              {children}
+            </View>
           </Animated.View>
         </View>
         <Animated.View
