@@ -1,6 +1,7 @@
 import { bindHttpSession } from "@/services/http";
 import { trackAppState } from "@test/mocks/app-state";
 import { setConnection } from "@test/mocks/connection";
+import { queueChurnRiskResponse } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { manualAsync } from "@test/mocks/manual-async";
 import { act, renderWithProviders, screen, within } from "@test/render";
@@ -15,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => unbind?.());
 
-it("connects the manager home to real portal values and keeps risk illustrative", async () => {
+it("connects the manager home to real portal values including risk", async () => {
   fetchMock.mockResolvedValueOnce(
     jsonResponse({
       week: { start: "2026-11-23", end: "2026-11-29" },
@@ -42,15 +43,16 @@ it("connects the manager home to real portal values and keeps risk illustrative"
       ],
     }),
   );
+  queueChurnRiskResponse(fetchMock);
 
   await renderWithProviders(<ManagerHome />);
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   expect(
     within(screen.getByTestId("card-late")).getByText("1"),
   ).toBeOnTheScreen();
-  expect(screen.getAllByText("dados de exemplo")).toHaveLength(1);
+  expect(screen.queryByText("dados de exemplo")).toBeNull();
   expect(
-    within(screen.getByTestId("card-risk")).getByText("dados de exemplo"),
+    within(screen.getByTestId("card-risk")).getByText("9 alto · 14 médio"),
   ).toBeOnTheScreen();
 });
 
@@ -88,6 +90,7 @@ it("shows a negative overdue total from the ERP instead of failing", async () =>
       ],
     }),
   );
+  queueChurnRiskResponse(fetchMock);
 
   await renderWithProviders(<ManagerHome />);
   const late = within(await screen.findByTestId("card-late"));
@@ -112,6 +115,7 @@ it("pulls both portal readings again and updates values and update time", async 
   fetchMock.mockResolvedValueOnce(
     jsonResponse({ asOf: "2026-11-30", customers: [] }),
   );
+  queueChurnRiskResponse(fetchMock);
   await renderWithProviders(<ManagerHome />);
   expect(await screen.findByText("R$ 10.000,00")).toBeOnTheScreen();
   const before = screen.getByText(/^atualizado /).props.children;
@@ -131,10 +135,11 @@ it("pulls both portal readings again and updates values and update time", async 
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ asOf: "2026-12-03", customers: [] }),
     );
+    queueChurnRiskResponse(fetchMock);
     const refreshControl =
       screen.getByTestId("manager-home").props.refreshControl;
     await act(async () => refreshControl.props.onRefresh());
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(screen.getByText("R$ 20.000,00")).toBeOnTheScreen();
     expect(screen.getByText(/^atualizado /).props.children).not.toEqual(before);
   } finally {
@@ -164,6 +169,7 @@ describe("return to the app", () => {
     const appState = trackAppState();
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(1000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(noOverdue));
+    queueChurnRiskResponse(fetchMock);
     const view = await renderWithProviders(<ManagerHome />);
     expect(await screen.findByText("R$ 10.000,00")).toBeOnTheScreen();
     const returnToApp = () =>
@@ -181,16 +187,26 @@ describe("return to the app", () => {
     const response = manualAsync<ReturnType<typeof jsonResponse>>();
     fetchMock.mockImplementationOnce(response.fn);
     fetchMock.mockImplementationOnce(response.fn);
+    fetchMock.mockImplementationOnce(response.fn);
 
     await returnToApp();
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(screen.getByText("atualizado em 23/11 às 23:50")).toBeOnTheScreen();
     expect(screen.getByText("R$ 10.000,00")).toBeOnTheScreen();
 
     await act(async () => {
       response.call(0).resolve(jsonResponse(weekly(2000000)));
       response.call(1).resolve(jsonResponse(noOverdue));
+      response.call(2).resolve(
+        jsonResponse({
+          asOf: "2026-12-07",
+          source: "days_rule",
+          scoredOn: "2026-12-07",
+          counts: { high: 9, medium: 14 },
+          customers: [],
+        }),
+      );
     });
 
     expect(screen.getByText("R$ 20.000,00")).toBeOnTheScreen();
@@ -213,7 +229,7 @@ describe("return to the app", () => {
     expect(screen.getByText("atualizado em 04/12 às 18:40")).toBeOnTheScreen();
     expect(screen.getByText("R$ 10.000,00")).toBeOnTheScreen();
     expect(screen.getByText("Sem conexão")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   const pullToRefresh = () => {
@@ -224,6 +240,7 @@ describe("return to the app", () => {
   it("dates the numbers when a manual update fails after midnight", async () => {
     await openHomeAt(new Date(2026, 11, 4, 23, 50));
     jest.setSystemTime(new Date(2026, 11, 5, 0, 5));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
 
@@ -238,6 +255,7 @@ describe("return to the app", () => {
     jest.setSystemTime(new Date(2026, 11, 5, 0, 5));
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(noOverdue));
+    queueChurnRiskResponse(fetchMock);
 
     await pullToRefresh();
 

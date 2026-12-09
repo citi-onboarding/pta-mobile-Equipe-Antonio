@@ -1,3 +1,5 @@
+import type { ChurnRiskSummary } from "@/services/churn-risk/summary";
+
 /** The churn-risk band the model assigns to a customer (RN-18, RN-20). */
 export type RiskBand = "high" | "medium" | "low";
 
@@ -39,21 +41,26 @@ export type ChurnRiskReading = {
   records: ChurnRiskRecord[];
   rejected: number;
   isSample: boolean;
+  summary?: ChurnRiskSummary;
 };
 
 /**
  * Where the records come from: the local samples today, a portal adapter in
  * sprint 3 (design D4).
  */
-export type ChurnRiskSource = () => Promise<ChurnRiskReading>;
+export type ChurnRiskSource = (
+  signal?: AbortSignal,
+) => Promise<ChurnRiskReading>;
 
 /** What the list knows about its read of the records (design D5). */
 export type ChurnRiskState =
   | { status: "loading" }
+  | { status: "offline" }
   | { status: "error" }
   | ({
       status: "success";
       isSample: boolean;
+      summary?: ChurnRiskSummary;
       /** How many records the source left out because they failed the check. */
       rejected: number;
     } & AtRiskSelection);

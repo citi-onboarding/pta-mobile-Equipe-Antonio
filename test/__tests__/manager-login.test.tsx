@@ -3,6 +3,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { AccessibilityInfo } from "react-native";
 
 import { env } from "@/config/env";
+import { queueDashboardResponses } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { mockSecureStore } from "@test/mocks/secure-store";
 import { act, fireEvent, screen, waitFor } from "@test/render";
@@ -87,6 +88,7 @@ describe("manager sign-in", () => {
     );
     expect(app.pathname()).toBe("/login");
 
+    queueDashboardResponses(fetchMock);
     await act(async () => reply(loginResponse("MANAGER")));
 
     await waitFor(() => expect(app.pathname()).toBe("/"));

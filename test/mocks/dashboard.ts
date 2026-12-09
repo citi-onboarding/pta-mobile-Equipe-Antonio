@@ -1,5 +1,17 @@
 import { jsonResponse } from "./http";
 
+const churnRiskCustomer = {
+  customerCode: "C-001",
+  companyName: "Comercial Surubim",
+  seller: "Patrícia",
+  segment: "varejo",
+  band: "high",
+  mainReason: "comprou menos",
+  lastPurchaseOn: null,
+  revenue12mCents: 10000,
+  contactedAt: null,
+};
+
 /** Complete S1-16 responses for route tests that mount the real manager home. */
 export function queueDashboardResponses(
   fetchMock: jest.Mock,
@@ -29,14 +41,36 @@ export function queueDashboardResponses(
       })),
     }),
   );
+  queueChurnRiskResponse(fetchMock, [churnRiskCustomer]);
+}
+
+export function queueChurnRiskResponse(
+  fetchMock: jest.Mock,
+  customers: unknown[] = [churnRiskCustomer],
+) {
+  fetchMock.mockResolvedValueOnce(
+    jsonResponse({
+      asOf: "2026-12-07",
+      source: "days_rule",
+      scoredOn: "2026-12-07",
+      counts: { high: 9, medium: 14 },
+      customers,
+    }),
+  );
 }
 
 export const storedFigures = {
-  version: 2,
+  version: 3,
   week: { start: "2026-11-23", end: "2026-11-29" },
   weeklyRevenueCents: 18450000,
   previousWeeklyRevenueCents: 16113537,
   lateCustomers: { count: 12, overdueCents: 10000 },
+  risk: {
+    high: 9,
+    medium: 14,
+    scoredOn: "2026-12-07",
+    source: "days_rule",
+  },
   fetchedAt: "2026-11-30T17:32:00.000Z",
   sessionActiveAt: "2026-11-30T17:32:00.000Z",
 };

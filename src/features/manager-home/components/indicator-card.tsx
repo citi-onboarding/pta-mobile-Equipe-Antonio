@@ -7,6 +7,8 @@ export type IndicatorCardProps = {
   value: string;
   detail?: string;
   isSample: boolean;
+  /** A caution or availability note shown with an icon and included in its name. */
+  notice?: string;
   /** Makes the card a button; only the risk indicator has one today. */
   onPress?: () => void;
   /** What pressing the card does, read after its label. */
@@ -39,10 +41,17 @@ export function IndicatorCard({
   value,
   detail,
   isSample,
+  notice,
   onPress,
   accessibilityHint,
 }: IndicatorCardProps) {
-  const spoken = [title, value, detail, isSample ? SAMPLE_NOTICE : undefined]
+  const spoken = [
+    title,
+    value,
+    detail,
+    notice,
+    isSample ? SAMPLE_NOTICE : undefined,
+  ]
     .filter(Boolean)
     .join(", ");
 
@@ -58,6 +67,12 @@ export function IndicatorCard({
         <Text className="font-medium text-sm text-ink" style={styles.numbers}>
           {detail}
         </Text>
+      ) : null}
+      {notice ? (
+        <View className="flex-row items-center gap-2">
+          <StatusIcon tone="warn" />
+          <Text className="shrink font-medium text-sm text-warn">{notice}</Text>
+        </View>
       ) : null}
       {isSample ? (
         <View className="flex-row items-center gap-2">

@@ -25,11 +25,15 @@ that constraint.
   Expo SecureStore key with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. The record
   contains only the server-reported closed-week start and end, the current
   and previous revenue in integer cents, the overdue customer count and
-  total, the original fetch instant, and the session activity instant (taken
-  just before the request that produced the reading). Web keeps that record
-  in page memory. An offline restart with a readable token may show those aggregates
-  and retry while navigation, the customer list and sign-out remain behind
-  validation.
+  total, the high and medium churn-risk counts, the risk scoring date and
+  source, the original fetch instant, and the session activity instant
+  (taken just before the request that produced the reading). It never
+  contains customer names, codes, or risk records. Web keeps that record in
+  page memory. An offline restart with a readable token may show those
+  aggregates and retry while navigation, the customer list and sign-out
+  remain behind validation. The risk aggregates are the approved narrow
+  extension to the original record; they use the same expiry and erasure
+  rules.
 - **D-B.** The server decides session expiry, and the offline view shows a
   reading for no more than 2 hours after the last accepted request, measured
   by the device clock (see Negative for the clock and revocation cases). The
@@ -70,7 +74,8 @@ session opens the gate.
 ### Positive
 
 - Managers can recover the most recent complete totals without a network
-  round trip. No customer names, codes, or receivable details reach storage.
+  round trip, including the last high and medium risk counts. No customer
+  names, codes, risk records, or receivable details reach storage.
 - SecureStore is already installed and no new native build is required.
 - The current API and server-owned session lifetime remain the same.
 
@@ -78,8 +83,11 @@ session opens the gate.
 
 - A manager whose token was revoked remotely, or whose session expired
   because the API's limit is shorter than the app constant, can still see
-  the last totals while offline, for at most 2 hours after the last accepted
-  request. The next server rejection clears them.
+  the last totals and risk aggregates while offline, for at most 2 hours
+  after the last accepted request. The next server rejection clears them.
+- Version 2 records do not include risk aggregates and are rejected by the
+  version 3 strict schema. The next successful home reading replaces them.
+  Offline startup therefore has no risk card until a version 3 reading exists.
 - Both instants come from the device clock, so a steady offset cancels out.
   Moving the clock back after a reading extends the offline window by the
   same amount, and moving it forward shortens it. A reading dated after the
@@ -128,8 +136,17 @@ DNS, endpoint availability, and timeouts can prevent a dashboard reading
 on a network that still reports online. The HTTP client's transport error
 covers those failures while preserving the separate startup validation rule.
 
+### Persist no risk aggregate
+
+This would keep the old storage shape, but the offline home card would either
+disappear or show a made-up count while the other saved figures remain
+available. The approved extension stores only four non-identifying summary
+fields and follows the existing lifetime and erasure rules.
+
 ## References
 
 - [ADR-0002: Centralize the mobile manager session](0002-mobile-manager-session.md)
 - [S2-19 change summary](../changes/manager-home-offline-figures.md)
 - [OpenSpec design](../../openspec/changes/manager-home-offline-figures/design.md)
+- [S3-08 change summary](../changes/churn-risk-portal-data.md)
+- [S3-08 OpenSpec design](../../openspec/changes/churn-risk-portal-data/design.md)
