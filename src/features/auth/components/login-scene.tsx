@@ -11,6 +11,7 @@ import Animated, {
 import Svg, {
   Circle,
   Defs,
+  Ellipse,
   G,
   LinearGradient,
   Path,
@@ -19,6 +20,15 @@ import Svg, {
 } from "react-native-svg";
 
 import { useSceneTokens, useTokens } from "@/styles/tokens";
+
+import {
+  TruckBody,
+  TruckLight,
+  TruckWheel,
+  WHEEL_RADIUS,
+  WHEEL_SPOTS,
+  WHEEL_Y,
+} from "./login-truck";
 
 import {
   BUILDINGS,
@@ -45,8 +55,13 @@ const LANE_LOOP_MS = 1_200;
 const WHEEL_TURN_MS = 800;
 const SWAY_MS = 1_400;
 const PULSE_MS = 6_000;
-/** How far the truck sits below the top of its sheet, to stand on the lane. */
-const TRUCK_DROP = 63;
+/** The truck is the web's drawing at this size, standing on the lane. */
+const TRUCK_SCALE = 0.15;
+const TRUCK_X = 195 - 1110 * TRUCK_SCALE;
+const TRUCK_Y = 192 - 503 * TRUCK_SCALE;
+const ROADSIDE_TILE = 426;
+const ROADSIDE_COPIES = 7;
+const ROADSIDE_LOOP_MS = 4_000;
 const LANE_COPIES = 12;
 
 const FILL = { position: "absolute", left: 0, top: 0, bottom: 0 } as const;
@@ -74,6 +89,7 @@ export function LoginScene() {
   const height = ART_HEIGHT * unit;
   const cityPx = CITY_TILE * unit;
   const lanePx = LANE_TILE * unit;
+  const roadsidePx = ROADSIDE_TILE * unit;
 
   const frame = useFrameCallback((info) => {
     clock.set(clock.get() + (info.timeSincePreviousFrame ?? 0));
@@ -94,6 +110,11 @@ export function LoginScene() {
   }));
   const lanes = useAnimatedStyle(() => ({
     transform: [{ translateX: -((clock.get() / LANE_LOOP_MS) % 1) * lanePx }],
+  }));
+  const roadside = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: -((clock.get() / ROADSIDE_LOOP_MS) % 1) * roadsidePx },
+    ],
   }));
   const sway = useAnimatedStyle(() => ({
     transform: [
@@ -336,6 +357,55 @@ export function LoginScene() {
           </Svg>
         </Animated.View>
         <Animated.View
+          testID="scene-roadside"
+          style={[
+            FILL,
+            { width: roadsidePx * ROADSIDE_COPIES, height },
+            roadside,
+          ]}
+        >
+          <Svg
+            width={roadsidePx * ROADSIDE_COPIES}
+            height={height}
+            viewBox={`0 0 ${ROADSIDE_TILE * ROADSIDE_COPIES} ${ART_HEIGHT}`}
+          >
+            <Defs>
+              <LinearGradient
+                id="scene-lamp-light"
+                gradientUnits="userSpaceOnUse"
+                x1={0}
+                x2={0}
+                y1={131}
+                y2={GROUND}
+              >
+                <Stop
+                  offset={0}
+                  stopColor={colors.windowLight}
+                  stopOpacity={0.04}
+                />
+                <Stop
+                  offset={0.35}
+                  stopColor={colors.windowLight}
+                  stopOpacity={0.05}
+                />
+                <Stop
+                  offset={1}
+                  stopColor={colors.windowLight}
+                  stopOpacity={0.01}
+                />
+              </LinearGradient>
+            </Defs>
+            {Array.from({ length: ROADSIDE_COPIES }, (_, copy) => (
+              <Roadside
+                key={copy}
+                x={copy * ROADSIDE_TILE}
+                colors={colors}
+                palette={palette}
+              />
+            ))}
+          </Svg>
+        </Animated.View>
+        <Animated.View
           testID="scene-truck"
           style={[FILL, { width: "100%" }, sway]}
         >
@@ -345,64 +415,30 @@ export function LoginScene() {
             viewBox={`0 0 ${SCENE_WIDTH} ${SHEET_HEIGHT}`}
             preserveAspectRatio="xMidYMid slice"
           >
-            <Defs>
-              <LinearGradient id="login-light" x1="0" y1="0" x2="1" y2="0">
-                <Stop
-                  offset="0"
-                  stopColor={palette.energia}
-                  stopOpacity={0.65}
-                />
-                <Stop offset="1" stopColor={palette.energia} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <G transform={`translate(0 ${TRUCK_DROP})`}>
-              <Path d="M244 115l108-9v21l-108-9z" fill="url(#login-light)" />
-              <Rect
-                x={113}
-                y={89}
-                width={98}
-                height={31}
-                rx={3}
-                fill={palette.azul}
-              />
-              <Path d="M213 97h19l16 14v10h-35z" fill={palette.prataForte} />
-              <Path d="M220 99h10l10 10h-20z" fill={palette.surfaceRaised} />
-              <Path
-                d="M165 92l-12 14h12l-6 11 17-16h-12z"
-                fill={palette.onAzul}
-              />
+            <G
+              transform={`translate(${TRUCK_X} ${TRUCK_Y}) scale(${TRUCK_SCALE})`}
+            >
+              <TruckLight colors={colors} />
+              <TruckBody colors={colors} palette={palette} />
             </G>
           </Svg>
         </Animated.View>
-        {(
-          [
-            ["scene-wheel-rear", 134],
-            ["scene-wheel-front", 226],
-          ] as const
-        ).map(([id, cx]) => (
+        {WHEEL_SPOTS.map(([place, cx]) => (
           <Animated.View
-            key={id}
-            testID={id}
+            key={place}
+            testID={`scene-wheel-${place}`}
             style={[
               {
                 position: "absolute",
-                left: (cx - 7) * scale,
-                top: (115 + TRUCK_DROP) * scale,
-                width: 14 * scale,
-                height: 14 * scale,
+                left: (TRUCK_X + (cx - WHEEL_RADIUS) * TRUCK_SCALE) * scale,
+                top: (TRUCK_Y + (WHEEL_Y - WHEEL_RADIUS) * TRUCK_SCALE) * scale,
+                width: 2 * WHEEL_RADIUS * TRUCK_SCALE * scale,
+                height: 2 * WHEEL_RADIUS * TRUCK_SCALE * scale,
               },
               wheel,
             ]}
           >
-            <Svg width="100%" height="100%" viewBox="0 0 14 14">
-              <Circle cx={7} cy={7} r={7} fill={palette.ink} />
-              <Path
-                d="M7 1.5v11M1.5 7h11"
-                stroke={palette.prataForte}
-                strokeWidth={1.2}
-              />
-              <Circle cx={7} cy={7} r={1.6} fill={palette.prata} />
-            </Svg>
+            <TruckWheel colors={colors} palette={palette} />
           </Animated.View>
         ))}
       </Animated.View>
@@ -411,6 +447,68 @@ export function LoginScene() {
 }
 
 type SceneColors = ReturnType<typeof useSceneTokens>;
+
+/** The guardrail, its posts and a street lamp, repeating every tile. */
+function Roadside({
+  x,
+  colors,
+  palette,
+}: {
+  x: number;
+  colors: SceneColors;
+  palette: ReturnType<typeof useTokens>;
+}) {
+  return (
+    <G transform={`translate(${x} 0)`}>
+      <Path
+        d={box(139, 345, 2.8, 33) + box(352, 345, 2.8, 33)}
+        fill={colors.metal}
+        opacity={0.25}
+      />
+      <Path d="M106 131h27l53 204H38z" fill="url(#scene-lamp-light)" />
+      <Path d={box(0, 333.5, ROADSIDE_TILE, 1.5)} fill={colors.metal} />
+      {Array.from({ length: 6 }, (_, post) => (
+        <Path
+          key={post}
+          d={box(9 + post * (ROADSIDE_TILE / 6), 320, 3, 14)}
+          fill={colors.metal}
+          opacity={0.7}
+        />
+      ))}
+      <Path d={box(0, 315, ROADSIDE_TILE, 5.5)} fill={colors.metal} />
+      <Path
+        d="M66 335V140Q66 120.5 86 120.5h22"
+        fill="none"
+        stroke={colors.metal}
+        strokeWidth={3.6}
+      />
+      <Ellipse
+        cx={120}
+        cy={122}
+        rx={22.5}
+        ry={11}
+        fill={colors.windowLight}
+        opacity={0.16}
+      />
+      <Rect
+        x={104}
+        y={116.5}
+        width={23.5}
+        height={5}
+        rx={2}
+        fill={colors.metal}
+      />
+      <Rect
+        x={106}
+        y={120}
+        width={21}
+        height={2.8}
+        rx={1.2}
+        fill={palette.ink}
+      />
+    </G>
+  );
+}
 
 /** One building: its side, mast or roof blocks, facade, and the shine on glass. */
 function Tower({

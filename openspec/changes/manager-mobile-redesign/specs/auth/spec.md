@@ -68,3 +68,12 @@ The sign-in scene SHALL draw the same city as the web portal: distant blocks in 
 
 - **WHEN** the sign-in page is shown
 - **THEN** the scene has lit windows, glass towers, warehouses and lane marks behind and under the truck
+
+### Requirement: The DistriLux truck
+
+The truck in the sign-in scene SHALL be the web portal's truck: a ribbed white trailer carrying the DistriLux logo, a blue cab with window and headlight, a headlight beam, and three wheels that turn. A guardrail with street lamps SHALL run beside the road. Its colors SHALL come from the design tokens.
+
+#### Scenario: The truck
+
+- **WHEN** the sign-in page is shown
+- **THEN** the scene shows the trailer with the logo, the cab, the beam, three wheels and the guardrail

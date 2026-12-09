@@ -14,6 +14,7 @@ describe("login scene motion", () => {
       "scene-road",
       "scene-truck",
       "scene-wheel-front",
+      "scene-wheel-middle",
       "scene-wheel-rear",
     ]) {
       expect(screen.getByTestId(id, HIDDEN)).toBeOnTheScreen();
@@ -28,6 +29,20 @@ describe("login scene motion", () => {
       "city-glass",
       "city-warehouse",
       "scene-lanes",
+    ]) {
+      expect(screen.getByTestId(id, HIDDEN)).toBeOnTheScreen();
+    }
+  });
+
+  it("draws the DistriLux truck: ribbed trailer with the logo, blue cab, headlight and a guardrail beside the road", async () => {
+    await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
+
+    for (const id of [
+      "truck-trailer",
+      "truck-logo",
+      "truck-cab",
+      "truck-beam",
+      "scene-roadside",
     ]) {
       expect(screen.getByTestId(id, HIDDEN)).toBeOnTheScreen();
     }
