@@ -31,6 +31,7 @@ to date as the change evolves.
 | Change ID                                                       | Title                                                        | Status      | Related ADRs                                      |
 | --------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------- |
 | [churn-risk-portal-data](churn-risk-portal-data.md)             | Real churn-risk customers in the manager app                 | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md) |
+| [notices](notices.md)                                           | Notices in the manager app                                   | in-progress | —                                                 |
 | [manager-home-return-refresh](manager-home-return-refresh.md)   | Refresh the manager home when the app returns                | in-progress | —                                                 |
 | [churn-risk-record-validation](churn-risk-record-validation.md) | Check churn-risk records before they reach the list          | in-progress | —                                                 |
 | [manager-home-offline-figures](manager-home-offline-figures.md) | Keep the manager's latest totals available offline           | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md) |
