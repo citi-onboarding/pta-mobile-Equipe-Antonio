@@ -20,6 +20,19 @@ describe("login scene motion", () => {
     }
   });
 
+  it("draws a city with lit windows, a glass tower and a warehouse with loading doors", async () => {
+    await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
+
+    for (const id of [
+      "city-windows",
+      "city-glass",
+      "city-warehouse",
+      "scene-lanes",
+    ]) {
+      expect(screen.getByTestId(id, HIDDEN)).toBeOnTheScreen();
+    }
+  });
+
   it("offers to pause and resume the animation", async () => {
     await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
 

@@ -59,3 +59,12 @@ During the opening, the DistriLux name SHALL appear first with a glow behind it;
 
 - **WHEN** the sign-in form is shown
 - **THEN** the fields are separated from the heading, from each other and from the button
+
+### Requirement: Realistic sign-in city
+
+The sign-in scene SHALL draw the same city as the web portal: distant blocks in haze, towers of wall and glass with lit windows, rooftop masts with red lights, warehouses with loading doors, an asphalt road with lane marks, and the truck standing on its lane. Its colors SHALL come from the design tokens for the scheme in force, and it SHALL stay out of the accessibility tree.
+
+#### Scenario: The city
+
+- **WHEN** the sign-in page is shown
+- **THEN** the scene has lit windows, glass towers, warehouses and lane marks behind and under the truck
