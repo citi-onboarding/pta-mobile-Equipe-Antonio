@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pressable, Text } from "react-native";
 
 import { Button, StatusChip } from "@/shared/components";
 import {
@@ -167,18 +168,23 @@ export function OrdersScreen() {
       </Panel>
       {!filtered.length ? <Copy>Nenhum pedido com esses filtros.</Copy> : null}
       {filtered.slice(page * pageSize, (page + 1) * pageSize).map((order) => (
-        <Panel title={order.customer} key={order.id}>
+        <Panel title={order.customer} key={order.id} accent testID="order-card">
           <OrderStatus order={order} />
           <Copy>
             {order.time} · {order.seller}
           </Copy>
           <Fact label="Total">{order.total}</Fact>
           <Fact label="Nº ERP">{order.erp}</Fact>
-          <Button
-            label="Ver pedido"
-            variant="secondary"
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Ver pedido"
             onPress={() => setSelected(order)}
-          />
+            className="min-h-11 justify-center self-start"
+          >
+            <Text className="font-display-semibold text-base text-azul underline">
+              Ver pedido
+            </Text>
+          </Pressable>
         </Panel>
       ))}
       {pages > 1 ? (

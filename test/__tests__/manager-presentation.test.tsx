@@ -319,6 +319,10 @@ describe("shared board presentation", () => {
     await fireEvent.press(
       within(await openMenu()).getByRole("link", { name: "Clientes" }),
     );
+    await fireEvent.changeText(
+      await screen.findByLabelText("Buscar cliente"),
+      "Exemplo",
+    );
     const records = await screen.findAllByRole("button", {
       name: /^Ver ficha de /,
     });

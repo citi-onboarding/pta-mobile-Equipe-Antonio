@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Button, StatusChip } from "@/shared/components";
 import {
@@ -18,18 +18,23 @@ import {
   type SampleCustomer,
 } from "./sample-data";
 
+const tryWords = ["Aracati", "Construtora", "Mossoró", "Ltda"] as const;
+
 export function CustomersScreen({
   onOpen,
 }: {
   onOpen: (code: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const results = customers.filter(({ name, code, cnpj }) =>
-    searchText(`${name} ${code} ${cnpj}`).includes(searchText(search)),
-  );
+  const searching = search.trim().length >= 2;
+  const results = searching
+    ? customers.filter(({ name, code, cnpj }) =>
+        searchText(`${name} ${code} ${cnpj}`).includes(searchText(search)),
+      )
+    : [];
   return (
     <ManagerPage
-      eyebrow="Cadastro"
+      eyebrow="Cadastro · situação em 07/12"
       title="Clientes"
       description="Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos."
     >
@@ -40,16 +45,29 @@ export function CustomersScreen({
           value={search}
           onChange={setSearch}
         />
-        <Button
-          variant="ghost"
-          label="Experimentar Horizonte"
-          onPress={() => setSearch("Horizonte")}
-        />
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text className="font-sans text-sm text-ink-muted">Experimente:</Text>
+          {tryWords.map((word) => (
+            <Pressable
+              key={word}
+              accessibilityRole="button"
+              accessibilityLabel={word}
+              onPress={() => setSearch(word)}
+              className="min-h-11 justify-center rounded-full border border-line-forte px-3"
+            >
+              <Text className="font-display text-sm text-azul">{word}</Text>
+            </Pressable>
+          ))}
+        </View>
       </Panel>
       <Copy>
-        {results.length
-          ? `${results.length} resultado(s)`
-          : "Nenhum cliente encontrado."}
+        {!searching
+          ? "Digite ao menos 2 letras do nome, código ou CNPJ."
+          : results.length
+            ? results.length === 1
+              ? "1 resultado"
+              : `${results.length} resultados`
+            : "Nenhum cliente encontrado."}
       </Copy>
       {results.map((customer) => (
         <Panel key={customer.code} title={customer.name}>

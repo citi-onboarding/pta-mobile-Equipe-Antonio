@@ -62,12 +62,19 @@ export function ExampleNotice({
 export function Panel({
   title,
   children,
+  accent = false,
+  testID,
 }: {
   title?: string;
   children: ReactNode;
+  accent?: boolean;
+  testID?: string;
 }) {
   return (
-    <View className="gap-3 rounded-lg border border-line bg-surface-raised p-4">
+    <View
+      testID={testID}
+      className={`gap-3 rounded-lg border border-line bg-surface-raised p-4 ${accent ? "border-l-4 border-l-azul" : ""}`}
+    >
       {title ? (
         <Text
           accessibilityRole="header"
