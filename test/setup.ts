@@ -8,6 +8,8 @@
 
 import { setUpTests } from "react-native-reanimated";
 
+import { markOpeningShown } from "@/features/auth/components/login-intro";
+
 import { setConnection } from "./mocks/connection";
 
 process.env.EXPO_PUBLIC_API_URL = "https://distrilux.example.test";
@@ -56,6 +58,12 @@ jest.mock("@react-native-community/netinfo", () =>
 // Every test starts online, whatever the previous test left behind.
 beforeEach(() => {
   setConnection(true);
+});
+
+// The sign-in opening plays once per app run. Suites start after it, as a
+// returning user would; the opening's own tests reset it.
+beforeEach(() => {
+  markOpeningShown();
 });
 
 // Every test starts with clean mocks.

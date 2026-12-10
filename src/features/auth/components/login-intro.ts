@@ -14,3 +14,17 @@ export function part(progress: number, [from, to]: readonly [number, number]) {
   const t = Math.min(1, Math.max(0, (progress - from) / (to - from)));
   return 1 - Math.pow(1 - t, 3);
 }
+
+/**
+ * The opening plays once per app run: signing out or an expired session goes
+ * straight to the form instead of six more seconds of animation.
+ */
+let openingShown = false;
+export const hasShownOpening = () => openingShown;
+export const markOpeningShown = () => {
+  openingShown = true;
+};
+/** Lets a test suite watch the opening again. */
+export const resetOpeningForTests = () => {
+  openingShown = false;
+};

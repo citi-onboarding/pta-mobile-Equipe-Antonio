@@ -22,8 +22,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   FORM_IN,
+  hasShownOpening,
   INTRO_MS,
   LOGO_RISE,
+  markOpeningShown,
   part,
   PULL_BACK,
   ZOOM,
@@ -33,7 +35,9 @@ import {
  * The sign-in page: the form on the dark page itself, with the city scene
  * across the foot of it. It opens with the camera close on the road and the
  * logo at the center, pulls back to the city, lifts the logo to its place and
- * then shows the form. Other session screens keep the panel in `AuthFrame`.
+ * then shows the form. The opening plays once per app run, and while it plays
+ * the still invisible form stays out of the screen reader and of touch. Other
+ * session screens keep the panel in `AuthFrame`.
  */
 export function LoginStage({
   header,
@@ -47,12 +51,14 @@ export function LoginStage({
   const { top, bottom } = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const intro = useSharedValue(reduceMotion ? 1 : 0);
-  const [playing, setPlaying] = useState(!reduceMotion);
+  const [opens] = useState(() => !reduceMotion && !hasShownOpening());
+  const intro = useSharedValue(opens ? 0 : 1);
+  const [playing, setPlaying] = useState(opens);
   const [headerBox, setHeaderBox] = useState({ y: 0, height: 0 });
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (!opens) return;
+    markOpeningShown();
     intro.set(
       withTiming(
         1,
@@ -63,7 +69,7 @@ export function LoginStage({
       ),
     );
     return () => cancelAnimation(intro);
-  }, [intro, reduceMotion]);
+  }, [intro, opens]);
 
   function skip() {
     cancelAnimation(intro);
@@ -108,7 +114,14 @@ export function LoginStage({
           >
             {header(intro)}
           </Animated.View>
-          <Animated.View testID="login-form" style={form}>
+          <Animated.View
+            testID="login-form"
+            style={form}
+            pointerEvents={playing ? "none" : "auto"}
+            aria-hidden={playing}
+            accessibilityElementsHidden={playing}
+            importantForAccessibility={playing ? "no-hide-descendants" : "auto"}
+          >
             <View testID="login-body" className="gap-6">
               {children}
             </View>

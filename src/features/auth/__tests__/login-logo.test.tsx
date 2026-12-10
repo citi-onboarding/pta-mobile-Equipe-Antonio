@@ -1,8 +1,21 @@
 import * as reanimated from "react-native-reanimated";
 
-import { renderWithProviders, screen, waitFor } from "@test/render";
+import { act, renderWithProviders, screen } from "@test/render";
 
+import { INTRO_MS, resetOpeningForTests } from "../components/login-intro";
 import { LoginScreen } from "../index";
+
+// The scene's endless frame callback has no UI thread under fake timers; the
+// logo moves with the opening, a plain timing animation on the fake clock.
+jest.mock("react-native-reanimated", () => ({
+  __esModule: true,
+  ...jest.requireActual("react-native-reanimated"),
+  useFrameCallback: () => ({
+    setActive: jest.fn(),
+    isActive: false,
+    callbackId: -1,
+  }),
+}));
 
 const HIDDEN = { includeHiddenElements: true };
 const getAnimatedStyle = (
@@ -12,7 +25,13 @@ const getAnimatedStyle = (
 ).getAnimatedStyle;
 
 describe("sign-in logo", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("shows the name with its glow first, then brings the mark in and centers the lockup", async () => {
+    resetOpeningForTests();
+    jest.useFakeTimers();
     await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
 
     const word = screen.getByTestId("login-word", HIDDEN);
@@ -22,14 +41,16 @@ describe("sign-in logo", () => {
       '"translateX":0',
     );
 
-    await waitFor(() => expect(getAnimatedStyle(mark).opacity).toBe(1), {
-      timeout: 8000,
+    await act(async () => {
+      jest.advanceTimersByTime(INTRO_MS + 100);
     });
+
+    expect(getAnimatedStyle(mark).opacity).toBe(1);
     const [{ translateX }] = getAnimatedStyle(word).transform as {
       translateX: number;
     }[];
     expect(Math.abs(translateX)).toBe(0);
-  }, 20000);
+  });
 
   it("keeps a glow behind the name and a shine that runs across it", async () => {
     await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
