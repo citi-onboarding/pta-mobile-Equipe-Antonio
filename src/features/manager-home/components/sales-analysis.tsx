@@ -27,6 +27,28 @@ export const NO_SELECTION: SalesSelection = { seller: null, state: null };
 
 const fromLargest = (a: SalesRow, b: SalesRow) => b.totalCents - a.totalCents;
 
+/**
+ * Every name the reading mentions gets a row: one that only appears in the
+ * crossing is added with the sum of its crossing amounts, so no seller or
+ * state is missing from the filters.
+ */
+function completeRows(rows: SalesRow[], crossed?: SalesRow[]): SalesRow[] {
+  const all = new Map(rows.map((row) => [row.name, row]));
+  for (const { name, totalCents, previousTotalCents } of crossed ?? []) {
+    const known = all.get(name);
+    if (!known) {
+      all.set(name, { name, totalCents, previousTotalCents });
+    } else if (!rows.includes(known)) {
+      all.set(name, {
+        name,
+        totalCents: known.totalCents + totalCents,
+        previousTotalCents: known.previousTotalCents + previousTotalCents,
+      });
+    }
+  }
+  return [...all.values()];
+}
+
 /** The design's colors: green when it held or rose, amber when it fell. */
 function changeColor(currentCents: number, previousCents: number) {
   if (previousCents <= 0) return "text-ink-muted";
@@ -45,15 +67,23 @@ export function SalesAnalysis({
   /** Shows the content without its filters. */
   preview?: boolean;
 }) {
-  const sellers: SalesRow[] = (overview.bySeller ?? [])
-    .map(({ seller, ...amounts }) => ({ name: seller, ...amounts }))
-    .sort(fromLargest);
-  const states: SalesRow[] = (overview.byState ?? [])
-    .map(({ state, ...amounts }) => ({ name: state, ...amounts }))
-    .sort(fromLargest);
   const crossing = overview.bySellerAndState?.length
     ? overview.bySellerAndState
     : null;
+  const sellers = completeRows(
+    (overview.bySeller ?? []).map(({ seller, ...amounts }) => ({
+      name: seller,
+      ...amounts,
+    })),
+    crossing?.map(({ seller: name, ...amounts }) => ({ name, ...amounts })),
+  ).sort(fromLargest);
+  const states = completeRows(
+    (overview.byState ?? []).map(({ state, ...amounts }) => ({
+      name: state,
+      ...amounts,
+    })),
+    crossing?.map(({ state: name, ...amounts }) => ({ name, ...amounts })),
+  ).sort(fromLargest);
 
   // A name that left the reading counts as no choice.
   const seller = sellers.find(({ name }) => name === selection.seller);
@@ -135,7 +165,8 @@ export function SalesAnalysis({
           (row) => row.state === name && row.seller === seller.name,
         ),
     )
-    .map(({ name }) => name);
+    .map(({ name }) => name)
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   function choose(next: Partial<SalesSelection>) {
     const merged = { ...NO_SELECTION, ...selection, ...next };
