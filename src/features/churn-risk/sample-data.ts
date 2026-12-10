@@ -18,10 +18,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-001",
-      name: "Comercial Sobral S.A.",
+      name: "Comercial Exemplo Alfa S.A.",
       isActive: true,
     },
-    seller: { id: "sample-seller-005", name: "Rodrigo Albuquerque" },
+    seller: { id: "sample-seller-005", name: "Caetano Rocha" },
     band: "high",
     reason: offRhythm(68, 8),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -30,10 +30,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-002",
-      name: "Comercial Cabo Verde Ltda",
+      name: "Distribuidora Exemplo Beta Ltda",
       isActive: true,
     },
-    seller: { id: "sample-seller-005", name: "Rodrigo Albuquerque" },
+    seller: { id: "sample-seller-005", name: "Caetano Rocha" },
     band: "high",
     reason: offRhythm(63, 26),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -42,10 +42,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-003",
-      name: "Eletro Recife Distribuidora",
+      name: "Eletro Exemplo Gama",
       isActive: true,
     },
-    seller: { id: "sample-seller-003", name: "Marcos Viana" },
+    seller: { id: "sample-seller-003", name: "Vicente Lago" },
     band: "high",
     reason: offRhythm(54, 12),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -54,10 +54,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-004",
-      name: "Casa dos Fios Nordeste",
+      name: "Casa dos Fios Exemplo Delta",
       isActive: true,
     },
-    seller: { id: "sample-seller-004", name: "Juliana Freitas" },
+    seller: { id: "sample-seller-004", name: "Bianca Moura" },
     band: "high",
     reason: offRhythm(47, 15),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -66,10 +66,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-005",
-      name: "Materiais Boa Vista Ltda",
+      name: "Materiais Exemplo Épsilon Ltda",
       isActive: true,
     },
-    seller: { id: "sample-seller-001", name: "Patrícia Lins" },
+    seller: { id: "sample-seller-001", name: "Helena Duarte" },
     band: "high",
     reason: offRhythm(59, 21),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -78,10 +78,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-006",
-      name: "Elétrica Potiguar Comércio",
+      name: "Elétrica Exemplo Zeta",
       isActive: true,
     },
-    seller: { id: "sample-seller-002", name: "Carla Menezes" },
+    seller: { id: "sample-seller-002", name: "Teresa Campos" },
     band: "high",
     reason: offRhythm(41, 14),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -90,10 +90,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-007",
-      name: "Construtora Agreste Ltda",
+      name: "Construtora Exemplo Eta Ltda",
       isActive: true,
     },
-    seller: { id: "sample-seller-005", name: "Rodrigo Albuquerque" },
+    seller: { id: "sample-seller-005", name: "Caetano Rocha" },
     band: "medium",
     reason: offRhythm(35, 18),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -102,10 +102,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-008",
-      name: "Ferragens Litoral Sul",
+      name: "Ferragens Exemplo Teta",
       isActive: true,
     },
-    seller: { id: "sample-seller-003", name: "Marcos Viana" },
+    seller: { id: "sample-seller-003", name: "Vicente Lago" },
     band: "high",
     reason: offRhythm(52, 20),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -114,10 +114,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-009",
-      name: "Iluminação Cariri ME",
+      name: "Iluminação Exemplo Iota ME",
       isActive: true,
     },
-    seller: { id: "sample-seller-004", name: "Juliana Freitas" },
+    seller: { id: "sample-seller-004", name: "Bianca Moura" },
     band: "medium",
     reason: offRhythm(33, 19),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -126,10 +126,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-010",
-      name: "Depósito Mandacaru Ltda",
+      name: "Depósito Exemplo Capa Ltda",
       isActive: true,
     },
-    seller: { id: "sample-seller-001", name: "Patrícia Lins" },
+    seller: { id: "sample-seller-001", name: "Helena Duarte" },
     band: "high",
     reason: offRhythm(49, 16),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -138,10 +138,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-011",
-      name: "Casa Elétrica Sertão",
+      name: "Casa Elétrica Exemplo Lambda",
       isActive: true,
     },
-    seller: { id: "sample-seller-002", name: "Carla Menezes" },
+    seller: { id: "sample-seller-002", name: "Teresa Campos" },
     band: "medium",
     reason: offRhythm(28, 14),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -150,10 +150,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-012",
-      name: "Fios & Cabos Paraíba",
+      name: "Fios e Cabos Exemplo Mi",
       isActive: true,
     },
-    seller: { id: "sample-seller-005", name: "Rodrigo Albuquerque" },
+    seller: { id: "sample-seller-005", name: "Caetano Rocha" },
     band: "medium",
     reason: offRhythm(26, 12),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -162,10 +162,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-013",
-      name: "Distribuidora Jangada Elétrica",
+      name: "Distribuidora Exemplo Ni",
       isActive: true,
     },
-    seller: { id: "sample-seller-003", name: "Marcos Viana" },
+    seller: { id: "sample-seller-003", name: "Vicente Lago" },
     band: "medium",
     reason: offRhythm(30, 15),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -174,10 +174,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-014",
-      name: "Construções Alagoas Ltda",
+      name: "Construções Exemplo Csi Ltda",
       isActive: true,
     },
-    seller: { id: "sample-seller-004", name: "Juliana Freitas" },
+    seller: { id: "sample-seller-004", name: "Bianca Moura" },
     band: "medium",
     reason: offRhythm(25, 10),
     calculatedOn: SAMPLE_CALCULATED_ON,
@@ -186,10 +186,10 @@ export const SAMPLE_CHURN_RISK_RECORDS: ChurnRiskRecord[] = [
   {
     customer: {
       id: "sample-customer-015",
-      name: "Eletro Mossoró Instalações",
+      name: "Eletro Exemplo Ômicron",
       isActive: true,
     },
-    seller: { id: "sample-seller-001", name: "Patrícia Lins" },
+    seller: { id: "sample-seller-001", name: "Helena Duarte" },
     band: "low",
     reason: "compra no ritmo de sempre",
     calculatedOn: SAMPLE_CALCULATED_ON,

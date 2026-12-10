@@ -11,7 +11,7 @@ const weekly = {
   totalCents: 18450000,
   previousTotalCents: 16113537,
   bySeller: [
-    { seller: "Patricia", totalCents: 18450000, previousTotalCents: 16113537 },
+    { seller: "Helena", totalCents: 18450000, previousTotalCents: 16113537 },
   ],
   byState: [
     { state: "PE", totalCents: 18450000, previousTotalCents: 16113537 },
@@ -20,7 +20,7 @@ const weekly = {
 const customer = (customerCode: string, overdueCents: number) => ({
   customerCode,
   companyName: `Company ${customerCode}`,
-  seller: "Patricia",
+  seller: "Helena",
   state: "PE",
   overdueCents,
   maxDaysOverdue: 5,

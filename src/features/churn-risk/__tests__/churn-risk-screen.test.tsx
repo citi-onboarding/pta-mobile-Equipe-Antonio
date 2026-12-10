@@ -36,7 +36,7 @@ import type {
 } from "../types";
 
 const FIRST_ROW_SPOKEN =
-  "Comercial Sobral S.A., risco Alto, há 68 dias sem comprar; costumava a cada 8";
+  "Comercial Exemplo Alfa S.A., risco Alto, há 68 dias sem comprar; costumava a cada 8";
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
@@ -54,7 +54,7 @@ function record(
 ): ChurnRiskRecord {
   return {
     customer: { id, name: `Cliente ${id}`, isActive: true },
-    seller: { id: "seller-1", name: "Juliana" },
+    seller: { id: "seller-1", name: "Bianca" },
     band,
     reason,
     calculatedOn: "2026-11-23",
@@ -118,12 +118,12 @@ describe("ChurnRiskScreen", () => {
       expect(await screen.findByText(SAMPLE_NOTICE)).toBeOnTheScreen();
     });
 
-    it("shows Comercial Sobral S.A., Alto and the reason on the first row", async () => {
+    it("shows Comercial Exemplo Alfa S.A., Alto and the reason on the first row", async () => {
       await renderSampleList();
-      await screen.findByText("Comercial Sobral S.A.");
+      await screen.findByText("Comercial Exemplo Alfa S.A.");
 
       const first = within(rows()[0]!);
-      expect(first.getByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+      expect(first.getByText("Comercial Exemplo Alfa S.A.")).toBeOnTheScreen();
       expect(first.getByText("Risco alto")).toBeOnTheScreen();
       expect(
         first.getByText("há 68 dias sem comprar; costumava a cada 8"),
@@ -132,7 +132,7 @@ describe("ChurnRiskScreen", () => {
 
     it("gives every row a labeled badge", async () => {
       await renderSampleList();
-      await screen.findByText("Comercial Sobral S.A.");
+      await screen.findByText("Comercial Exemplo Alfa S.A.");
 
       expect(rows()).toHaveLength(14);
       for (const row of rows()) {
@@ -154,7 +154,7 @@ describe("ChurnRiskScreen", () => {
       jest.useFakeTimers({ now: new Date(2026, 10, 24, 21, 37) });
       try {
         await renderSampleList();
-        await screen.findByText("Comercial Sobral S.A.");
+        await screen.findByText("Comercial Exemplo Alfa S.A.");
 
         expect(screen.getByTestId("risk-summary")).toHaveTextContent(
           /calculado em 07\/12 por regra provisória/,
@@ -178,7 +178,7 @@ describe("ChurnRiskScreen", () => {
         await renderList({ source: churnRiskSource });
 
         expect(
-          await screen.findByText("Comercial Sobral S.A."),
+          await screen.findByText("Comercial Exemplo Alfa S.A."),
         ).toBeOnTheScreen();
       } finally {
         configuredApi.restore();
@@ -328,7 +328,7 @@ describe("ChurnRiskScreen", () => {
   describe("seller label", () => {
     it("groups the customers under the heading of their seller", async () => {
       await renderSampleList();
-      await screen.findByText("Comercial Sobral S.A.");
+      await screen.findByText("Comercial Exemplo Alfa S.A.");
 
       // The board groups the customers by seller, each under its own heading.
       expect(
@@ -338,11 +338,11 @@ describe("ChurnRiskScreen", () => {
           .filter((name) => typeof name === "string")
           .filter((name) => name !== "Clientes em risco"),
       ).toEqual([
-        "Rodrigo Albuquerque",
-        "Marcos Viana",
-        "Juliana Freitas",
-        "Patrícia Lins",
-        "Carla Menezes",
+        "Caetano Rocha",
+        "Vicente Lago",
+        "Bianca Moura",
+        "Helena Duarte",
+        "Teresa Campos",
       ]);
       expect(rows()).toHaveLength(14);
     });
@@ -686,7 +686,7 @@ describe("ChurnRiskScreen", () => {
 
     it("offers no actions beyond going back on a loaded list", async () => {
       await renderSampleList();
-      await screen.findByText("Comercial Sobral S.A.");
+      await screen.findByText("Comercial Exemplo Alfa S.A.");
 
       // Back, and one "Falar com" action per seller; no row opens a record.
       const buttons = screen.getAllByRole("button");

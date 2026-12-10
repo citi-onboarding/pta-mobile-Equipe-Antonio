@@ -19,12 +19,12 @@ describe("contracts screen", () => {
 
     expect(
       screen.getByLabelText(
-        "Contrato CF-2025-006, Construtora Aracati Ltda, situação: Avisar até 18/12/2026",
+        "Contrato CF-2025-006, Construtora Exemplo Pi Ltda, situação: Avisar até 18/12/2026",
       ),
     ).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        "Contrato CF-2024-044, Comercial Xingó Ltda, situação: Prazo de aviso vencido 09/11/2026",
+        "Contrato CF-2024-044, Construtora Exemplo Dezesseis Ltda, situação: Prazo de aviso vencido 09/11/2026",
       ),
     ).toBeOnTheScreen();
   });

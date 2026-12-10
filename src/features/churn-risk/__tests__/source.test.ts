@@ -24,12 +24,12 @@ describe("sampleChurnRiskSource", () => {
     expect(reading.records).toHaveLength(15);
   });
 
-  it("starts with Comercial Sobral S.A., in Rodrigo Albuquerque's portfolio, at high risk", async () => {
+  it("starts with Comercial Exemplo Alfa S.A., in Caetano Rocha's portfolio, at high risk", async () => {
     const { records } = await sampleChurnRiskSource();
 
     expect(records[0]).toMatchObject({
-      customer: { name: "Comercial Sobral S.A.", isActive: true },
-      seller: { name: "Rodrigo Albuquerque" },
+      customer: { name: "Comercial Exemplo Alfa S.A.", isActive: true },
+      seller: { name: "Caetano Rocha" },
       band: "high",
       reason: "há 68 dias sem comprar; costumava a cada 8",
     });
@@ -69,11 +69,11 @@ describe("sampleChurnRiskSource", () => {
 
     expect(new Set(listed.map((record) => record.seller.name))).toEqual(
       new Set([
-        "Patrícia Lins",
-        "Carla Menezes",
-        "Marcos Viana",
-        "Juliana Freitas",
-        "Rodrigo Albuquerque",
+        "Helena Duarte",
+        "Teresa Campos",
+        "Vicente Lago",
+        "Bianca Moura",
+        "Caetano Rocha",
       ]),
     );
     expect(
@@ -125,8 +125,8 @@ describe("churnRiskSource", () => {
         customers: [
           {
             customerCode: "C-001",
-            companyName: "Comercial Surubim",
-            seller: "Patrícia",
+            companyName: "Comercial Exemplo Trinta e Um",
+            seller: "Helena",
             segment: "varejo",
             band: "high",
             mainReason: "comprou menos",
@@ -167,10 +167,10 @@ describe("churnRiskSource", () => {
           {
             customer: {
               id: "C-001",
-              name: "Comercial Surubim",
+              name: "Comercial Exemplo Trinta e Um",
               isActive: true,
             },
-            seller: { id: "Patrícia", name: "Patrícia" },
+            seller: { id: "Helena", name: "Helena" },
             band: "high",
             reason: "comprou menos",
             calculatedOn: "2026-12-07",

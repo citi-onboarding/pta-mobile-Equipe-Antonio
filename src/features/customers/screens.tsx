@@ -23,7 +23,7 @@ import {
   type SampleCustomer,
 } from "./sample-data";
 
-const tryWords = ["Aracati", "Construtora", "Mossoró", "Ltda"] as const;
+const tryWords = ["Teresina", "Construtora", "Mossoró", "Ltda"] as const;
 
 const statusTone = {
   Ativo: "ok",

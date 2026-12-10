@@ -106,7 +106,9 @@ describe("authenticated manager presentation", () => {
       links.getByRole("link", { name: "Clientes em risco" }),
     );
 
-    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("Comercial Exemplo Trinta e Um"),
+    ).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/churn-risk");
     expect(screen.queryByLabelText("Menu")).toBeNull();
 
@@ -374,7 +376,7 @@ describe("shared board presentation", () => {
     );
     await fireEvent.changeText(
       await screen.findByLabelText("Buscar cliente"),
-      "Aracati",
+      "Exemplo Pi",
     );
     const records = await screen.findAllByRole("button", {
       name: /^Abrir ficha de /,

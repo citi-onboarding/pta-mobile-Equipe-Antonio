@@ -3,22 +3,22 @@ import { messageToSeller, whatsAppLink } from "../message-to-seller";
 import type { ListedRecord } from "../types";
 
 const records = SAMPLE_CHURN_RISK_RECORDS.filter(
-  (r) => r.seller.name === "Rodrigo Albuquerque" && r.band !== "low",
+  (r) => r.seller.name === "Caetano Rocha" && r.band !== "low",
 ) as ListedRecord[];
 
 describe("messageToSeller", () => {
   it("lists each customer with its reason and signs with the manager", () => {
     const text = messageToSeller({
-      seller: "Rodrigo Albuquerque",
+      seller: "Caetano Rocha",
       records,
       managerName: "Fernanda Lima",
     });
     const lines = text.split("\n");
     expect(lines[0]).toBe(
-      "Rodrigo, estes clientes estão fora do ritmo de compra:",
+      "Caetano, estes clientes estão fora do ritmo de compra:",
     );
     expect(lines[1]).toBe(
-      "• Comercial Sobral S.A. (há 68 dias sem comprar; costumava a cada 8)",
+      "• Comercial Exemplo Alfa S.A. (há 68 dias sem comprar; costumava a cada 8)",
     );
     expect(lines).toHaveLength(records.length + 2);
     expect(lines.at(-1)).toBe(
@@ -28,10 +28,10 @@ describe("messageToSeller", () => {
 
   it("signs as Gerência without a manager name and speaks of one customer", () => {
     const text = messageToSeller({
-      seller: "Rodrigo Albuquerque",
+      seller: "Caetano Rocha",
       records: records.slice(0, 1),
     });
-    expect(text).toMatch(/^Rodrigo, este cliente está fora/);
+    expect(text).toMatch(/^Caetano, este cliente está fora/);
     expect(text).toMatch(
       /com ele esta semana e me contar como foi\? Gerência$/,
     );

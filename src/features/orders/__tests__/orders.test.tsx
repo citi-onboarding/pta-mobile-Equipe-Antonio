@@ -22,7 +22,7 @@ it("filters orders by status and opens an illustrative detail", async () => {
   await fireEvent.press(
     screen.getByRole("radio", { name: "Aguardando financeiro" }),
   );
-  expect(screen.queryByText("Comercial Arcoverde Ltda")).toBeNull();
+  expect(screen.queryByText("Construções Exemplo Treze Ltda")).toBeNull();
   await fireEvent.press(screen.getByRole("link", { name: "Ver pedido" }));
   expect(screen.getByText("Itens do pedido")).toBeOnTheScreen();
   expect(screen.getByText("Dados de exemplo")).toBeOnTheScreen();
@@ -68,18 +68,18 @@ it("filters by seller code and by choosing a customer name", async () => {
   await renderWithProviders(<OrdersScreen />);
 
   await fireEvent.changeText(screen.getByLabelText("Vendedor"), "V002");
-  expect(screen.queryByText("Construtora Salgueiro Ltda")).toBeNull();
+  expect(screen.queryByText("Construtora Exemplo Rô Ltda")).toBeNull();
   expect(
-    screen.getAllByText("Comercial Arcoverde Ltda").length,
+    screen.getAllByText("Construções Exemplo Treze Ltda").length,
   ).toBeGreaterThan(0);
 
   await fireEvent.press(screen.getByRole("button", { name: "Limpar filtros" }));
   await fireEvent.press(
     screen.getAllByRole("link", {
-      name: "Só pedidos de Comercial Sirinhaém ME",
+      name: "Só pedidos de Elétrica Exemplo Catorze ME",
     })[0]!,
   );
-  expect(screen.queryByText("Comercial Arcoverde Ltda")).toBeNull();
+  expect(screen.queryByText("Construções Exemplo Treze Ltda")).toBeNull();
 });
 
 it("marks each order with an accent bar and opens it from a text link", async () => {
@@ -121,10 +121,10 @@ it("opens the order detail with items, credit and history", async () => {
     screen.getAllByRole("link", { name: "Ver pedido" })[0]!,
   );
 
-  expect(screen.getByText("Comercial Arcoverde Ltda")).toBeOnTheScreen();
+  expect(screen.getByText("Construções Exemplo Treze Ltda")).toBeOnTheScreen();
   expect(
     screen.getByText(
-      "C0123 · Carla Menezes (V002) · criado em 07/12/2026 às 08h12",
+      "EX-123 · Teresa Campos (V002) · criado em 07/12/2026 às 08h12",
     ),
   ).toBeOnTheScreen();
   expect(screen.getAllByTestId("order-item")).toHaveLength(2);
@@ -132,7 +132,7 @@ it("opens the order detail with items, credit and history", async () => {
   expect(screen.getByText("R$ 2.626,80")).toBeOnTheScreen();
   expect(screen.getByText("R$ 12.731,80")).toBeOnTheScreen();
   expect(screen.getAllByText("R$ 3.331,80").length).toBeGreaterThan(1);
-  expect(screen.getByText("Rascunho · Carla Menezes")).toBeOnTheScreen();
+  expect(screen.getByText("Rascunho · Teresa Campos")).toBeOnTheScreen();
   expect(screen.getByText("07/12 às 08h12")).toBeOnTheScreen();
 
   await fireEvent.press(

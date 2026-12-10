@@ -27,13 +27,13 @@ describe("board layout of the contracts list", () => {
       .getAllByTestId("contract-card")
       .map((card) => within(card).getAllByRole("header")[0]!.props.children);
     expect(names).toEqual([
-      "Construções Caruaru Norte ME",
-      "Comercial Xingó Ltda",
-      "Construtora Aracati Ltda",
-      "Elétrica Juazeiro Ltda",
-      "Comercial Sobral S.A.",
-      "Comercial Sirinhaém ME",
-      "Construções Vicência EIRELI",
+      "Instalações Exemplo Dezoito ME",
+      "Construtora Exemplo Dezesseis Ltda",
+      "Construtora Exemplo Pi Ltda",
+      "Revenda Exemplo Dezenove Ltda",
+      "Comercial Exemplo Alfa S.A.",
+      "Elétrica Exemplo Catorze ME",
+      "Construtora Exemplo Quinze EIRELI",
     ]);
   });
 

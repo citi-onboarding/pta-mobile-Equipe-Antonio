@@ -62,11 +62,11 @@ const catalog = {
 type Product = keyof typeof catalog;
 
 const sellers = {
-  V001: "Otávio Ramos",
-  V002: "Carla Menezes",
-  V003: "Lívia Prado",
-  V004: "Sofia Cardoso",
-  V005: "Rafael Souza",
+  V001: "Henrique Paiva",
+  V002: "Teresa Campos",
+  V003: "Davi Coelho",
+  V004: "Gustavo Leme",
+  V005: "Renato Faria",
 } as const;
 
 export type OrderItem = {
@@ -139,8 +139,8 @@ function order(
 export const orders: Order[] = [
   order({
     id: "PED-0142",
-    customer: "Comercial Arcoverde Ltda",
-    customerCode: "C0123",
+    customer: "Construções Exemplo Treze Ltda",
+    customerCode: "EX-123",
     seller: "V002",
     status: "Rascunho",
     erp: "—",
@@ -154,8 +154,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0141",
-    customer: "Construtora Salgueiro Ltda",
-    customerCode: "C0087",
+    customer: "Construtora Exemplo Rô Ltda",
+    customerCode: "EX-087",
     seller: "V004",
     status: "Aguardando financeiro",
     erp: "—",
@@ -167,8 +167,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0140",
-    customer: "Comercial Sirinhaém ME",
-    customerCode: "C0204",
+    customer: "Elétrica Exemplo Catorze ME",
+    customerCode: "EX-204",
     seller: "V003",
     status: "Enviando",
     erp: "—",
@@ -184,8 +184,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0139",
-    customer: "Construções Vicência EIRELI",
-    customerCode: "C0311",
+    customer: "Construtora Exemplo Quinze EIRELI",
+    customerCode: "EX-311",
     seller: "V005",
     status: "Enviado ao ERP",
     erp: "45011",
@@ -200,8 +200,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0138",
-    customer: "Comercial Xingó Ltda",
-    customerCode: "C0058",
+    customer: "Construtora Exemplo Dezesseis Ltda",
+    customerCode: "EX-058",
     seller: "V001",
     status: "Erro de envio",
     erp: "—",
@@ -216,8 +216,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0137",
-    customer: "Eletro Caruaru Ltda",
-    customerCode: "C0166",
+    customer: "Elétrica Exemplo Dezessete Ltda",
+    customerCode: "EX-166",
     seller: "V002",
     status: "Bloqueado por crédito",
     erp: "—",
@@ -232,8 +232,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0136",
-    customer: "Construções Vicência EIRELI",
-    customerCode: "C0311",
+    customer: "Construtora Exemplo Quinze EIRELI",
+    customerCode: "EX-311",
     seller: "V005",
     status: "Aprovado",
     erp: "44987",
@@ -248,8 +248,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0135",
-    customer: "Comercial Xingó Ltda",
-    customerCode: "C0058",
+    customer: "Construtora Exemplo Dezesseis Ltda",
+    customerCode: "EX-058",
     seller: "V001",
     status: "Recusado",
     erp: "—",
@@ -261,8 +261,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0134",
-    customer: "Eletro Caruaru Ltda",
-    customerCode: "C0166",
+    customer: "Elétrica Exemplo Dezessete Ltda",
+    customerCode: "EX-166",
     seller: "V002",
     status: "Aprovado",
     erp: "44961",
@@ -277,8 +277,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0133",
-    customer: "Construtora Salgueiro Ltda",
-    customerCode: "C0087",
+    customer: "Construtora Exemplo Rô Ltda",
+    customerCode: "EX-087",
     seller: "V004",
     status: "Enviado ao ERP",
     erp: "44950",
@@ -293,8 +293,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0132",
-    customer: "Comercial Sirinhaém ME",
-    customerCode: "C0204",
+    customer: "Elétrica Exemplo Catorze ME",
+    customerCode: "EX-204",
     seller: "V003",
     status: "Erro de envio",
     erp: "—",
@@ -309,8 +309,8 @@ export const orders: Order[] = [
   }),
   order({
     id: "PED-0131",
-    customer: "Comercial Arcoverde Ltda",
-    customerCode: "C0123",
+    customer: "Construções Exemplo Treze Ltda",
+    customerCode: "EX-123",
     seller: "V001",
     status: "Rascunho",
     erp: "—",

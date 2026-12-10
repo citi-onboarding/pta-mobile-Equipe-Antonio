@@ -31,12 +31,12 @@ export function getSampleAgenda(): readonly AgendaSubject[] {
     {
       id: "contract",
       signals: [{ label: "Prazo de aviso próximo", tone: "warn" }],
-      customer: "Construtora Horizonte Exemplo",
-      seller: "Patrícia",
+      customer: "Construtora Exemplo Vinte e Dois",
+      seller: "Helena",
       reason:
         "O prazo para avisar sobre a renovação do contrato vence em poucos dias.",
       message:
-        "Patrícia, o prazo para avisar sobre a renovação do contrato da Construtora Horizonte Exemplo vence em poucos dias. Consegue falar com eles?",
+        "Helena, o prazo para avisar sobre a renovação do contrato da Construtora Exemplo Vinte e Dois vence em poucos dias. Consegue falar com eles?",
     },
     {
       id: "rhythm",
@@ -44,20 +44,20 @@ export function getSampleAgenda(): readonly AgendaSubject[] {
         { label: "Risco alto", tone: "warn" },
         { label: "Em atraso", tone: "bad" },
       ],
-      customer: "Elétrica Farol Exemplo",
-      seller: "Rafael",
+      customer: "Comercial Exemplo Vinte e Três",
+      seller: "Renato",
       reason: "Comprava toda semana e está há um mês sem comprar.",
       message:
-        "Rafael, a Elétrica Farol Exemplo comprava toda semana e está há um mês sem comprar. Consegue falar com eles?",
+        "Renato, a Comercial Exemplo Vinte e Três comprava toda semana e está há um mês sem comprar. Consegue falar com eles?",
     },
     {
       id: "overdue",
       signals: [{ label: "Em atraso", tone: "bad" }],
-      customer: "Instalações Ponte Exemplo",
-      seller: "Patrícia",
+      customer: "Elétrica Exemplo Vinte e Quatro",
+      seller: "Helena",
       reason: "Tem o maior valor vencido há mais de 30 dias.",
       message:
-        "Patrícia, a Instalações Ponte Exemplo tem o maior valor vencido há mais de 30 dias. Consegue falar com eles?",
+        "Helena, a Elétrica Exemplo Vinte e Quatro tem o maior valor vencido há mais de 30 dias. Consegue falar com eles?",
     },
   ];
 }

@@ -34,7 +34,7 @@ it("connects the manager home to real portal values including risk", async () =>
         {
           customerCode: "C1",
           companyName: "Company One",
-          seller: "Patricia",
+          seller: "Helena",
           state: "PE",
           overdueCents: 10000,
           maxDaysOverdue: 5,
@@ -74,7 +74,7 @@ it("shows a negative overdue total from the ERP instead of failing", async () =>
         {
           customerCode: "C1",
           companyName: "Company One",
-          seller: "Patricia",
+          seller: "Helena",
           state: "PE",
           overdueCents: -5000,
           maxDaysOverdue: 5,

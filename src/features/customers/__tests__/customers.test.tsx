@@ -14,7 +14,7 @@ it("opens a risk example in the rhythm view and makes the order action demonstra
 });
 
 it("shows the status and overdue chips and the register facts", async () => {
-  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+  await renderWithProviders(<CustomerSheet code="EX-111" onBack={jest.fn()} />);
 
   const chips = screen.getByTestId("customer-chips");
   expect(chips).toHaveTextContent(/Ativo/);
@@ -22,11 +22,11 @@ it("shows the status and overdue chips and the register facts", async () => {
   const facts = screen.getByTestId("customer-facts");
   expect(facts).toHaveTextContent(/Construção/);
   expect(facts).toHaveTextContent(/Teresina\/PI/);
-  expect(facts).toHaveTextContent(/Patrícia Lins/);
+  expect(facts).toHaveTextContent(/Helena Duarte/);
 });
 
 it("breaks the limit down so that open, overdue and available add up", async () => {
-  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+  await renderWithProviders(<CustomerSheet code="EX-111" onBack={jest.fn()} />);
 
   expect(screen.getByText(/292\.500,00/)).toBeOnTheScreen();
   expect(screen.getByText(/99\.187,51/)).toBeOnTheScreen();
@@ -35,7 +35,7 @@ it("breaks the limit down so that open, overdue and available add up", async () 
 });
 
 it("lists the overdue titles with the days late", async () => {
-  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+  await renderWithProviders(<CustomerSheet code="EX-111" onBack={jest.fn()} />);
 
   expect(screen.getByText("901556")).toBeOnTheScreen();
   expect(screen.getByText("19/09/2026")).toBeOnTheScreen();
@@ -44,7 +44,7 @@ it("lists the overdue titles with the days late", async () => {
 });
 
 it("shows no overdue chip and an empty note when nothing is overdue", async () => {
-  await renderWithProviders(<CustomerSheet code="C0023" onBack={jest.fn()} />);
+  await renderWithProviders(<CustomerSheet code="EX-023" onBack={jest.fn()} />);
 
   expect(screen.getByTestId("customer-chips")).not.toHaveTextContent(
     /Títulos vencidos/,
@@ -64,7 +64,7 @@ it("labels the six months under the purchase bars", async () => {
 
 it("goes back with a link named after the list", async () => {
   const onBack = jest.fn();
-  await renderWithProviders(<CustomerSheet code="C0111" onBack={onBack} />);
+  await renderWithProviders(<CustomerSheet code="EX-111" onBack={onBack} />);
 
   await fireEvent.press(
     screen.getByRole("link", { name: "Voltar para Clientes" }),
@@ -74,7 +74,7 @@ it("goes back with a link named after the list", async () => {
 });
 
 it("glows the available amount and keeps open apart from available", async () => {
-  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+  await renderWithProviders(<CustomerSheet code="EX-111" onBack={jest.fn()} />);
 
   const amount = screen.getByTestId("credit-available");
   expect(amount).toHaveStyle({ textShadowRadius: 12 });

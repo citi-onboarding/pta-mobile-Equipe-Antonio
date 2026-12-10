@@ -49,7 +49,7 @@ When the records carry their 12-month revenue, the list SHALL sort the customers
 
 #### Scenario: Forwarding raises the figure
 
-- **WHEN** the manager presses “Falar com Rodrigo sobre os 4”
+- **WHEN** the manager presses “Falar com Caetano sobre os 4”
 - **THEN** the forwarded amount grows by those customers' revenue and their blocks carry a bolt
 
 #### Scenario: Seller filter

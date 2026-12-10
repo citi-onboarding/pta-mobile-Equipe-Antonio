@@ -24,7 +24,7 @@ it("connects rhythm, boletos and the favourable point for a late payer", async (
 });
 
 it("summarises the chart in an accessible label", async () => {
-  await open("C0111");
+  await open("EX-111");
 
   expect(
     screen.getByLabelText(/compras de .* boletos venceram no período/),
@@ -33,7 +33,7 @@ it("summarises the chart in an accessible label", async () => {
 });
 
 it("says there are no overdue boletos for a customer in good standing", async () => {
-  await open("C0023");
+  await open("EX-023");
 
   expect(screen.getByText(/Boletos:.*(Pagou|Sem boletos)/)).toHaveTextContent(
     /Sem boletos vencidos./,

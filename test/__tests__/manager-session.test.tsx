@@ -439,8 +439,8 @@ describe("authenticated transport and expiry", () => {
     queueChurnRiskResponse(fetchMock, [
       {
         customerCode: "C-001",
-        companyName: "Comercial Surubim",
-        seller: "Patrícia",
+        companyName: "Comercial Exemplo Trinta e Um",
+        seller: "Helena",
         segment: "varejo",
         band: "high",
         mainReason: "comprou menos",
@@ -450,7 +450,9 @@ describe("authenticated transport and expiry", () => {
       },
     ]);
     await fireEvent.press(screen.getByTestId("card-risk"));
-    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("Comercial Exemplo Trinta e Um"),
+    ).toBeOnTheScreen();
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
     await act(async () => {
@@ -460,7 +462,7 @@ describe("authenticated transport and expiry", () => {
     });
     await expectSignedOut(app);
     expect(
-      screen.queryByText("Comercial Surubim", {
+      screen.queryByText("Comercial Exemplo Trinta e Um", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -477,7 +479,7 @@ describe("authenticated transport and expiry", () => {
     expect(await screen.findByTestId("card-risk")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(
-      screen.queryByText("Comercial Surubim", {
+      screen.queryByText("Comercial Exemplo Trinta e Um", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -866,7 +868,7 @@ describe("offline aggregate presentation", () => {
       expect(
         screen.queryByRole("button", { name: /Risco de perda/ }),
       ).toBeNull();
-      expect(screen.queryByText("Comercial Surubim")).toBeNull();
+      expect(screen.queryByText("Comercial Exemplo Trinta e Um")).toBeNull();
       expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(session.value).toBe(sessionToken);
@@ -901,8 +903,8 @@ describe("offline aggregate presentation", () => {
             customers: [
               {
                 customerCode: "C-001",
-                companyName: "Comercial Surubim",
-                seller: "Patrícia",
+                companyName: "Comercial Exemplo Trinta e Um",
+                seller: "Helena",
                 segment: "varejo",
                 band: "high",
                 mainReason: "comprou menos",
@@ -917,7 +919,9 @@ describe("offline aggregate presentation", () => {
       if (path === "/") {
         expect(await screen.findByTestId("manager-home")).toBeOnTheScreen();
       } else {
-        expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
+        expect(
+          await screen.findByText("Comercial Exemplo Trinta e Um"),
+        ).toBeOnTheScreen();
       }
       expect(screen.queryByText(notice)).toBeNull();
     },

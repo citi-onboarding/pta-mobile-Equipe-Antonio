@@ -60,10 +60,10 @@ describe("board layout of the at-risk list", () => {
     expect(groups()).toHaveLength(5);
     const first = within(groups()[0]!);
     expect(
-      first.getByRole("header", { name: "Rodrigo Albuquerque" }),
+      first.getByRole("header", { name: "Caetano Rocha" }),
     ).toBeOnTheScreen();
     expect(first.getByText("4 clientes fora do ritmo")).toBeOnTheScreen();
-    expect(first.getByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(first.getByText("Comercial Exemplo Alfa S.A.")).toBeOnTheScreen();
     expect(
       first.getByText("há 68 dias sem comprar; costumava a cada 8"),
     ).toBeOnTheScreen();
@@ -88,14 +88,14 @@ describe("board layout of the at-risk list", () => {
     const first = within(groups()[0]!);
 
     await fireEvent.press(
-      first.getByRole("button", { name: "Falar com Rodrigo sobre os 4" }),
+      first.getByRole("button", { name: "Falar com Caetano sobre os 4" }),
     );
 
     expect(screen.getByTestId("message-dialog")).toHaveTextContent(
-      /Mensagem para Rodrigo/,
+      /Mensagem para Caetano/,
     );
-    expect(screen.getByLabelText("Mensagem para Rodrigo").props.value).toMatch(
-      /Comercial Sobral S.A./,
+    expect(screen.getByLabelText("Mensagem para Caetano").props.value).toMatch(
+      /Comercial Exemplo Alfa S.A./,
     );
   });
 
@@ -104,7 +104,7 @@ describe("board layout of the at-risk list", () => {
 
     await fireEvent.press(
       screen.getByRole("button", {
-        name: /^Ver ficha de Comercial Sobral S\.A\.$/,
+        name: /^Ver ficha de Comercial Exemplo Alfa S\.A\.$/,
       }),
     );
 
@@ -141,7 +141,7 @@ describe("board layout of the at-risk list", () => {
 
     await fireEvent.press(
       within(groups()[0]!).getByRole("button", {
-        name: "Falar com Rodrigo sobre os 4",
+        name: "Falar com Caetano sobre os 4",
       }),
     );
     await fireEvent.press(
@@ -163,7 +163,7 @@ describe("board layout of the at-risk list", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Vendedor: Todos os vendedores" }),
     );
-    await fireEvent.press(screen.getByRole("radio", { name: "Marcos Viana" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Vicente Lago" }));
 
     expect(screen.getByTestId("visible-count")).toHaveTextContent("3 clientes");
     expect(groups()).toHaveLength(1);
@@ -197,7 +197,7 @@ describe("board layout with portal records", () => {
         source={portalSource(records)}
         onBack={jest.fn()}
         onOpenExample={onOpenExample}
-        managerName="Ana Souza"
+        managerName="Olga Barreto"
       />,
     );
     await screen.findByTestId("risk-summary");
@@ -206,8 +206,8 @@ describe("board layout with portal records", () => {
 
   it("groups real records by seller and hides the revenue block without revenue", async () => {
     await renderPortal([
-      record("a", "Juliana Freitas"),
-      record("b", "Marcos Viana"),
+      record("a", "Bianca Moura"),
+      record("b", "Vicente Lago"),
     ]);
 
     expect(screen.getAllByTestId("seller-group")).toHaveLength(2);
@@ -219,21 +219,21 @@ describe("board layout with portal records", () => {
     expect(screen.queryByTestId("revenue-blocks")).not.toBeOnTheScreen();
     expect(screen.getByRole("radio", { name: "Alto" })).toBeOnTheScreen();
     expect(
-      screen.getByRole("button", { name: "Falar com Juliana sobre o cliente" }),
+      screen.getByRole("button", { name: "Falar com Bianca sobre o cliente" }),
     ).toBeOnTheScreen();
   });
 
   it("shows the revenue block when the records carry revenue", async () => {
     await renderPortal([
-      record("a", "Juliana Freitas", 100_00),
-      record("b", "Marcos Viana", 300_00),
+      record("a", "Bianca Moura", 100_00),
+      record("b", "Vicente Lago", 300_00),
     ]);
 
     expect(screen.getByTestId("revenue-blocks")).toBeOnTheScreen();
   });
 
   it("keeps real rows out of the customer record, which has only samples", async () => {
-    const onOpenExample = await renderPortal([record("a", "Juliana Freitas")]);
+    const onOpenExample = await renderPortal([record("a", "Bianca Moura")]);
 
     expect(
       screen.queryByRole("button", { name: /Ver ficha/ }),
@@ -243,10 +243,10 @@ describe("board layout with portal records", () => {
   });
 
   it("opens the message to the seller for real records", async () => {
-    await renderPortal([record("a", "Juliana Freitas")]);
+    await renderPortal([record("a", "Bianca Moura")]);
 
     await fireEvent.press(
-      screen.getByRole("button", { name: "Falar com Juliana sobre o cliente" }),
+      screen.getByRole("button", { name: "Falar com Bianca sobre o cliente" }),
     );
 
     expect(await screen.findByText(/Revise o texto/)).toBeOnTheScreen();

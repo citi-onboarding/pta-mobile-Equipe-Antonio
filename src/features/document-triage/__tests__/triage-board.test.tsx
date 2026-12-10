@@ -26,7 +26,7 @@ describe("board layout of the triage", () => {
 
     expect(screen.getAllByText("Cliente não identificado")).toHaveLength(3);
     expect(
-      screen.getByText("Construtora Maracatu (EX-C-9100)"),
+      screen.getByText("Indústria Exemplo Vinte (EX-C-9100)"),
     ).toBeOnTheScreen();
     for (const kind of ["Pedido", "Contrato", "Outro", "Não lido", "Falha"])
       expect(screen.getByText(kind)).toBeOnTheScreen();

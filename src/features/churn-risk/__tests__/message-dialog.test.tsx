@@ -19,7 +19,7 @@ async function open() {
   await screen.findByTestId("risk-summary");
   await fireEvent.press(
     within(groups()[0]!).getByRole("button", {
-      name: "Falar com Rodrigo sobre os 4",
+      name: "Falar com Caetano sobre os 4",
     }),
   );
 }
@@ -34,28 +34,28 @@ describe("message dialog to the seller", () => {
   it("opens with the title, the editable text and the note", async () => {
     await open();
 
-    expect(screen.getByText("Mensagem para Rodrigo")).toBeOnTheScreen();
+    expect(screen.getByText("Mensagem para Caetano")).toBeOnTheScreen();
     expect(
       screen.getByText("Revise o texto antes de enviar"),
     ).toBeOnTheScreen();
     expect(screen.getByText(/O app não envia nada sozinho/)).toBeOnTheScreen();
-    const field = screen.getByLabelText("Mensagem para Rodrigo");
-    expect(field.props.value).toMatch(/^Rodrigo, estes clientes/);
+    const field = screen.getByLabelText("Mensagem para Caetano");
+    expect(field.props.value).toMatch(/^Caetano, estes clientes/);
     expect(field.props.value).toMatch(/Fernanda$/);
   });
 
   it("opens WhatsApp with the edited text and marks the customers forwarded", async () => {
     await open();
     await fireEvent.changeText(
-      screen.getByLabelText("Mensagem para Rodrigo"),
-      "Oi Rodrigo",
+      screen.getByLabelText("Mensagem para Caetano"),
+      "Oi Caetano",
     );
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Abrir no WhatsApp" }),
     );
 
-    expect(openURL).toHaveBeenCalledWith("https://wa.me/?text=Oi%20Rodrigo");
+    expect(openURL).toHaveBeenCalledWith("https://wa.me/?text=Oi%20Caetano");
     expect(screen.queryByTestId("message-dialog")).not.toBeOnTheScreen();
     expect(screen.getByTestId("revenue-blocks")).toHaveTextContent(
       /R\$ 556\.216,80 de/,

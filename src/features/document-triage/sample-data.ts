@@ -20,10 +20,10 @@ export const NO_CLIENT = "Cliente não identificado";
 export const triages: readonly TriageEntry[] = [
   {
     id: "pedido",
-    file: "Pedido de Compra 0412-2026 - Construtora Maracatu.pdf",
+    file: "Pedido de Compra 0412-2026 - Indústria Exemplo Vinte.pdf",
     date: "02/12 às 14h20",
     kind: "Pedido",
-    client: "Construtora Maracatu (EX-C-9100)",
+    client: "Indústria Exemplo Vinte (EX-C-9100)",
     result: {
       reason:
         "O documento lista produtos e quantidades e tem um número de pedido de compra.",
@@ -59,7 +59,7 @@ export const triages: readonly TriageEntry[] = [
     file: "Comunicado de recesso - exemplo.pdf",
     date: "30/11 às 08h40",
     kind: "Outro",
-    client: "Instalações Exemplo Gama (C9003)",
+    client: "Instaladora Exemplo Vinte e Um (C9003)",
     result: {
       reason:
         "O documento é um aviso de recesso e não traz itens de pedido nem cláusulas de contrato.",

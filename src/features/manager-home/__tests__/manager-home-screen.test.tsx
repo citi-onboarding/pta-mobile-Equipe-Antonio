@@ -905,7 +905,7 @@ describe("opening the overdue list from the summary", () => {
       {
         customerCode: "C1",
         companyName: COMPANY,
-        seller: "Patricia",
+        seller: "Helena",
         state: "PE",
         overdueCents: 1850050,
         maxDaysOverdue: 5,
@@ -1131,21 +1131,21 @@ describe("weekly agenda on the overview", () => {
   const SUBJECTS = [
     {
       signals: ["Prazo de aviso próximo"],
-      customer: "Construtora Horizonte Exemplo",
-      seller: "Patrícia",
+      customer: "Construtora Exemplo Vinte e Dois",
+      seller: "Helena",
       reason:
         "O prazo para avisar sobre a renovação do contrato vence em poucos dias.",
     },
     {
       signals: ["Risco alto", "Em atraso"],
-      customer: "Elétrica Farol Exemplo",
-      seller: "Rafael",
+      customer: "Comercial Exemplo Vinte e Três",
+      seller: "Renato",
       reason: "Comprava toda semana e está há um mês sem comprar.",
     },
     {
       signals: ["Em atraso"],
-      customer: "Instalações Ponte Exemplo",
-      seller: "Patrícia",
+      customer: "Elétrica Exemplo Vinte e Quatro",
+      seller: "Helena",
       reason: "Tem o maior valor vencido há mais de 30 dias.",
     },
   ];
@@ -1233,11 +1233,11 @@ describe("weekly agenda on the overview", () => {
   it("previews a message to the seller without sending it", async () => {
     await renderAgenda();
 
-    await fireEvent.press(subject(1).getByText("Falar com Rafael"));
+    await fireEvent.press(subject(1).getByText("Falar com Renato"));
 
     expect(screen.getByText("Demonstração: nada é enviado.")).toBeOnTheScreen();
     expect(
-      screen.getByText(/^Rafael, .*Elétrica Farol Exemplo/),
+      screen.getByText(/^Renato, .*Comercial Exemplo Vinte e Três/),
     ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
@@ -1278,9 +1278,9 @@ describe("sales analysis of the closed week", () => {
     previousTotalCents: previous,
   });
   const SELLERS = [
-    row("Otávio Ramos", 6000000, 5900000),
-    row("Lívia Prado", 8450000, 7010000),
-    row("Sofia Cardoso", 4000000, 0),
+    row("Henrique Paiva", 6000000, 5900000),
+    row("Davi Coelho", 8450000, 7010000),
+    row("Gustavo Leme", 4000000, 0),
   ].map(({ name, ...amounts }) => ({ seller: name, ...amounts }));
   const STATES = [
     row("PE", 11000000, 9500000),
@@ -1321,9 +1321,9 @@ describe("sales analysis of the closed week", () => {
     expect(analysis().getByText("Por vendedor")).toBeOnTheScreen();
     expect(analysis().getByText("Por estado")).toBeOnTheScreen();
     const expected = [
-      ["seller-row", 0, "Lívia Prado", "R$ 84.500,00", "+20,5%"],
-      ["seller-row", 1, "Otávio Ramos", "R$ 60.000,00", "+1,7%"],
-      ["seller-row", 2, "Sofia Cardoso", "R$ 40.000,00", "sem comparação"],
+      ["seller-row", 0, "Davi Coelho", "R$ 84.500,00", "+20,5%"],
+      ["seller-row", 1, "Henrique Paiva", "R$ 60.000,00", "+1,7%"],
+      ["seller-row", 2, "Gustavo Leme", "R$ 40.000,00", "sem comparação"],
       ["state-row", 0, "PE", "R$ 110.000,00", "+15,8%"],
       ["state-row", 1, "PB", "R$ 44.500,00", "+8,5%"],
       ["state-row", 2, "AL", "R$ 30.000,00", "-25,0%"],
@@ -1346,7 +1346,7 @@ describe("sales analysis of the closed week", () => {
   it("heads the analysis with the chosen seller and explains the states", async () => {
     await renderSales();
 
-    await choose("Vendedor", "Lívia Prado");
+    await choose("Vendedor", "Davi Coelho");
 
     expect(total().getByText("R$ 84.500,00")).toBeOnTheScreen();
     expect(
@@ -1360,7 +1360,7 @@ describe("sales analysis of the closed week", () => {
   it("applies only the state chosen after a seller", async () => {
     await renderSales();
 
-    await choose("Vendedor", "Lívia Prado");
+    await choose("Vendedor", "Davi Coelho");
     await choose("Estado", "AL");
 
     expect(total().getByText("R$ 30.000,00")).toBeOnTheScreen();
@@ -1376,7 +1376,7 @@ describe("sales analysis of the closed week", () => {
 
   it("returns both groupings when the filter is cleared", async () => {
     await renderSales();
-    await choose("Vendedor", "Lívia Prado");
+    await choose("Vendedor", "Davi Coelho");
 
     await fireEvent.press(analysis().getByText("Limpar filtro"));
 
@@ -1404,23 +1404,23 @@ describe("sales analysis of the closed week", () => {
       previousTotalCents: number,
     ) => ({ seller, state, totalCents, previousTotalCents });
     const CROSSING = [
-      cross("Lívia Prado", "PE", 5000000, 4000000),
-      cross("Lívia Prado", "PB", 3450000, 3010000),
-      cross("Otávio Ramos", "PE", 3000000, 3500000),
-      cross("Otávio Ramos", "AL", 3000000, 2400000),
-      cross("Sofia Cardoso", "PE", 3000000, 2000000),
-      cross("Sofia Cardoso", "PB", 1000000, 0),
+      cross("Davi Coelho", "PE", 5000000, 4000000),
+      cross("Davi Coelho", "PB", 3450000, 3010000),
+      cross("Henrique Paiva", "PE", 3000000, 3500000),
+      cross("Henrique Paiva", "AL", 3000000, 2400000),
+      cross("Gustavo Leme", "PE", 3000000, 2000000),
+      cross("Gustavo Leme", "PB", 1000000, 0),
     ];
     const renderCrossing = () => renderSales({ bySellerAndState: CROSSING });
 
     it("shows a seller in every state where the seller sold", async () => {
       await renderCrossing();
 
-      await choose("Vendedor", "Lívia Prado");
+      await choose("Vendedor", "Davi Coelho");
 
       expect(total().getByText("R$ 84.500,00")).toBeOnTheScreen();
       expect(
-        total().getByText("Lívia Prado · todos os estados"),
+        total().getByText("Davi Coelho · todos os estados"),
       ).toBeOnTheScreen();
       expect(rows("seller-row")).toHaveLength(1);
       expect(
@@ -1445,17 +1445,17 @@ describe("sales analysis of the closed week", () => {
           (row) =>
             row.getByText(/^[A-ZÁ-Ú][a-zá-ú]+ [A-Z][a-zá-ú]+$/).props.children,
         ),
-      ).toEqual(["Lívia Prado", "Otávio Ramos", "Sofia Cardoso"]);
+      ).toEqual(["Davi Coelho", "Henrique Paiva", "Gustavo Leme"]);
     });
 
     it("keeps only that seller in only that state when both are chosen", async () => {
       await renderCrossing();
 
-      await choose("Vendedor", "Lívia Prado");
+      await choose("Vendedor", "Davi Coelho");
       await choose("Estado", "PB");
 
       expect(total().getByText("R$ 34.500,00")).toBeOnTheScreen();
-      expect(total().getByText("Lívia Prado · PB")).toBeOnTheScreen();
+      expect(total().getByText("Davi Coelho · PB")).toBeOnTheScreen();
       expect(rows("seller-row")).toHaveLength(1);
       expect(rows("state-row")).toHaveLength(1);
       expect(
@@ -1466,7 +1466,7 @@ describe("sales analysis of the closed week", () => {
     it("offers only the states the chosen seller sold in", async () => {
       await renderCrossing();
 
-      await choose("Vendedor", "Lívia Prado");
+      await choose("Vendedor", "Davi Coelho");
       await fireEvent.press(
         analysis().getByRole("button", { name: /^Estado:/ }),
       );
@@ -1477,7 +1477,7 @@ describe("sales analysis of the closed week", () => {
 
     it("offers every state alphabetically, even one only the crossing names", async () => {
       await renderSales({
-        bySellerAndState: [...CROSSING, cross("Lívia Prado", "BA", 10, 0)],
+        bySellerAndState: [...CROSSING, cross("Davi Coelho", "BA", 10, 0)],
       });
 
       await fireEvent.press(
@@ -1512,7 +1512,7 @@ describe("week details as boxes", () => {
   const REAL: Partial<ManagerOverview> = {
     isSample: false,
     bySeller: [
-      { seller: "Lívia Prado", totalCents: 100, previousTotalCents: 50 },
+      { seller: "Davi Coelho", totalCents: 100, previousTotalCents: 50 },
     ],
     byState: [{ state: "PE", totalCents: 100, previousTotalCents: 50 }],
   };
@@ -1544,9 +1544,9 @@ describe("week details as boxes", () => {
 
     const [agenda, sales, overdue] = details().getAllByTestId("week-box");
     expect(
-      within(agenda!).getByText("Construtora Horizonte Exemplo", HIDDEN),
+      within(agenda!).getByText("Construtora Exemplo Vinte e Dois", HIDDEN),
     ).toBeTruthy();
-    expect(within(sales!).getByText("Lívia Prado", HIDDEN)).toBeTruthy();
+    expect(within(sales!).getByText("Davi Coelho", HIDDEN)).toBeTruthy();
     expect(
       within(overdue!).getByText("6 clientes · R$ 18.500,50", HIDDEN),
     ).toBeTruthy();
@@ -1600,13 +1600,13 @@ describe("week details as boxes", () => {
     await fireEvent.press(
       openedBox().getByRole("button", { name: /^Vendedor:/ }),
     );
-    await fireEvent.press(screen.getByRole("radio", { name: "Lívia Prado" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Davi Coelho" }));
 
     await closeBox("Análise de vendas");
     await openBox("Análise de vendas");
 
     expect(
-      openedBox().getByRole("button", { name: "Vendedor: Lívia Prado" }),
+      openedBox().getByRole("button", { name: "Vendedor: Davi Coelho" }),
     ).toBeOnTheScreen();
   });
 
@@ -1647,7 +1647,7 @@ describe("overdue customers box", () => {
   ) => ({
     customerCode: code,
     companyName,
-    seller: "Patrícia",
+    seller: "Helena",
     state: "PE",
     overdueCents: receivables.reduce((sum, item) => sum + item.amountCents, 0),
     maxDaysOverdue: Math.max(...receivables.map((item) => item.daysOverdue)),
@@ -1701,10 +1701,10 @@ describe("overdue customers box", () => {
     for (const text of [
       "Mercado Aurora Exemplo",
       "R$ 1.700,00",
-      "Patrícia · PE · 31 dias de atraso",
+      "Helena · PE · 31 dias de atraso",
       "Título 101 · 14/11/2026 · R$ 1.000,00",
       "Oficina Boreal Exemplo",
-      "Patrícia · PE · 91 dias de atraso",
+      "Helena · PE · 91 dias de atraso",
       "Título 202 · 14/11/2026 · R$ 30,00",
     ]) {
       expect(box().getByText(text)).toBeOnTheScreen();

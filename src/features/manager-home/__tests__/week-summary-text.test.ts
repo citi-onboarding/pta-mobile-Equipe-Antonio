@@ -10,15 +10,15 @@ describe("buildWeekSummaryText", () => {
       previousCents: 16480000,
       isSample: false,
       sellers: [
-        { name: "Carla", totalCents: 100 },
-        { name: "Patrícia", totalCents: 500 },
+        { name: "Teresa", totalCents: 100 },
+        { name: "Helena", totalCents: 500 },
       ],
       states: [{ name: "PE", totalCents: 900 }],
     });
     expect(text).toMatch(/^Semana de 30\/11 a 06\/12 — faturamento R\$/);
     expect(text).toContain("4,4% acima da semana anterior");
     expect(text).toMatch(
-      /Por vendedor: Patrícia R\$\s?5,00; Carla R\$\s?1,00\./,
+      /Por vendedor: Helena R\$\s?5,00; Teresa R\$\s?1,00\./,
     );
     expect(text).toMatch(/Por estado: PE R\$\s?9,00\./);
   });
