@@ -3,12 +3,17 @@ import { Linking } from "react-native";
 import { fireEvent, renderWithProviders, screen, within } from "@test/render";
 
 import { ChurnRiskScreen } from "../index";
+import { sampleChurnRiskSource } from "../source";
 
 const HIDDEN = { includeHiddenElements: true };
 
 async function renderExample(onOpenExample = jest.fn()) {
   await renderWithProviders(
-    <ChurnRiskScreen onBack={jest.fn()} onOpenExample={onOpenExample} />,
+    <ChurnRiskScreen
+      source={sampleChurnRiskSource}
+      onBack={jest.fn()}
+      onOpenExample={onOpenExample}
+    />,
   );
   await screen.findByTestId("risk-summary");
   return onOpenExample;

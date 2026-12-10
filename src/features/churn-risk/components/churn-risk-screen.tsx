@@ -43,6 +43,8 @@ type ListItem =
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
+const OFFLINE = "Conecte-se para ver os clientes em risco";
+const PROVISIONAL = "Nota provisória: dias sem comprar";
 const SAMPLE_NOTICE = "dados de exemplo";
 const BACK = { label: "Painel", spoken: "Voltar ao Painel" };
 const ALL_SELLERS = "Todos os vendedores";
@@ -81,6 +83,21 @@ function ReadError({ onRetry }: { onRetry: () => void }) {
         accessibilityHint={RETRY.hint}
         onPress={onRetry}
       />
+    </View>
+  );
+}
+
+function OfflineNotice() {
+  return (
+    <View
+      accessible
+      accessibilityRole="alert"
+      className="flex-row items-start gap-2 rounded-lg bg-warn-bg p-4"
+    >
+      <StatusIcon tone="warn" />
+      <Text className="min-w-0 flex-1 font-sans text-base text-warn">
+        {OFFLINE}
+      </Text>
     </View>
   );
 }
@@ -139,8 +156,12 @@ export function ChurnRiskScreen({
   // read that starts, on opening or on retry, is said once, as the overview
   // says its error.
   useEffect(() => {
-    if (loading) AccessibilityInfo.announceForAccessibility(LOADING);
-  }, [loading]);
+    if (state.status === "offline") {
+      AccessibilityInfo.announceForAccessibility(OFFLINE);
+    } else if (loading) {
+      AccessibilityInfo.announceForAccessibility(LOADING);
+    }
+  }, [loading, state.status]);
 
   const header = (
     <View className="gap-3">
@@ -169,6 +190,7 @@ export function ChurnRiskScreen({
       ) : null}
 
       {state.status === "error" ? <ReadError onRetry={retry} /> : null}
+      {state.status === "offline" ? <OfflineNotice /> : null}
 
       {state.status === "success" ? (
         <>
@@ -185,6 +207,17 @@ export function ChurnRiskScreen({
               ? `${state.counts.high + state.counts.medium} clientes · ${state.counts.high} alto · ${state.counts.medium} médio · calculado em ${formatCalendarDate(records[0]?.calculatedOn ?? "").slice(0, 5)} por regra provisória, do maior para o menor faturamento em 12 meses`
               : `${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
+          {state.summary ? (
+            <Text
+              className="font-medium text-sm text-ink-muted"
+              style={typography.numbers}
+            >
+              {`calculado em ${formatCalendarDate(state.summary.scoredOn)}`}
+            </Text>
+          ) : null}
+          {state.summary?.source === "days_rule" ? (
+            <Caution text={PROVISIONAL} />
+          ) : null}
           {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
           {interactive ? (
             <>

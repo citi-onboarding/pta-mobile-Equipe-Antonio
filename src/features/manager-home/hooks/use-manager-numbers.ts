@@ -77,6 +77,7 @@ export function useManagerNumbers() {
         .save(
           {
             ...numbers,
+            risk: numbers.riskCustomers,
             fetchedAt: numbers.updatedAt.toISOString(),
             sessionActiveAt,
           },

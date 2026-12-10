@@ -9,7 +9,11 @@ import {
 
 import { env } from "@/config/env";
 import { httpClient } from "@/services/http";
-import { queueDashboardResponses } from "@test/mocks/dashboard";
+import {
+  queueChurnRiskResponse,
+  queueDashboardResponses,
+  queueNoticeResponseOnce,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { mockSecureStore } from "@test/mocks/secure-store";
 import { waitFor } from "@test/render";
@@ -49,7 +53,12 @@ beforeEach(() => {
 });
 
 async function openFrom(initialUrl: string) {
-  if (initialUrl === "/") queueDashboardResponses(fetchMock);
+  if (initialUrl === "/") {
+    queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
+  } else {
+    queueChurnRiskResponse(fetchMock);
+  }
   const rendered = await renderRouter("./src/app", { initialUrl });
   if (initialUrl === "/") {
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
@@ -71,7 +80,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
     await fireEvent.press(riskIndicator);
 
-    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/churn-risk");
     expect(screen.getByText(new RegExp(indicatorCounts))).toBeOnTheScreen();
   });
@@ -83,7 +92,7 @@ describe("navigation between the home screen and the at-risk list", () => {
     const before = screen.getByText(/atualizado/).props.children;
 
     await fireEvent.press(card);
-    await screen.findByText("Comercial Sobral S.A.");
+    await screen.findByText("Comercial Surubim");
     jest.setSystemTime(new Date(2030, 0, 1, 11, 30));
     await act(async () => {
       router.back();
@@ -95,7 +104,7 @@ describe("navigation between the home screen and the at-risk list", () => {
   it("returns to the home screen from the back button", async () => {
     const app = await openFrom("/");
     await fireEvent.press(await screen.findByTestId("card-risk"));
-    await screen.findByText("Comercial Sobral S.A.");
+    await screen.findByText("Comercial Surubim");
 
     await fireEvent.press(screen.getByRole("button", { name: BACK }));
 
@@ -109,7 +118,7 @@ describe("navigation between the home screen and the at-risk list", () => {
   it("returns to the home screen with the platform's back navigation", async () => {
     const app = await openFrom("/");
     await fireEvent.press(await screen.findByTestId("card-risk"));
-    await screen.findByText("Comercial Sobral S.A.");
+    await screen.findByText("Comercial Surubim");
 
     // The same navigation action the Android back button and the browser's
     // back dispatch; the hardware button itself is checked by hand.
@@ -123,7 +132,7 @@ describe("navigation between the home screen and the at-risk list", () => {
 
   it("goes to the home screen from the back button when opened directly", async () => {
     const app = await openFrom("/churn-risk");
-    await screen.findByText("Comercial Sobral S.A.");
+    await screen.findByText("Comercial Surubim");
 
     await fireEvent.press(screen.getByRole("button", { name: BACK }));
 
@@ -137,7 +146,7 @@ describe("manager access to the at-risk list", () => {
     readToken.mockResolvedValue(null);
     const app = await openFrom("/churn-risk");
 
-    expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
+    expect(screen.queryByText("Comercial Surubim")).toBeNull();
     await waitFor(() => expect(app.pathname()).toBe("/login"));
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -152,7 +161,7 @@ describe("manager access to the at-risk list", () => {
     );
     const app = await openFrom("/churn-risk");
 
-    expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
+    expect(screen.queryByText("Comercial Surubim")).toBeNull();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         `${env.apiBaseUrl}/api/v1/auth/me`,
@@ -165,14 +174,14 @@ describe("manager access to the at-risk list", () => {
     );
     await act(async () => approveSession(jsonResponse(manager)));
 
-    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/churn-risk");
   });
 
   it("does not reopen the at-risk list from history after expiry", async () => {
     const app = await openFrom("/");
     await fireEvent.press(await screen.findByTestId("card-risk"));
-    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
     await act(async () => {
@@ -182,11 +191,11 @@ describe("manager access to the at-risk list", () => {
     });
 
     await waitFor(() => expect(app.pathname()).toBe("/login"));
-    expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
+    expect(screen.queryByText("Comercial Surubim")).toBeNull();
     expect(clearToken).toHaveBeenCalledWith("distrilux.manager.session");
 
     if (router.canGoBack()) await act(async () => router.back());
     await waitFor(() => expect(app.pathname()).toBe("/login"));
-    expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
+    expect(screen.queryByText("Comercial Surubim")).toBeNull();
   });
 });

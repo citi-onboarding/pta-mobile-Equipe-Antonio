@@ -1,11 +1,14 @@
-import { mockFetch } from "@test/mocks/http";
+import { jsonResponse, mockFetch } from "@test/mocks/http";
 
+import { env } from "@/config/env";
+import { bindHttpSession } from "@/services/http";
 import { formatCalendarDate } from "@/shared/utils";
 
 import { selectAtRisk } from "../select-at-risk";
-import { sampleChurnRiskSource } from "../source";
+import * as sources from "../source";
 
 const fetchMock = mockFetch();
+const sampleChurnRiskSource = sources.sampleChurnRiskSource;
 
 describe("sampleChurnRiskSource", () => {
   it("marks the reading as sample data", async () => {
@@ -102,6 +105,93 @@ describe("sampleChurnRiskSource", () => {
     const reading = await sampleChurnRiskSource();
 
     expect(reading.records).not.toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("churnRiskSource", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("uses the portal source when the API is configured", async () => {
+    jest.replaceProperty(env, "hasConfiguredApi", true);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        asOf: "2026-12-07",
+        source: "model",
+        scoredOn: "2026-12-07",
+        counts: { high: 1, medium: 0 },
+        customers: [
+          {
+            customerCode: "C-001",
+            companyName: "Comercial Surubim",
+            seller: "Patrícia",
+            segment: "varejo",
+            band: "high",
+            mainReason: "comprou menos",
+            lastPurchaseOn: "2026-11-20",
+            revenue12mCents: 100_000,
+            contactedAt: null,
+          },
+        ],
+      }),
+    );
+    const unbind = bindHttpSession("manager-session", jest.fn());
+
+    try {
+      const source = sources.churnRiskSource;
+      expect(source).toBeDefined();
+      if (!source) return;
+
+      const reading = await source();
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://distrilux.example.test/api/v1/churn-risk",
+        expect.objectContaining({
+          method: "GET",
+          headers: expect.objectContaining({
+            Authorization: "Bearer manager-session",
+          }),
+        }),
+      );
+      expect(reading).toMatchObject({
+        isSample: false,
+        rejected: 0,
+        summary: {
+          source: "model",
+          scoredOn: "2026-12-07",
+          counts: { high: 1, medium: 0 },
+        },
+        records: [
+          {
+            customer: {
+              id: "C-001",
+              name: "Comercial Surubim",
+              isActive: true,
+            },
+            seller: { id: "Patrícia", name: "Patrícia" },
+            band: "high",
+            reason: "comprou menos",
+            calculatedOn: "2026-12-07",
+          },
+        ],
+      });
+    } finally {
+      unbind();
+    }
+  });
+
+  it("keeps sample source when the API is not configured", async () => {
+    jest.replaceProperty(env, "hasConfiguredApi", false);
+
+    const source = sources.churnRiskSource;
+    expect(source).toBeDefined();
+    if (!source) return;
+
+    const reading = await source();
+
+    expect(reading.isSample).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,15 @@
-import { getSampleRiskCustomers } from "../sample-data";
+import type { ReactNode } from "react";
+
 import { useManagerNumbers } from "../hooks/use-manager-numbers";
 import { ManagerHomeScreen } from "./manager-home-screen";
 
 /** Connects the presentational overview to portal readings. */
 export function ManagerHome({
   onOpenRiskList,
+  noticesShortcut,
 }: {
   onOpenRiskList?: () => void;
+  noticesShortcut?: ReactNode;
 }) {
   const {
     numbers,
@@ -18,9 +21,7 @@ export function ManagerHome({
     retry,
     refresh,
   } = useManagerNumbers();
-  const overview = numbers
-    ? { ...numbers, riskCustomers: getSampleRiskCustomers(), isSample: false }
-    : undefined;
+  const overview = numbers ? { ...numbers, isSample: false } : undefined;
 
   return (
     <ManagerHomeScreen
@@ -33,6 +34,7 @@ export function ManagerHome({
       onRetry={retry}
       onRefresh={refresh}
       onOpenRiskList={onOpenRiskList}
+      noticesShortcut={noticesShortcut}
     />
   );
 }

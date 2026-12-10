@@ -7,7 +7,11 @@ import { AccessibilityInfo } from "react-native";
 import { themeVars, type ThemeScheme } from "@/styles/theme";
 import { colors } from "@/styles/tokens";
 import { setConnection } from "@test/mocks/connection";
-import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
+import {
+  queueChurnRiskResponse,
+  queueDashboardResponses,
+  storedFigures,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { manualAsync } from "@test/mocks/manual-async";
 import { mockSecureStore } from "@test/mocks/secure-store";
@@ -97,11 +101,12 @@ describe("authenticated manager presentation", () => {
     expect(screen.queryByTestId("card-risk")).toBeNull();
     const links = within(menu);
     expect(links.getByRole("link", { name: "Painel" })).toBeSelected();
+    queueChurnRiskResponse(fetchMock);
     await fireEvent.press(
       links.getByRole("link", { name: "Clientes em risco" }),
     );
 
-    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/churn-risk");
     expect(screen.queryByLabelText("Menu")).toBeNull();
 

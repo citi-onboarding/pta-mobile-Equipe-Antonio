@@ -30,6 +30,8 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                        | Status      | Related ADRs                                            |
 | --------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------- |
+| [churn-risk-portal-data](churn-risk-portal-data.md)             | Real churn-risk customers in the manager app                 | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md)       |
+| [notices](notices.md)                                           | Notices in the manager app                                   | in-progress | —                                                       |
 | [manager-mobile-redesign](manager-mobile-redesign.md)           | Adapt the eight mobile manager views                         | in-progress | [ADR-0005](../adr/0005-mobile-appearance-preference.md) |
 | [mobile-visual-identity](mobile-visual-identity.md)             | Add the shared manager drawer and appearance preference      | in-progress | [ADR-0005](../adr/0005-mobile-appearance-preference.md) |
 | [manager-home-return-refresh](manager-home-return-refresh.md)   | Refresh the manager home when the app returns                | in-progress | —                                                       |

@@ -9,15 +9,22 @@ import {
   within,
 } from "@test/render";
 import { setConnection } from "@test/mocks/connection";
+import { storedFigures } from "@test/mocks/dashboard";
 
 import { ManagerHomeScreen } from "../index";
 import type { ManagerOverview } from "../types";
+import type { StoredFigures } from "@/services/storage/last-figures";
 
 const OVERVIEW: ManagerOverview = {
   weeklyRevenueCents: 4825000,
   previousWeeklyRevenueCents: 4308036,
   lateCustomers: { count: 6, overdueCents: 1850050 },
-  riskCustomers: { high: 3, medium: 2 },
+  riskCustomers: {
+    high: 3,
+    medium: 2,
+    scoredOn: "2026-12-07",
+    source: "days_rule",
+  },
   updatedAt: new Date(2026, 10, 24, 14, 32),
   isSample: true,
   week: { start: "2026-11-16", end: "2026-11-22" },
@@ -52,7 +59,8 @@ async function closeBox(title: string) {
 const openedBox = () => within(screen.getByTestId("open-box"));
 
 const RETAINED = {
-  version: 2,
+  version: 3,
+  risk: null,
   week: OVERVIEW.week,
   weeklyRevenueCents: OVERVIEW.weeklyRevenueCents,
   previousWeeklyRevenueCents: OVERVIEW.previousWeeklyRevenueCents,
@@ -76,7 +84,7 @@ describe("ManagerHomeScreen", () => {
     expect(screen.getByText("Carregando números…")).toBeOnTheScreen();
     expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
     expect(screen.queryByTestId("card-late")).not.toBeOnTheScreen();
-    expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+    expect(screen.queryByTestId("card-risk")).not.toBeOnTheScreen();
   });
 
   it("shows a retryable error without inventing financial values", async () => {
@@ -90,6 +98,7 @@ describe("ManagerHomeScreen", () => {
       }),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("card-risk")).not.toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole("button", { name: "Tentar de novo" }),
     );
@@ -154,7 +163,7 @@ describe("ManagerHomeScreen", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it("shows real revenue and overdue values while marking only risk as sample", async () => {
+  it("shows real revenue, overdue, and risk values without a sample risk notice", async () => {
     await renderOverview({
       weeklyRevenueCents: 18450000,
       previousWeeklyRevenueCents: 16113537,
@@ -174,7 +183,85 @@ describe("ManagerHomeScreen", () => {
         card(testID).queryByText("dados de exemplo"),
       ).not.toBeOnTheScreen();
     }
-    expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+    expect(
+      card("card-risk").queryByText("dados de exemplo"),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("shows the portal calculation date and provisional notice on the risk card", async () => {
+    await renderOverview({ isSample: false });
+
+    expect(card("card-risk").getByText("3 alto · 2 médio")).toBeOnTheScreen();
+    expect(
+      card("card-risk").getByText("calculado em 07/12/2026"),
+    ).toBeOnTheScreen();
+    expect(
+      card("card-risk").getByText("Nota provisória: dias sem comprar"),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("card-risk")).toHaveAccessibleName(
+      /Nota provisória: dias sem comprar/,
+    );
+  });
+
+  it("does not show the provisional notice when the model produced the score", async () => {
+    await renderOverview({
+      isSample: false,
+      riskCustomers: {
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "model",
+      },
+    });
+
+    expect(card("card-risk").getByText("9 alto · 14 médio")).toBeOnTheScreen();
+    expect(
+      card("card-risk").queryByText("Nota provisória: dias sem comprar"),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("keeps a pressable unavailable risk card when its request fails", async () => {
+    const onOpenRiskList = jest.fn();
+    await renderWithProviders(
+      <ManagerHomeScreen
+        overview={{
+          ...OVERVIEW,
+          isSample: false,
+          riskCustomers: null,
+        }}
+        onOpenRiskList={onOpenRiskList}
+      />,
+    );
+
+    const riskCard = screen.getByRole("button", {
+      name: /Risco de perda, —, não foi possível carregar/,
+    });
+    expect(within(riskCard).getByText("—")).toBeOnTheScreen();
+    expect(
+      within(riskCard).getByText("não foi possível carregar"),
+    ).toBeOnTheScreen();
+    await fireEvent.press(riskCard);
+    expect(onOpenRiskList).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows stored risk aggregates on the transport fallback and keeps the card pressable", async () => {
+    const onOpenRiskList = jest.fn();
+    await renderWithProviders(
+      <ManagerHomeScreen
+        storedFigures={storedFigures as unknown as StoredFigures}
+        onOpenRiskList={onOpenRiskList}
+      />,
+    );
+
+    const riskCard = screen.getByRole("button", {
+      name: /Risco de perda, 23 clientes, 9 alto · 14 médio, calculado em 07\/12\/2026, Nota provisória/,
+    });
+    expect(within(riskCard).getByText("9 alto · 14 médio")).toBeOnTheScreen();
+    expect(
+      within(riskCard).getByText("Nota provisória: dias sem comprar"),
+    ).toBeOnTheScreen();
+    await fireEvent.press(riskCard);
+    expect(onOpenRiskList).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -431,7 +518,14 @@ describe("ManagerHomeScreen", () => {
     });
 
     it("shows zeros when no customer is at risk", async () => {
-      await renderOverview({ riskCustomers: { high: 0, medium: 0 } });
+      await renderOverview({
+        riskCustomers: {
+          high: 0,
+          medium: 0,
+          scoredOn: "2026-12-07",
+          source: "model",
+        },
+      });
 
       expect(card("card-risk").getByText("0 alto · 0 médio")).toBeOnTheScreen();
     });
@@ -439,7 +533,7 @@ describe("ManagerHomeScreen", () => {
 
   describe("opening the risk list", () => {
     const RISK_SPOKEN =
-      "Risco de perda, 5 clientes, 3 alto · 2 médio, dados de exemplo";
+      "Risco de perda, 5 clientes, 3 alto · 2 médio, calculado em 07/12/2026, Nota provisória: dias sem comprar";
 
     it("makes the risk indicator a labeled button that opens the list", async () => {
       const onOpenRiskList = jest.fn();
@@ -494,28 +588,28 @@ describe("ManagerHomeScreen", () => {
   });
 
   describe("sample data and update time", () => {
-    it("shows only sample risk when opened without real data", async () => {
+    it("shows no risk card when opened without real or stored data", async () => {
       await renderWithProviders(<ManagerHomeScreen />);
 
       expect(screen.queryByTestId("card-revenue")).not.toBeOnTheScreen();
       expect(screen.queryByTestId("card-late")).not.toBeOnTheScreen();
-      expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+      expect(screen.queryByTestId("card-risk")).not.toBeOnTheScreen();
       expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
     });
 
-    it("marks every indicator as sample data", async () => {
+    it("marks financial indicators as sample while risk remains real", async () => {
       await renderOverview();
 
-      for (const testID of ["card-revenue", "card-late", "card-risk"]) {
+      for (const testID of ["card-revenue", "card-late"]) {
         expect(card(testID).getByText("dados de exemplo")).toBeOnTheScreen();
       }
+      expect(card("card-risk").queryByText("dados de exemplo")).toBeNull();
     });
 
-    it("marks only churn risk when numbers are real", async () => {
+    it("does not mark risk as sample when numbers are real", async () => {
       await renderOverview({ isSample: false });
 
-      expect(screen.getAllByText("dados de exemplo")).toHaveLength(1);
-      expect(card("card-risk").getByText("dados de exemplo")).toBeOnTheScreen();
+      expect(screen.queryAllByText("dados de exemplo")).toHaveLength(0);
     });
 
     it("shows when the numbers were obtained", async () => {
@@ -697,7 +791,7 @@ describe("ManagerHomeScreen", () => {
       ).toBeOnTheScreen();
       expect(
         screen.getByLabelText(
-          "Risco de perda, 5 clientes, 3 alto · 2 médio, dados de exemplo",
+          "Risco de perda, 5 clientes, 3 alto · 2 médio, calculado em 07/12/2026, Nota provisória: dias sem comprar",
         ),
       ).toBeOnTheScreen();
     });
@@ -796,7 +890,6 @@ describe("board layout of the overview summary", () => {
     expect(risk.getByText("Risco de perda")).toBeOnTheScreen();
     expect(risk.getByText("5 clientes")).toBeOnTheScreen();
     expect(risk.getByText("3 alto · 2 médio")).toBeOnTheScreen();
-    expect(risk.getByText("dados de exemplo")).toBeOnTheScreen();
 
     await fireEvent.press(risk.getByText("Ver lista"));
     expect(onOpenRiskList).toHaveBeenCalledTimes(1);
@@ -837,7 +930,8 @@ describe("opening the overdue list from the summary", () => {
     await renderWithProviders(
       <ManagerHomeScreen
         storedFigures={{
-          version: 2,
+          version: 3,
+          risk: null,
           week: OVERVIEW.week,
           weeklyRevenueCents: OVERVIEW.weeklyRevenueCents,
           previousWeeklyRevenueCents: OVERVIEW.previousWeeklyRevenueCents,
@@ -1005,7 +1099,8 @@ describe("revenue history in the summary", () => {
     await renderWithProviders(
       <ManagerHomeScreen
         storedFigures={{
-          version: 2,
+          version: 3,
+          risk: null,
           week: WEEK,
           weeklyRevenueCents: OVERVIEW.weeklyRevenueCents,
           previousWeeklyRevenueCents: OVERVIEW.previousWeeklyRevenueCents,
@@ -1159,7 +1254,8 @@ describe("weekly agenda on the overview", () => {
     await renderWithProviders(
       <ManagerHomeScreen
         storedFigures={{
-          version: 2,
+          version: 3,
+          risk: null,
           week: OVERVIEW.week,
           weeklyRevenueCents: OVERVIEW.weeklyRevenueCents,
           previousWeeklyRevenueCents: OVERVIEW.previousWeeklyRevenueCents,

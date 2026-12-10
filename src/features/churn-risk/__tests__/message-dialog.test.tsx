@@ -3,12 +3,14 @@ import { Linking, Share } from "react-native";
 import { fireEvent, renderWithProviders, screen, within } from "@test/render";
 
 import { ChurnRiskScreen } from "../index";
+import { sampleChurnRiskSource } from "../source";
 
 const groups = () => screen.getAllByTestId("seller-group");
 
 async function open() {
   await renderWithProviders(
     <ChurnRiskScreen
+      source={sampleChurnRiskSource}
       onBack={jest.fn()}
       onOpenExample={jest.fn()}
       managerName="Fernanda Lima"

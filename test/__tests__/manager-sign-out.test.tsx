@@ -9,7 +9,12 @@ import {
   resetLastFiguresForTests,
 } from "@/services/storage/last-figures";
 import { setConnection } from "@test/mocks/connection";
-import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
+import {
+  queueChurnRiskResponse,
+  queueDashboardResponses,
+  queueNoticeResponseOnce,
+  storedFigures,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { manualAsync } from "@test/mocks/manual-async";
 import {
@@ -73,6 +78,7 @@ async function openWithSavedManager() {
   session.value = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
   queueDashboardResponses(fetchMock);
+  queueNoticeResponseOnce(fetchMock);
   const app = await openApp();
   expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
@@ -80,8 +86,9 @@ async function openWithSavedManager() {
 }
 
 async function openRiskList() {
+  queueChurnRiskResponse(fetchMock);
   await fireEvent.press(screen.getByTestId("card-risk"));
-  expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+  expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
 }
 
 async function signInAgain() {
@@ -89,6 +96,7 @@ async function signInAgain() {
     jsonResponse({ token: newToken, user: manager }),
   );
   queueDashboardResponses(fetchMock);
+  queueNoticeResponseOnce(fetchMock);
   await fireEvent.changeText(screen.getByLabelText("E-mail"), manager.email);
   await fireEvent.changeText(
     screen.getByLabelText("Senha"),
@@ -147,7 +155,7 @@ function expectNoManagerContent() {
   expect(screen.queryByTestId("manager-home", hidden)).toBeNull();
   expect(screen.queryByText("Clientes em risco", hidden)).toBeNull();
   expect(screen.queryByText("Risco de perda", hidden)).toBeNull();
-  expect(screen.queryByText("Comercial Sobral S.A.", hidden)).toBeNull();
+  expect(screen.queryByText("Comercial Surubim", hidden)).toBeNull();
 }
 
 async function expectSignedOut(app: App) {
@@ -323,6 +331,7 @@ describe("manager sign-out", () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     const app = await openApp();
     expect(await screen.findByText(/184\.500/)).toBeOnTheScreen();
     clearToken.mockRejectedValue(new Error("Unable to delete"));
@@ -335,8 +344,10 @@ describe("manager sign-out", () => {
     expect(session.value).toBe("");
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       currentUserUrl,
+      `${env.apiBaseUrl}/api/v1/notices`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/weekly-revenue`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/overdue-customers`,
+      `${env.apiBaseUrl}/api/v1/churn-risk`,
       logoutUrl,
     ]);
     expect(currentUserRequests()).toHaveLength(1);
@@ -525,6 +536,7 @@ describe("a sign-out that cannot remove the token", () => {
       else {
         fetchMock.mockResolvedValueOnce(answer);
         queueDashboardResponses(fetchMock);
+        queueNoticeResponseOnce(fetchMock);
       }
 
       await openApp();
@@ -793,6 +805,7 @@ describe("dashboard requests crossing session cleanup", () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     const app = await openApp();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
     return app;

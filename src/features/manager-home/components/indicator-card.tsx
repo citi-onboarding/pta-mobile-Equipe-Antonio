@@ -22,6 +22,10 @@ export type IndicatorCardProps = {
   chart?: ReactNode;
   /** Link text shown when the card can be pressed. */
   action?: string;
+  /** A quiet line after the detail, such as when the figure was calculated. */
+  caption?: string;
+  /** A caution or availability note shown with an icon and included in its name. */
+  notice?: string;
   /** Makes the card a button; only the risk indicator has one today. */
   onPress?: () => void;
   /** What pressing the card does, read after its label. */
@@ -64,11 +68,20 @@ export function IndicatorCard({
   detailMark,
   chart,
   action,
+  caption,
+  notice,
   onPress,
   accessibilityHint,
   children,
 }: IndicatorCardProps) {
-  const spoken = [title, value, detail, isSample ? SAMPLE_NOTICE : undefined]
+  const spoken = [
+    title,
+    value,
+    detail,
+    caption,
+    notice,
+    isSample ? SAMPLE_NOTICE : undefined,
+  ]
     .filter(Boolean)
     .join(", ");
   const look = VARIANTS[variant];
@@ -113,7 +126,21 @@ export function IndicatorCard({
           </Text>
         </View>
       ) : null}
+      {caption ? (
+        <Text
+          className="font-medium text-[13px] leading-[18px] text-ink-muted"
+          style={styles.numbers}
+        >
+          {caption}
+        </Text>
+      ) : null}
       {chart}
+      {notice ? (
+        <View className="flex-row items-center gap-2">
+          <StatusIcon tone="warn" />
+          <Text className="shrink font-medium text-sm text-warn">{notice}</Text>
+        </View>
+      ) : null}
       {isSample ? (
         <View className="flex-row items-center gap-2">
           <StatusIcon tone="warn" />

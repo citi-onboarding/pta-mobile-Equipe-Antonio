@@ -1,9 +1,18 @@
+import type { ChurnRiskSummary } from "@/services/churn-risk/summary";
+
+export type ManagerRiskCustomers = {
+  high: number;
+  medium: number;
+  scoredOn: string;
+  source: ChurnRiskSummary["source"];
+};
+
 /** A Monday-to-Sunday week as calendar dates, "YYYY-MM-DD" (design D8). */
 export type Week = { start: string; end: string };
 
 /**
  * The manager's weekly overview built from the portal API readings. Money is
- * in integer cents (RN-13); only churn risk remains illustrative.
+ * in integer cents (RN-13); risk aggregates come from the same portal reading.
  */
 export type ManagerBreakdowns = {
   bySeller: {
@@ -50,7 +59,7 @@ export type ManagerOverview = Partial<ManagerBreakdowns> & {
   /** Customers with at least one overdue receivable today, and the overdue total. */
   lateCustomers: { count: number; overdueCents: number };
   /** Active customers at high and at medium churn risk today (RN-18, RN-20). */
-  riskCustomers: { high: number; medium: number };
+  riskCustomers: ManagerRiskCustomers | null;
   /** When these numbers were obtained. */
   updatedAt: Date;
   /** Historical presentational fixture support; the live adapter always sets false. */

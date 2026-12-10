@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -16,26 +17,22 @@ import type { StoredFigures } from "@/services/storage/last-figures";
 
 import { useWeeklyAgenda } from "../hooks/use-weekly-agenda";
 import { overdueAges } from "../overdue-ages";
-import { getSampleRiskCustomers } from "../sample-data";
-import { formatCurrency } from "@/shared/utils";
+import { describeUpdateTime, formatCurrency } from "@/shared/utils";
 
 import { formatIsoDayMonth } from "../closed-week";
 import {
-  countCustomers,
   describeOpenSubjects,
   describeToday,
   describeWeeklySummary,
   greetingFor,
 } from "../summary-text";
 import type { ManagerOverview } from "../types";
-import { describeUpdateTime } from "../update-time";
 import { describeWeekChange } from "../week-comparison";
 import { AgeBar } from "./age-bar";
-import { IndicatorCard } from "./indicator-card";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
 import { RevenueHistory } from "./revenue-history";
-import { RiskDots } from "./risk-dots";
+import { RiskCard } from "./risk-card";
 import { SummaryPreview } from "./summary-preview";
 import { SyncLine } from "./sync-line";
 import { type BoxKey, WeekDetails } from "./week-details";
@@ -51,6 +48,7 @@ export type ManagerHomeScreenProps = {
   onRetry?: () => void;
   onRefresh?: () => void;
   onOpenRiskList?: () => void;
+  noticesShortcut?: ReactNode;
 };
 
 /** The screen renders a complete API pair and forwards user intent. */
@@ -64,10 +62,10 @@ export function ManagerHomeScreen({
   onRetry,
   onRefresh,
   onOpenRiskList,
+  noticesShortcut,
 }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
-  const riskCustomers = overview?.riskCustomers ?? getSampleRiskCustomers();
   const today = now ?? new Date();
   const [openedBox, setOpenedBox] = useState<BoxKey | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -132,6 +130,7 @@ export function ManagerHomeScreen({
         ) : isOnline === false && overview ? (
           <OfflineNotice />
         ) : null}
+        {noticesShortcut}
         {loading && !overview && !storedFigures ? (
           <View className="flex-row items-center gap-2 py-4">
             <ActivityIndicator />
@@ -195,25 +194,10 @@ export function ManagerHomeScreen({
             overview && !storedFigures ? () => setSummaryOpen(true) : undefined
           }
         >
-          {!storedFigures ? (
-            <IndicatorCard
-              testID="card-risk"
-              title="Risco de perda"
-              value={countCustomers(riskCustomers.high + riskCustomers.medium)}
-              detail={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
-              chart={
-                <RiskDots
-                  high={riskCustomers.high}
-                  medium={riskCustomers.medium}
-                />
-              }
-              isSample
-              action="Ver lista"
-              onPress={onOpenRiskList}
-              accessibilityHint={
-                onOpenRiskList ? "abre a lista de clientes em risco" : undefined
-              }
-            />
+          {overview ? (
+            <RiskCard risk={overview.riskCustomers} onPress={onOpenRiskList} />
+          ) : storedFigures?.risk ? (
+            <RiskCard risk={storedFigures.risk} onPress={onOpenRiskList} />
           ) : null}
         </OverviewIndicators>
         {overview ? (

@@ -13,14 +13,20 @@ const OVERVIEW: ManagerOverview = {
   weeklyRevenueCents: 4825000,
   previousWeeklyRevenueCents: 4308036,
   lateCustomers: { count: 6, overdueCents: 1850050 },
-  riskCustomers: { high: 3, medium: 2 },
+  riskCustomers: {
+    high: 3,
+    medium: 2,
+    scoredOn: "2026-12-07",
+    source: "model" as const,
+  },
   updatedAt: new Date(2026, 10, 24, 14, 32),
   isSample: true,
   week: { start: "2026-11-16", end: "2026-11-22" },
 };
 
 const RETAINED = {
-  version: 2,
+  version: 3,
+  risk: null,
   week: OVERVIEW.week,
   weeklyRevenueCents: OVERVIEW.weeklyRevenueCents,
   previousWeeklyRevenueCents: OVERVIEW.previousWeeklyRevenueCents,
@@ -196,7 +202,14 @@ describe("dots of the at-risk customers", () => {
   });
 
   it("draws no dot when no customer is at risk", async () => {
-    await renderOverview({ riskCustomers: { high: 0, medium: 0 } });
+    await renderOverview({
+      riskCustomers: {
+        high: 0,
+        medium: 0,
+        scoredOn: "2026-12-07",
+        source: "model" as const,
+      },
+    });
 
     expect(screen.queryByTestId("risk-dot-high", HIDDEN)).not.toBeOnTheScreen();
     expect(

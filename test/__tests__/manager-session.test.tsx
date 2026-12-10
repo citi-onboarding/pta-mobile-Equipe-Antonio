@@ -11,7 +11,12 @@ import {
 } from "@/services/storage/last-figures";
 import { trackAppState } from "@test/mocks/app-state";
 import { setConnection } from "@test/mocks/connection";
-import { queueDashboardResponses, storedFigures } from "@test/mocks/dashboard";
+import {
+  queueChurnRiskResponse,
+  queueDashboardResponses,
+  queueNoticeResponseOnce,
+  storedFigures,
+} from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { manualAsync } from "@test/mocks/manual-async";
 import { figuresKey, mockSecureStore } from "@test/mocks/secure-store";
@@ -89,6 +94,7 @@ async function openWithSavedManager(customerCount = 1) {
   session.value = sessionToken;
   fetchMock.mockResolvedValueOnce(jsonResponse(manager));
   queueDashboardResponses(fetchMock, customerCount);
+  queueNoticeResponseOnce(fetchMock);
 
   const app = await openApp();
   await waitFor(() =>
@@ -136,11 +142,12 @@ describe("manager session restoration", () => {
       }),
     );
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     await act(async () => resolveValidation(jsonResponse(manager)));
 
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     // The first test of the file also pays for loading every route.
   }, 60_000);
 
@@ -149,12 +156,13 @@ describe("manager session restoration", () => {
     await initial.unmount();
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
 
     await openApp();
 
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     for (const [url, options] of fetchMock.mock.calls.filter(
       ([url]) => url === currentUserUrl,
     )) {
@@ -195,7 +203,7 @@ describe("manager session restoration", () => {
   });
 
   it("keeps manager access closed after a failed save, then allows retry", async () => {
-    fetchMock.mockResolvedValue(
+    fetchMock.mockResolvedValueOnce(
       jsonResponse({ token: sessionToken, user: manager }),
     );
     writeToken.mockRejectedValueOnce(
@@ -209,6 +217,10 @@ describe("manager session restoration", () => {
     await expectSignedOut(app);
     expect(session.value).toBeNull();
 
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ token: sessionToken, user: manager }),
+    );
+    queueDashboardResponses(fetchMock);
     await submitManagerCredentials();
 
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
@@ -228,6 +240,7 @@ describe("manager session restoration", () => {
     setConnection(true);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     await fireEvent.press(
       screen.getByRole("button", { name: "Tentar novamente" }),
     );
@@ -235,7 +248,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("revalidates on reconnect and clears a token the API rejects", async () => {
@@ -277,6 +290,7 @@ describe("manager session restoration", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     queueDashboardResponses(fetchMock);
+    queueNoticeResponseOnce(fetchMock);
     await act(async () =>
       rejectOfflineRequest(new TypeError("Connection lost during the request")),
     );
@@ -284,7 +298,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(clearToken).not.toHaveBeenCalled();
   });
 
@@ -304,7 +318,7 @@ describe("manager session restoration", () => {
     expect(screen.getByText(/Atualizado às/i)).toHaveTextContent(
       originalTimestamp,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(app.pathname()).toBe("/");
   });
 
@@ -327,7 +341,7 @@ describe("authenticated transport and expiry", () => {
     await httpClient.get("https://other.example.test/data");
 
     expect(fetchMock).toHaveBeenNthCalledWith(
-      4,
+      6,
       `${env.apiBaseUrl}/api/v1/manager-data`,
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -335,7 +349,7 @@ describe("authenticated transport and expiry", () => {
         }),
       }),
     );
-    const [, externalRequest] = fetchMock.mock.calls[4];
+    const [, externalRequest] = fetchMock.mock.calls[6];
     expect(externalRequest.headers).not.toHaveProperty("Authorization");
   });
 
@@ -355,7 +369,7 @@ describe("authenticated transport and expiry", () => {
 
     await app.unmount();
     await expectSignedOut(await openApp());
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it("revalidates on foreground entry and clears an expired session", async () => {
@@ -373,7 +387,7 @@ describe("authenticated transport and expiry", () => {
     });
 
     await expectSignedOut(app);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(session.value).toBeNull();
   });
 
@@ -390,8 +404,8 @@ describe("authenticated transport and expiry", () => {
     await expectSignedOut(app);
     expect(session.value).toBeNull();
     expect(screen.queryByText("R$ 184.500,00")).toBeNull();
-    // The session check and one dashboard pair, both answered with 401.
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    // The session check, notice read, and dashboard readings, all answered with 401.
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     expect(
       fetchMock.mock.calls
         .slice(3)
@@ -401,6 +415,7 @@ describe("authenticated transport and expiry", () => {
         "/v1/auth/me",
         "/v1/sales-dashboard/weekly-revenue",
         "/v1/sales-dashboard/overdue-customers",
+        "/v1/churn-risk",
       ]),
     );
   });
@@ -421,8 +436,21 @@ describe("authenticated transport and expiry", () => {
 
   it("drops the open list when the session expires and starts again at home", async () => {
     const app = await openWithSavedManager();
+    queueChurnRiskResponse(fetchMock, [
+      {
+        customerCode: "C-001",
+        companyName: "Comercial Surubim",
+        seller: "Patrícia",
+        segment: "varejo",
+        band: "high",
+        mainReason: "comprou menos",
+        lastPurchaseOn: null,
+        revenue12mCents: 10000,
+        contactedAt: null,
+      },
+    ]);
     await fireEvent.press(screen.getByTestId("card-risk"));
-    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
     await act(async () => {
@@ -432,7 +460,7 @@ describe("authenticated transport and expiry", () => {
     });
     await expectSignedOut(app);
     expect(
-      screen.queryByText("Comercial Sobral S.A.", {
+      screen.queryByText("Comercial Surubim", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -443,12 +471,13 @@ describe("authenticated transport and expiry", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ token: "new-manager-token", user: manager }),
     );
+    queueDashboardResponses(fetchMock);
     await submitManagerCredentials();
 
     expect(await screen.findByTestId("card-risk")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(
-      screen.queryByText("Comercial Sobral S.A.", {
+      screen.queryByText("Comercial Surubim", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -477,6 +506,7 @@ describe("authenticated transport and expiry", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ token: "new-manager-token", user: manager }),
     );
+    queueDashboardResponses(fetchMock);
     await submitManagerCredentials();
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
 
@@ -693,6 +723,7 @@ describe("dashboard reading retention", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ token: sessionToken, user: manager }),
     );
+    queueNoticeResponseOnce(fetchMock);
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         week: storedFigures.week,
@@ -734,6 +765,27 @@ describe("dashboard reading retention", () => {
         ],
       }),
     );
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        asOf: "2026-12-07",
+        source: "days_rule",
+        scoredOn: "2026-12-07",
+        counts: { high: 9, medium: 14 },
+        customers: [
+          {
+            customerCode: "PRIVATE-RISK-CODE",
+            companyName: "Private Risk Company",
+            seller: "Private Seller",
+            segment: "varejo",
+            band: "high",
+            mainReason: "comprou menos",
+            lastPurchaseOn: null,
+            revenue12mCents: 10000,
+            contactedAt: null,
+          },
+        ],
+      }),
+    );
 
     await submitManagerCredentials();
 
@@ -743,11 +795,17 @@ describe("dashboard reading retention", () => {
     expect(JSON.parse(raw)).toEqual({
       ...storedFigures,
       lateCustomers: { count: 1, overdueCents: 10000 },
+      risk: {
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "days_rule",
+      },
       fetchedAt: fetchedAt.toISOString(),
       sessionActiveAt: fetchedAt.toISOString(),
     });
     expect(raw).not.toMatch(
-      /PRIVATE-CUSTOMER-CODE|Private Company|Private Seller|"PE"|987654321/,
+      /PRIVATE-CUSTOMER-CODE|PRIVATE-RISK-CODE|Private Company|Private Risk Company|Private Seller|"PE"|987654321/,
     );
   });
 });
@@ -799,8 +857,16 @@ describe("offline aggregate presentation", () => {
       expect(
         screen.queryByText(/16h00|atualizado|dados de exemplo/i),
       ).toBeNull();
-      expect(screen.queryByText("Risco de perda")).toBeNull();
-      expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
+      expect(screen.getByTestId("card-risk")).toBeOnTheScreen();
+      expect(screen.getByText("9 alto · 14 médio")).toBeOnTheScreen();
+      expect(screen.getByText("calculado em 07/12/2026")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Nota provisória: dias sem comprar"),
+      ).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("button", { name: /Risco de perda/ }),
+      ).toBeNull();
+      expect(screen.queryByText("Comercial Surubim")).toBeNull();
       expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(session.value).toBe(sessionToken);
@@ -822,14 +888,36 @@ describe("offline aggregate presentation", () => {
       expect(await screen.findByText(notice)).toBeOnTheScreen();
 
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
-      if (path === "/") queueDashboardResponses(fetchMock);
+      if (path === "/") {
+        queueDashboardResponses(fetchMock);
+        queueNoticeResponseOnce(fetchMock);
+      } else
+        fetchMock.mockResolvedValueOnce(
+          jsonResponse({
+            asOf: "2026-12-07",
+            source: "model",
+            scoredOn: "2026-12-07",
+            counts: { high: 1, medium: 0 },
+            customers: [
+              {
+                customerCode: "C-001",
+                companyName: "Comercial Surubim",
+                seller: "Patrícia",
+                segment: "varejo",
+                band: "high",
+                mainReason: "comprou menos",
+                lastPurchaseOn: null,
+                revenue12mCents: 10000,
+                contactedAt: null,
+              },
+            ],
+          }),
+        );
       await act(async () => setOnline(true));
       if (path === "/") {
         expect(await screen.findByTestId("manager-home")).toBeOnTheScreen();
       } else {
-        expect(
-          await screen.findByText("Comercial Sobral S.A."),
-        ).toBeOnTheScreen();
+        expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
       }
       expect(screen.queryByText(notice)).toBeNull();
     },
@@ -911,6 +999,7 @@ describe("offline aggregate presentation", () => {
         weeklyRevenueCents: 1000000,
       });
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+      queueNoticeResponseOnce(fetchMock);
       if (timeout) {
         fetchMock.mockImplementationOnce(
           (_url, options: RequestInit) =>
@@ -933,6 +1022,7 @@ describe("offline aggregate presentation", () => {
       fetchMock.mockResolvedValueOnce(
         jsonResponse({ asOf: "2026-11-30", customers: [] }),
       );
+      queueChurnRiskResponse(fetchMock);
       await openApp();
       if (timeout) await act(async () => jest.advanceTimersByTimeAsync(15000));
 
@@ -995,22 +1085,25 @@ describe("offline aggregate presentation", () => {
       figures.value = JSON.stringify(localReading);
       const setOnline = observeConnection();
       fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+      queueNoticeResponseOnce(fetchMock);
       fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
       fetchMock.mockResolvedValueOnce(
         jsonResponse({ asOf: "2026-11-30", customers: [] }),
       );
+      queueChurnRiskResponse(fetchMock);
       await openApp();
       expect(await screen.findByText(notice)).toBeOnTheScreen();
 
       await act(async () => setOnline(false));
       await act(async () => setOnline(true));
       expect(screen.getByText(notice)).toBeOnTheScreen();
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
 
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { status }));
       fetchMock.mockResolvedValueOnce(
         jsonResponse({ asOf: "2026-11-30", customers: [] }),
       );
+      queueChurnRiskResponse(fetchMock);
       await fireEvent.press(
         screen.getByRole("button", { name: "Tentar de novo" }),
       );
@@ -1027,10 +1120,12 @@ describe("offline aggregate presentation", () => {
   it("keeps the ordinary dashboard error when the transport fails with no saved reading (T04)", async () => {
     session.value = sessionToken;
     fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    queueNoticeResponseOnce(fetchMock);
     fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ asOf: "2026-11-30", customers: [] }),
     );
+    queueChurnRiskResponse(fetchMock);
     await openApp();
 
     expect(

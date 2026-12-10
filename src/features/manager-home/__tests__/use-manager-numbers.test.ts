@@ -34,6 +34,25 @@ const overdue = (count: number) => ({
     receivables: [],
   })),
 });
+const churnRisk = {
+  asOf: "2026-12-07",
+  source: "days_rule",
+  scoredOn: "2026-12-07",
+  counts: { high: 9, medium: 14 },
+  customers: [
+    {
+      customerCode: "PRIVATE-CUSTOMER-CODE",
+      companyName: "Private Company",
+      seller: "Private Seller",
+      segment: "varejo",
+      band: "high",
+      mainReason: "comprou menos",
+      lastPurchaseOn: null,
+      revenue12mCents: 10000,
+      contactedAt: null,
+    },
+  ],
+};
 const onUnauthorized = jest.fn();
 let unbind: (() => void) | undefined;
 beforeEach(() => {
@@ -42,7 +61,7 @@ beforeEach(() => {
 afterEach(() => unbind?.());
 
 describe("useManagerNumbers", () => {
-  it("loads both real readings on mount", async () => {
+  it("loads real readings on mount", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(18450000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(12)));
     const { result } = await renderHook(() => useManagerNumbers());
@@ -54,7 +73,48 @@ describe("useManagerNumbers", () => {
       });
     });
     expect(result.current.loading).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("saves only the risk aggregates and never the customer records", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(18450000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(12)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
+    const { result } = await renderHook(() => useManagerNumbers());
+
+    await waitFor(() =>
+      expect(result.current.numbers?.riskCustomers).toEqual({
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "days_rule",
+      }),
+    );
+    await waitFor(() => expect(figures.value).not.toBeNull());
+
+    const raw = figures.value as string;
+    expect(JSON.parse(raw)).toMatchObject({
+      risk: {
+        high: 9,
+        medium: 14,
+        scoredOn: "2026-12-07",
+        source: "days_rule",
+      },
+    });
+    expect(raw).not.toMatch(
+      /PRIVATE-CUSTOMER-CODE|Private Company|Private Seller/,
+    );
+  });
+
+  it("stores null risk when its request fails", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly(18450000)));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue(12)));
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await renderHook(() => useManagerNumbers());
+
+    await waitFor(() => expect(figures.value).not.toBeNull());
+
+    expect(JSON.parse(figures.value as string)).toHaveProperty("risk", null);
   });
 
   it("keeps the complete prior pair and time when refresh fails, then retries", async () => {
@@ -83,7 +143,7 @@ describe("useManagerNumbers", () => {
       expect(result.current.numbers?.lateCustomers.count).toBe(2),
     );
     expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000);
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 
   it("shows an initial error without any real value", async () => {
@@ -110,7 +170,7 @@ describe("useManagerNumbers", () => {
         }),
     );
     const { result } = await renderHook(() => useManagerNumbers());
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
 
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
@@ -270,7 +330,7 @@ describe("retained dashboard readings", () => {
 
       await waitFor(() => expect(figures.value).not.toBeNull());
       expect(JSON.parse(figures.value as string)).toMatchObject({
-        version: 2,
+        version: 3,
         sessionActiveAt: startedAt.toISOString(),
         fetchedAt: answeredAt.toISOString(),
       });
@@ -317,7 +377,7 @@ describe("return to the app", () => {
     await waitFor(() =>
       expect(hook.result.current.numbers?.weeklyRevenueCents).toBe(1000000),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     const returnToApp = () =>
       act(async () => {
         appState.emit("background");
@@ -348,7 +408,7 @@ describe("return to the app", () => {
         lateCustomers: { count: 2 },
       }),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(result.current.numbers?.updatedAt).not.toBe(firstTime);
     expect(result.current.error).toBeNull();
   });
@@ -371,7 +431,7 @@ describe("return to the app", () => {
       appState.emit("background");
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([
@@ -387,7 +447,7 @@ describe("return to the app", () => {
 
       await returnToApp();
 
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
       expect(result.current.numbers).toBe(previous);
       expect(result.current.refreshing).toBe(false);
     },
@@ -400,7 +460,7 @@ describe("return to the app", () => {
     await returnToApp();
     await returnToApp();
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     await act(async () => {
       response.call(0).resolve(jsonResponse(weekly(2000000)));
       response.call(1).resolve(jsonResponse(overdue(2)));
@@ -427,7 +487,7 @@ describe("return to the app", () => {
     await waitFor(() =>
       expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 
   it("reads on the next return after a reading that got 401", async () => {
@@ -437,7 +497,7 @@ describe("return to the app", () => {
 
     await returnToApp();
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
 
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(3)));
@@ -446,14 +506,14 @@ describe("return to the app", () => {
     await waitFor(() =>
       expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 
   it("reads on the next return after a pull to refresh replaced the reading in flight", async () => {
     const { result, returnToApp } = await loadFirstPair();
     const replaced = pendingPair();
     await returnToApp();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
 
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(2000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(2)));
@@ -468,7 +528,7 @@ describe("return to the app", () => {
     await waitFor(() =>
       expect(result.current.numbers?.weeklyRevenueCents).toBe(2000000),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
 
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly(3000000)));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue(3)));
@@ -477,7 +537,7 @@ describe("return to the app", () => {
     await waitFor(() =>
       expect(result.current.numbers?.weeklyRevenueCents).toBe(3000000),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
   });
 
   it("replaces saved numbers on display when the app returns with a connection", async () => {
