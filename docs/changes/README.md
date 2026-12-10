@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                        | Status      | Related ADRs                                            |
 | --------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------- |
+| [auth-production-api-address](auth-production-api-address.md)   | Require an HTTPS API address in production                   | in-progress | —                                                       |
 | [churn-risk-portal-data](churn-risk-portal-data.md)             | Real churn-risk customers in the manager app                 | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md)       |
 | [notices](notices.md)                                           | Notices in the manager app                                   | in-progress | —                                                       |
 | [manager-mobile-redesign](manager-mobile-redesign.md)           | Adapt the eight mobile manager views                         | in-progress | [ADR-0005](../adr/0005-mobile-appearance-preference.md) |
