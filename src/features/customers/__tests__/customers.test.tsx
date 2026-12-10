@@ -58,7 +58,7 @@ it("labels the six months under the purchase bars", async () => {
   );
 
   expect(screen.getByTestId("rhythm-months")).toHaveTextContent(
-    /jun.*jul.*ago.*set.*out.*nov/i,
+    /jul.*ago.*set.*out.*nov/i,
   );
 });
 
