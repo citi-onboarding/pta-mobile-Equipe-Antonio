@@ -258,3 +258,12 @@ Each of the 13 bars of the revenue chart SHALL be a button named by its week and
 
 - **WHEN** the chart opens
 - **THEN** the last closed week is chosen and compared with the week before it
+
+### Requirement: Menu drawer follows the web sidebar
+
+The menu drawer SHALL use the same icons as the web sidebar for the destinations it shares, mark the current destination with the accent edge and a stronger icon and label, offer the three appearances as icon-only buttons that keep their names for assistive technology, and show the account with its initial in a circle. The visible “TEMA” caption SHALL be dropped, with the group still named “Tema” for assistive technology.
+
+#### Scenario: Opening the menu
+
+- **WHEN** the menu opens
+- **THEN** each destination shows the web's icon and the current one is highlighted with the accent edge

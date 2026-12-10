@@ -40,32 +40,32 @@ const destinations = [
   {
     label: "Painel",
     href: "/",
-    icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    icon: "M3 3v16a2 2 0 0 0 2 2h16 M18 17V9 M13 17V5 M8 17v-3",
   },
   {
     label: "Pedidos",
     href: "/pedidos",
-    icon: "M4 4h16v16H4z M7 8h10m-10 4h10m-10 4h6",
+    icon: "M8 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12",
   },
   {
     label: "Clientes",
     href: "/clientes",
-    icon: "M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4 21v-2a8 6 0 0 1 16 0v2",
+    icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
   },
   {
     label: "Clientes em risco",
     href: "/churn-risk",
-    icon: "M12 3 2 20h20L12 3z M12 9v5m0 2v1",
+    icon: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
   },
   {
     label: "Triagem",
     href: "/triagem",
-    icon: "M4 4h16v16H4z M7 8h10m-10 4h10m-10 4h6",
+    icon: "M22 12h-6l-2 3h-4l-2-3H2 M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
   },
   {
     label: "Contratos",
     href: "/contratos",
-    icon: "M5 3h14v18H5z M8 8h8m-8 4h8m-8 4h5",
+    icon: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M10 9H8 M16 13H8 M16 17H8",
   },
 ] as const;
 // Destinations whose content is entirely illustrative today. The overview shows
@@ -98,13 +98,13 @@ function focusControl(control: ComponentRef<typeof View> | null) {
   }
 }
 
-function MenuIcon({ path }: { path: string }) {
-  const { inkMuted } = useTokens();
+function MenuIcon({ path, active }: { path: string; active?: boolean }) {
+  const { inkMuted, ink } = useTokens();
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
       <Path
         d={path}
-        stroke={inkMuted}
+        stroke={active ? ink : inkMuted}
         strokeWidth={1.6}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -347,7 +347,7 @@ export function ManagerShell({
                     else router.push(href);
                   }}
                 >
-                  <MenuIcon path={icon} />
+                  <MenuIcon path={icon} active={route === href} />
                   <Text
                     className={
                       route === href ? "font-display text-ink" : labelStyle
@@ -359,15 +359,6 @@ export function ManagerShell({
                 </Pressable>
               ))}
               <View className="mt-auto gap-2 border-t border-line px-1 pt-3">
-                <Text
-                  className={labelStyle}
-                  style={{
-                    fontSize: shell.labelSize,
-                    letterSpacing: shell.tracking,
-                  }}
-                >
-                  TEMA
-                </Text>
                 <View
                   accessibilityRole="radiogroup"
                   accessibilityLabel="Tema"
@@ -383,19 +374,13 @@ export function ManagerShell({
                       aria-checked={preference === value}
                       className={
                         preference === value
-                          ? "min-h-12 flex-1 items-center justify-center bg-surface-alt"
-                          : "min-h-12 flex-1 items-center justify-center"
+                          ? "min-h-11 flex-1 items-center justify-center bg-surface-alt"
+                          : "min-h-11 flex-1 items-center justify-center"
                       }
                       style={{ borderRadius: shell.rowRadius }}
                       onPress={() => select(value)}
                     >
-                      <MenuIcon path={icon} />
-                      <Text
-                        className={labelStyle}
-                        style={{ fontSize: shell.labelSize }}
-                      >
-                        {label}
-                      </Text>
+                      <MenuIcon path={icon} active={preference === value} />
                     </Pressable>
                   ))}
                 </View>
@@ -407,7 +392,12 @@ export function ManagerShell({
                   className="min-h-12 flex-row items-center gap-3 px-2"
                   onPress={() => setAccountExpanded(!accountExpanded)}
                 >
-                  <MenuIcon path="M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4 21v-2a8 6 0 0 1 16 0v2" />
+                  <View
+                    className="shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised"
+                    style={{ width: 36, height: 36 }}
+                  >
+                    <Text className="font-display text-sm text-azul">G</Text>
+                  </View>
                   <Text
                     className="flex-1 font-display text-ink"
                     style={{ fontSize: shell.accountSize }}
