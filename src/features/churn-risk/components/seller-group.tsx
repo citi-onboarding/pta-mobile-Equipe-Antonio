@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { Button, cardClassName } from "@/shared/components";
 
 import type { ListedRecord } from "../types";
-import { RiskBandBadge } from "./risk-band-badge";
+import { bandName, RiskBandBadge } from "./risk-band-badge";
 import { messageToSeller } from "../message-to-seller";
 import { MessageDialog } from "./message-dialog";
 import { typography } from "./typography";
@@ -35,7 +35,7 @@ const actionText = (seller: string, count: number) =>
 
 /**
  * One seller's customers at risk: who they are, why, and the message to
- * the seller, reviewed in a dialog. Each row opens the customer's record.
+ * the seller, reviewed in a dialog. Each row opens the customer's record when there is one.
  */
 export function SellerGroup({
   group,
@@ -77,29 +77,49 @@ export function SellerGroup({
           </Text>
         </View>
       </View>
-      {records.map((record) => (
-        <Pressable
-          key={record.customer.id}
-          testID="churn-risk-row"
-          accessibilityRole="button"
-          accessibilityLabel={`Ver ficha de ${record.customer.name}`}
-          onPress={() => onOpenExample?.(record.customer.id)}
-          className="gap-1 border-l-2 border-l-azul bg-surface px-3 py-2.5 active:bg-surface-alt"
-        >
-          <View className="flex-row items-start justify-between gap-3">
-            <Text className="min-w-0 flex-1 font-display-semibold text-base text-ink">
-              {record.customer.name}
+      {records.map((record) => {
+        const content = (
+          <>
+            <View className="flex-row items-start justify-between gap-3">
+              <Text className="min-w-0 flex-1 font-display-semibold text-base text-ink">
+                {record.customer.name}
+              </Text>
+              <RiskBandBadge band={record.band} />
+            </View>
+            <Text
+              className="font-sans text-sm text-ink-muted"
+              style={typography.numbers}
+            >
+              {record.reason}
             </Text>
-            <RiskBandBadge band={record.band} />
-          </View>
-          <Text
-            className="font-sans text-sm text-ink-muted"
-            style={typography.numbers}
+          </>
+        );
+        const rowClass =
+          "gap-1 border-l-2 border-l-azul bg-surface px-3 py-2.5";
+        // Without a customer record to open, the row is plain text.
+        return onOpenExample ? (
+          <Pressable
+            key={record.customer.id}
+            testID="churn-risk-row"
+            accessibilityRole="button"
+            accessibilityLabel={`Ver ficha de ${record.customer.name}`}
+            onPress={() => onOpenExample(record.customer.id)}
+            className={`${rowClass} active:bg-surface-alt`}
           >
-            {record.reason}
-          </Text>
-        </Pressable>
-      ))}
+            {content}
+          </Pressable>
+        ) : (
+          <View
+            key={record.customer.id}
+            testID="churn-risk-row"
+            accessible
+            accessibilityLabel={`${record.customer.name}, risco ${bandName(record.band)}, ${record.reason}`}
+            className={rowClass}
+          >
+            {content}
+          </View>
+        );
+      })}
       <Button
         label={actionText(seller, records.length)}
         accessibilityLabel={actionText(seller, records.length)}

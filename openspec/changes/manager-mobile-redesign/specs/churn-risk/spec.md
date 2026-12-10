@@ -9,14 +9,19 @@ The manager SHALL be able to filter by band and seller, inspect an illustrative 
 - **WHEN** a manager chooses a band and opens an illustrative row
 - **THEN** the list limits results to the band and the record detail is identified as Dados de exemplo
 
-### Requirement: Board layout of the example at-risk list
+### Requirement: Board layout of the at-risk list
 
-While the list shows example records, it SHALL summarize them in one line with the total, the high and medium counts, the calculation date and that the rule is provisional. It SHALL choose the risk band in one segmented control and SHALL group the customers by seller, each group saying how many customers are off rhythm, or list them all in one flat list when asked. Each seller group SHALL offer to talk to the seller about those customers, showing the message and saying that nothing is sent. Each customer row SHALL open the customer's record. Real records keep the flat list.
+The list SHALL use this board layout for both portal and example records. It SHALL summarize them in one line with the total and the high and medium counts, taken from the portal summary when there is one; for example records it SHALL also say the calculation date and that the rule is provisional. It SHALL choose the risk band in one segmented control and SHALL group the customers by seller, each group saying how many customers are off rhythm, or list them all in one flat list when asked. Each seller group SHALL offer to talk to the seller about those customers, showing the message and saying that nothing is sent. Each customer row of example records SHALL open the customer's record; a portal row has no record to open yet and is not pressable. The loading, error and offline states, the portal calculation date and the provisional-rule notice are kept, and “dados de exemplo” appears only for example records.
 
 #### Scenario: Summary line
 
 - **WHEN** the example list opens
 - **THEN** one line reads the total, “8 alto · 6 médio”, the calculation date and “por regra provisória”
+
+#### Scenario: Portal records
+
+- **WHEN** the list opens with portal records
+- **THEN** the same board shows them grouped by seller, with the summary counts, without “dados de exemplo” and with non-pressable rows
 
 #### Scenario: Grouping by seller
 
@@ -28,9 +33,14 @@ While the list shows example records, it SHALL summarize them in one line with t
 - **WHEN** the manager presses “Falar com” a seller
 - **THEN** the message is shown with “Demonstração: nada é enviado.” and a second press closes it
 
-### Requirement: Revenue blocks and seller filter on the example list
+### Requirement: Revenue blocks and seller filter
 
-While the list shows example records, it SHALL sort the customers from the highest to the lowest revenue in the last 12 months and SHALL show, above the filters, the revenue already forwarded to the sellers out of the total, with one block per customer as wide as its revenue. A high-risk block SHALL be light blue with a glow and a medium-risk block muted blue; a block SHALL carry a bolt once the manager has opened the message to that customer's seller. A legend SHALL explain the blocks, and the bar SHALL be read aloud as a count by band, never by color alone. The seller SHALL be chosen in a select, “Todos os vendedores” by default, and a counter SHALL say how many customers the filters leave. Each band chip SHALL read “Risco alto” or “Risco médio”.
+When the records carry their 12-month revenue, the list SHALL sort the customers from the highest to the lowest revenue in the last 12 months and SHALL show, above the filters, the revenue already forwarded to the sellers out of the total, with one block per customer as wide as its revenue. A high-risk block SHALL be light blue with a glow and a medium-risk block muted blue; a block SHALL carry a bolt once the manager has opened the message to that customer's seller. A legend SHALL explain the blocks, and the bar SHALL be read aloud as a count by band, never by color alone. The seller SHALL be chosen in a select, “Todos os vendedores” by default, and a counter SHALL say how many customers the filters leave. Each band chip SHALL read “Risco alto” or “Risco médio”.
+
+#### Scenario: No revenue
+
+- **WHEN** the records carry no revenue
+- **THEN** the revenue panel is not shown and the order of the source is kept
 
 #### Scenario: Revenue blocks
 

@@ -83,6 +83,13 @@ describe("navigation between the home screen and the at-risk list", () => {
     expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/churn-risk");
     expect(screen.getByText(new RegExp(indicatorCounts))).toBeOnTheScreen();
+    // The redesigned board serves the real reading too.
+    expect(
+      screen.getByRole("radio", { name: "Por vendedor" }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getAllByRole("button", { name: /^Falar com .* sobre / }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("keeps the update time of the home screen after going back", async () => {

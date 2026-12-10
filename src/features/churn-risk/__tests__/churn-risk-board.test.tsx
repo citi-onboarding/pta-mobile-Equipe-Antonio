@@ -169,3 +169,86 @@ describe("board layout of the at-risk list", () => {
     expect(groups()).toHaveLength(1);
   });
 });
+
+describe("board layout with portal records", () => {
+  const record = (id: string, seller: string, revenue?: number) => ({
+    customer: { id, name: `Cliente ${id}`, isActive: true },
+    seller: { id: `s-${seller}`, name: seller },
+    band: "high" as const,
+    reason: `motivo de ${id}`,
+    calculatedOn: "2026-12-07",
+    ...(revenue === undefined ? {} : { revenue12mCents: revenue }),
+  });
+  const portalSource = (records: ReturnType<typeof record>[]) => async () => ({
+    records,
+    rejected: 0,
+    isSample: false,
+    summary: {
+      source: "model" as const,
+      scoredOn: "2026-12-07",
+      counts: { high: records.length, medium: 0 },
+    },
+  });
+
+  async function renderPortal(records: ReturnType<typeof record>[]) {
+    const onOpenExample = jest.fn();
+    await renderWithProviders(
+      <ChurnRiskScreen
+        source={portalSource(records)}
+        onBack={jest.fn()}
+        onOpenExample={onOpenExample}
+        managerName="Ana Souza"
+      />,
+    );
+    await screen.findByTestId("risk-summary");
+    return onOpenExample;
+  }
+
+  it("groups real records by seller and hides the revenue block without revenue", async () => {
+    await renderPortal([
+      record("a", "Juliana Freitas"),
+      record("b", "Marcos Viana"),
+    ]);
+
+    expect(screen.getAllByTestId("seller-group")).toHaveLength(2);
+    expect(screen.getByTestId("risk-summary")).toHaveTextContent(
+      /^2 clientes · 2 alto · 0 médio$/,
+    );
+    expect(screen.getByText("calculado em 07/12/2026")).toBeOnTheScreen();
+    expect(screen.queryByText("dados de exemplo")).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("revenue-blocks")).not.toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Alto" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Falar com Juliana sobre o cliente" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the revenue block when the records carry revenue", async () => {
+    await renderPortal([
+      record("a", "Juliana Freitas", 100_00),
+      record("b", "Marcos Viana", 300_00),
+    ]);
+
+    expect(screen.getByTestId("revenue-blocks")).toBeOnTheScreen();
+  });
+
+  it("keeps real rows out of the customer record, which has only samples", async () => {
+    const onOpenExample = await renderPortal([record("a", "Juliana Freitas")]);
+
+    expect(
+      screen.queryByRole("button", { name: /Ver ficha/ }),
+    ).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("churn-risk-row"));
+    expect(onOpenExample).not.toHaveBeenCalled();
+  });
+
+  it("opens the message to the seller for real records", async () => {
+    await renderPortal([record("a", "Juliana Freitas")]);
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Falar com Juliana sobre o cliente" }),
+    );
+
+    expect(await screen.findByText(/Revise o texto/)).toBeOnTheScreen();
+  });
+});

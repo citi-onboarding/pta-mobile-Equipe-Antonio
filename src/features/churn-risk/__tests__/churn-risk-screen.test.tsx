@@ -36,7 +36,7 @@ import type {
 } from "../types";
 
 const FIRST_ROW_SPOKEN =
-  "Comercial Sobral S.A., carteira de Rodrigo Albuquerque, risco Alto, há 68 dias sem comprar; costumava a cada 8, calculado em 07/12/2026";
+  "Comercial Sobral S.A., risco Alto, há 68 dias sem comprar; costumava a cada 8";
 const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
@@ -118,22 +118,19 @@ describe("ChurnRiskScreen", () => {
       expect(await screen.findByText(SAMPLE_NOTICE)).toBeOnTheScreen();
     });
 
-    it("shows Comercial Sobral S.A., Carteira de Rodrigo Albuquerque, Alto and the reason on the first row", async () => {
+    it("shows Comercial Sobral S.A., Alto and the reason on the first row", async () => {
       await renderSampleList();
       await screen.findByText("Comercial Sobral S.A.");
 
       const first = within(rows()[0]!);
       expect(first.getByText("Comercial Sobral S.A.")).toBeOnTheScreen();
-      expect(
-        first.getByText("Carteira de Rodrigo Albuquerque"),
-      ).toBeOnTheScreen();
       expect(first.getByText("Risco alto")).toBeOnTheScreen();
       expect(
         first.getByText("há 68 dias sem comprar; costumava a cada 8"),
       ).toBeOnTheScreen();
     });
 
-    it("gives every row a reason, a labeled badge and the calculation date", async () => {
+    it("gives every row a labeled badge", async () => {
       await renderSampleList();
       await screen.findByText("Comercial Sobral S.A.");
 
@@ -143,15 +140,13 @@ describe("ChurnRiskScreen", () => {
         expect(inRow.getByTestId("risk-band-badge")).toHaveTextContent(
           /^Risco (alto|médio)$/,
         );
-        expect(inRow.getByText("calculado em 07/12/2026")).toBeOnTheScreen();
-        expect(inRow.getByTestId("churn-risk-reason")).toHaveTextContent(/\S/);
       }
     });
 
     it("counts three high and two medium customers", async () => {
       await renderSampleList();
 
-      expect(await screen.findByText("8 alto · 6 médio")).toBeOnTheScreen();
+      expect(await screen.findByText(/8 alto · 6 médio/)).toBeOnTheScreen();
       expect(rows()).toHaveLength(14);
     });
 
@@ -161,7 +156,9 @@ describe("ChurnRiskScreen", () => {
         await renderSampleList();
         await screen.findByText("Comercial Sobral S.A.");
 
-        expect(screen.getAllByText("calculado em 07/12/2026")).toHaveLength(14);
+        expect(screen.getByTestId("risk-summary")).toHaveTextContent(
+          /calculado em 07\/12 por regra provisória/,
+        );
         expect(screen.queryByText(/24\/11\/2026/)).not.toBeOnTheScreen();
         expect(screen.queryByText(/atualizado às/)).not.toBeOnTheScreen();
       } finally {
@@ -206,7 +203,7 @@ describe("ChurnRiskScreen", () => {
         },
       });
 
-      expect(screen.getByText("9 alto · 14 médio")).toBeOnTheScreen();
+      expect(screen.getByText(/9 alto · 14 médio/)).toBeOnTheScreen();
       expect(screen.getByText("calculado em 07/12/2026")).toBeOnTheScreen();
       if (notice) expect(screen.getByText(notice)).toBeOnTheScreen();
       else
@@ -329,33 +326,25 @@ describe("ChurnRiskScreen", () => {
   });
 
   describe("seller label", () => {
-    it("labels the seller of every row as the owner of the portfolio", async () => {
+    it("groups the customers under the heading of their seller", async () => {
       await renderSampleList();
       await screen.findByText("Comercial Sobral S.A.");
 
-      // The list order: the eight high-risk customers, then the six medium ones.
-      const sellers = [
-        "Rodrigo Albuquerque",
+      // The board groups the customers by seller, each under its own heading.
+      expect(
+        screen
+          .getAllByRole("header")
+          .map((header) => header.props.children)
+          .filter((name) => typeof name === "string")
+          .filter((name) => name !== "Clientes em risco"),
+      ).toEqual([
         "Rodrigo Albuquerque",
         "Marcos Viana",
         "Juliana Freitas",
         "Patrícia Lins",
         "Carla Menezes",
-        "Marcos Viana",
-        "Patrícia Lins",
-        "Rodrigo Albuquerque",
-        "Juliana Freitas",
-        "Carla Menezes",
-        "Rodrigo Albuquerque",
-        "Marcos Viana",
-        "Juliana Freitas",
-      ];
-      expect(rows()).toHaveLength(sellers.length);
-      rows().forEach((row, index) => {
-        expect(
-          within(row).getByText(`Carteira de ${sellers[index]}`),
-        ).toBeOnTheScreen();
-      });
+      ]);
+      expect(rows()).toHaveLength(14);
     });
   });
 
@@ -529,7 +518,7 @@ describe("ChurnRiskScreen", () => {
         expect.arrayContaining(["font-display", "text-2xl", "text-ink"]),
       );
       expect(
-        screen.getByTestId("churn-risk-row").props.className.split(/\s+/),
+        screen.getByTestId("seller-group").props.className.split(/\s+/),
       ).toEqual(
         expect.arrayContaining([
           "rounded-lg",
@@ -628,10 +617,10 @@ describe("ChurnRiskScreen", () => {
       });
 
       expect(reason.length).toBeGreaterThanOrEqual(120);
-      const row = within(screen.getByTestId("churn-risk-row"));
-      expect(row.getByText(reason).props.numberOfLines).toBeUndefined();
+      const group = within(screen.getByTestId("seller-group"));
+      expect(group.getByText(reason).props.numberOfLines).toBeUndefined();
       expect(
-        row.getByText(`Carteira de ${seller}`).props.numberOfLines,
+        group.getByRole("header", { name: seller }).props.numberOfLines,
       ).toBeUndefined();
     });
 
@@ -684,26 +673,27 @@ describe("ChurnRiskScreen", () => {
       ).toBe(RETRY_HINT);
     });
 
-    it("draws the counts and the calculation dates with tabular figures", async () => {
+    it("draws the counts with tabular figures", async () => {
       await renderSampleList();
-      const counts = await screen.findByText("8 alto · 6 médio");
-      const dates = screen.getAllByText("calculado em 07/12/2026");
+      const counts = await screen.findByText(/8 alto · 6 médio/);
 
-      for (const text of [counts, ...dates]) {
+      for (const text of [counts]) {
         expect(StyleSheet.flatten(text.props.style)?.fontVariant).toContain(
           "tabular-nums",
         );
       }
-      expect(dates).toHaveLength(14);
     });
 
     it("offers no actions beyond going back on a loaded list", async () => {
       await renderSampleList();
       await screen.findByText("Comercial Sobral S.A.");
 
+      // Back, and one "Falar com" action per seller; no row opens a record.
       const buttons = screen.getAllByRole("button");
-      expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveAccessibleName(BACK);
+      expect(
+        screen.queryAllByRole("button", { name: /Ver ficha/ }),
+      ).toHaveLength(0);
     });
   });
 
@@ -717,7 +707,7 @@ describe("ChurnRiskScreen", () => {
         ]),
       });
 
-      expect(await screen.findByText("2 alto · 0 médio")).toBeOnTheScreen();
+      expect(await screen.findByText(/2 alto · 0 médio/)).toBeOnTheScreen();
       expect(
         screen.getByText("1 registro com problema não aparece"),
       ).toBeOnTheScreen();
@@ -740,7 +730,7 @@ describe("ChurnRiskScreen", () => {
       expect(
         await screen.findByText("2 registros com problema não aparecem"),
       ).toBeOnTheScreen();
-      expect(screen.getByText("1 alto · 0 médio")).toBeOnTheScreen();
+      expect(screen.getByText(/1 alto · 0 médio/)).toBeOnTheScreen();
       expect(rows()).toHaveLength(1);
     });
 
@@ -749,14 +739,14 @@ describe("ChurnRiskScreen", () => {
         source: checkedSource([record("a", "high"), record("b", "medium")]),
       });
 
-      expect(await screen.findByText("1 alto · 1 médio")).toBeOnTheScreen();
+      expect(await screen.findByText(/1 alto · 1 médio/)).toBeOnTheScreen();
       expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
     });
 
     it("shows no notice on the sample list", async () => {
       await renderSampleList();
 
-      expect(await screen.findByText("8 alto · 6 médio")).toBeOnTheScreen();
+      expect(await screen.findByText(/8 alto · 6 médio/)).toBeOnTheScreen();
       expect(screen.queryByText(PROBLEM_NOTICE)).not.toBeOnTheScreen();
     });
 
@@ -854,12 +844,13 @@ describe("ChurnRiskScreen", () => {
 
   describe("long lists", () => {
     it("counts sixty customers but draws their rows as they are needed", async () => {
-      const sixty = Array.from({ length: 60 }, (_, index) =>
-        record(`c${index + 1}`, "high"),
-      );
+      const sixty = Array.from({ length: 60 }, (_, index) => ({
+        ...record(`c${index + 1}`, "high"),
+        seller: { id: `s${index + 1}`, name: `Vendedor ${index + 1}` },
+      }));
       await renderList({ source: checkedSource(sixty) });
 
-      expect(await screen.findByText("60 alto · 0 médio")).toBeOnTheScreen();
+      expect(await screen.findByText(/60 alto · 0 médio/)).toBeOnTheScreen();
       // Let every batch the list schedules on its own finish first.
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
