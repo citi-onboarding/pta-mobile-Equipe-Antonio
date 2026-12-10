@@ -24,24 +24,21 @@ afterEach(() => {
 });
 
 describe("API address in production", () => {
-  test.failing(
-    "S3-36-A4 refuses a plain-http API address in production",
-    () => {
-      expect(() => loadProduction("http://api.example.test")).toThrow(
-        "EXPO_PUBLIC_API_URL",
-      );
-    },
-  );
+  test("refuses a plain-http API address in production", () => {
+    expect(() => loadProduction("http://api.example.test")).toThrow(
+      "EXPO_PUBLIC_API_URL",
+    );
+  });
 
-  test.failing.each([undefined, "", "  "])(
-    "S3-36-A4 refuses a missing API address in production (%j)",
+  test.each([undefined, "", "  "])(
+    "refuses a missing API address in production (%j)",
     (apiUrl) => {
       expect(() => loadProduction(apiUrl)).toThrow("EXPO_PUBLIC_API_URL");
     },
   );
 
-  test.failing.each(["HTTP://api.example.test", "api.example.test"])(
-    "S3-36-A4 requires the https protocol in production (%s)",
+  test.each(["HTTP://api.example.test", "api.example.test"])(
+    "requires the https protocol in production (%s)",
     (apiUrl) => {
       expect(() => loadProduction(apiUrl)).toThrow("EXPO_PUBLIC_API_URL");
     },

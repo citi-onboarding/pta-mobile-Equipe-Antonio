@@ -74,6 +74,10 @@ never sees it.
 Only `EXPO_PUBLIC_*` variables reach the bundle, and they are inlined into it at
 build time: they are **public by definition**. Never put a secret there.
 
+With `EXPO_PUBLIC_ENV=production`, the app refuses to start unless
+`EXPO_PUBLIC_API_URL` is set and uses `https://`. This applies to a local `.env`
+too: use `development` to talk to an `http://` API.
+
 ### Sign in from a physical phone
 
 Connect the phone and the computer to the same network. Start the DistriLux API
