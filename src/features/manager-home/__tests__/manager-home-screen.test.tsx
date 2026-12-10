@@ -1378,6 +1378,22 @@ describe("sales analysis of the closed week", () => {
       expect(screen.getByRole("radio", { name: "PB" })).toBeOnTheScreen();
       expect(screen.queryByRole("radio", { name: "AL" })).not.toBeOnTheScreen();
     });
+
+    it("offers every state alphabetically, even one only the crossing names", async () => {
+      await renderSales({
+        bySellerAndState: [...CROSSING, cross("Lívia Prado", "BA", 10, 0)],
+      });
+
+      await fireEvent.press(
+        analysis().getByRole("button", { name: /^Estado:/ }),
+      );
+
+      expect(
+        screen
+          .getAllByRole("radio")
+          .map((option) => option.props.accessibilityLabel),
+      ).toEqual(["Todos", "AL", "BA", "PB", "PE"]);
+    });
   });
 
   it("says when the reading has no breakdown", async () => {

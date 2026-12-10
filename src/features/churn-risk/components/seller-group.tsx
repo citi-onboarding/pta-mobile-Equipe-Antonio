@@ -5,6 +5,7 @@ import { Button, cardClassName } from "@/shared/components";
 
 import type { ListedRecord } from "../types";
 import { RiskBandBadge } from "./risk-band-badge";
+import { typography } from "./typography";
 
 export type SellerGroupData = { seller: string; records: ListedRecord[] };
 
@@ -20,17 +21,19 @@ export function groupBySeller(records: ListedRecord[]): SellerGroupData[] {
   return [...groups.values()];
 }
 
+const firstName = (seller: string) => seller.split(" ")[0] ?? seller;
+
 const countText = (count: number) =>
   count === 1 ? "1 cliente fora do ritmo" : `${count} clientes fora do ritmo`;
 
 const actionText = (seller: string, count: number) =>
   count === 1
-    ? `Falar com ${seller} sobre o cliente`
-    : `Falar com ${seller} sobre os ${count}`;
+    ? `Falar com ${firstName(seller)} sobre o cliente`
+    : `Falar com ${firstName(seller)} sobre os ${count}`;
 
 /** The message the manager would send; it is only shown, never sent. */
 const messageFor = ({ seller, records }: SellerGroupData) =>
-  `Oi, ${seller}. ${records
+  `Oi, ${firstName(seller)}. ${records
     .map((record) => `${record.customer.name}: ${record.reason}.`)
     .join(
       " ",
@@ -43,9 +46,12 @@ const messageFor = ({ seller, records }: SellerGroupData) =>
 export function SellerGroup({
   group,
   onOpenExample,
+  onForward,
 }: {
   group: SellerGroupData;
   onOpenExample?: (id: string) => void;
+  /** The manager opened the message to the seller: these customers go to them. */
+  onForward?: (customerIds: string[]) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const { seller, records } = group;
@@ -89,7 +95,10 @@ export function SellerGroup({
             </Text>
             <RiskBandBadge band={record.band} />
           </View>
-          <Text className="font-sans text-sm text-ink-muted">
+          <Text
+            className="font-sans text-sm text-ink-muted"
+            style={typography.numbers}
+          >
             {record.reason}
           </Text>
         </Pressable>
@@ -98,7 +107,10 @@ export function SellerGroup({
         label={actionText(seller, records.length)}
         accessibilityLabel={actionText(seller, records.length)}
         variant="secondary"
-        onPress={() => setNoteOpen((open) => !open)}
+        onPress={() => {
+          if (!noteOpen) onForward?.(records.map((r) => r.customer.id));
+          setNoteOpen((open) => !open);
+        }}
       />
       {noteOpen ? (
         <View

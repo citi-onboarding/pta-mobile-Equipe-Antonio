@@ -16,6 +16,12 @@ export type ChurnRiskRecord = {
    * an instant: it has no time zone to shift (design D2).
    */
   calculatedOn: string;
+  /**
+   * What the customer billed in the last 12 months, in integer cents (RN-13).
+   * Optional: the board weights its blocks by it and sorts by it; a record
+   * without it counts as zero.
+   */
+  revenue12mCents?: number | undefined;
 };
 
 /** The bands the list shows; low risk never reaches it. */

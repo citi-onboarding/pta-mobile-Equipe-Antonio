@@ -101,7 +101,7 @@ describe("authenticated manager presentation", () => {
       links.getByRole("link", { name: "Clientes em risco" }),
     );
 
-    expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/churn-risk");
     expect(screen.queryByLabelText("Menu")).toBeNull();
 
@@ -176,6 +176,23 @@ describe("authenticated manager presentation", () => {
     for (const label of ["Sistema", "Claro", "Escuro"]) {
       expect(menu.getByText(label, hidden)).toBeOnTheScreen();
       expect(menu.getByRole("radio", { name: label })).toBeOnTheScreen();
+    }
+  }, 90_000);
+
+  it("sets each route node on a different contour line", async () => {
+    await openWithSavedManager();
+    const menu = within(await openMenu());
+    const hidden = { includeHiddenElements: true };
+
+    // Each node is an anchor of a different lower contour.
+    for (const contour of [0, 1, 2]) {
+      expect(
+        menu.getByTestId(`drawer-node-${contour}`, hidden),
+      ).toBeOnTheScreen();
+    }
+    const route = menu.getByTestId("drawer-route", hidden).props.d as string;
+    for (const point of ["20 130", "142 54", "198 134"]) {
+      expect(route).toContain(point);
     }
   }, 90_000);
 

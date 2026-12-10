@@ -422,7 +422,7 @@ describe("authenticated transport and expiry", () => {
   it("drops the open list when the session expires and starts again at home", async () => {
     const app = await openWithSavedManager();
     await fireEvent.press(screen.getByTestId("card-risk"));
-    expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+    expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
     await act(async () => {
@@ -432,7 +432,7 @@ describe("authenticated transport and expiry", () => {
     });
     await expectSignedOut(app);
     expect(
-      screen.queryByText("Construtora Exemplo", {
+      screen.queryByText("Comercial Sobral S.A.", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -448,7 +448,7 @@ describe("authenticated transport and expiry", () => {
     expect(await screen.findByTestId("card-risk")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(
-      screen.queryByText("Construtora Exemplo", {
+      screen.queryByText("Comercial Sobral S.A.", {
         includeHiddenElements: true,
       }),
     ).toBeNull();
@@ -800,7 +800,7 @@ describe("offline aggregate presentation", () => {
         screen.queryByText(/16h00|atualizado|dados de exemplo/i),
       ).toBeNull();
       expect(screen.queryByText("Risco de perda")).toBeNull();
-      expect(screen.queryByText("Construtora Exemplo")).toBeNull();
+      expect(screen.queryByText("Comercial Sobral S.A.")).toBeNull();
       expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(session.value).toBe(sessionToken);
@@ -828,7 +828,7 @@ describe("offline aggregate presentation", () => {
         expect(await screen.findByTestId("manager-home")).toBeOnTheScreen();
       } else {
         expect(
-          await screen.findByText("Construtora Exemplo"),
+          await screen.findByText("Comercial Sobral S.A."),
         ).toBeOnTheScreen();
       }
       expect(screen.queryByText(notice)).toBeNull();

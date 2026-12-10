@@ -3,13 +3,14 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   FlatList,
+  Pressable,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, SegmentedControl, StatusIcon } from "@/shared/components";
-import { FilterGroup } from "@/shared/components/manager-page";
+import { SelectField } from "@/shared/components/manager-page";
 import { PageBackground } from "@/shared/components/page-background";
 import { formatCalendarDate } from "@/shared/utils";
 import { useTokens } from "@/styles/tokens";
@@ -17,6 +18,7 @@ import { useTokens } from "@/styles/tokens";
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type { ChurnRiskSource, ListedRecord } from "../types";
 import { ChurnRiskRow } from "./churn-risk-row";
+import { byRevenue, RevenueBlocks } from "./revenue-blocks";
 import {
   groupBySeller,
   SellerGroup,
@@ -40,7 +42,8 @@ const LOADING = "Carregando clientes em risco…";
 const EMPTY = "Nenhum cliente em risco agora";
 const ERROR = "Não foi possível carregar os clientes em risco.";
 const SAMPLE_NOTICE = "dados de exemplo";
-const BACK = { label: "Voltar", spoken: "Voltar para a tela inicial" };
+const BACK = { label: "Painel", spoken: "Voltar ao Painel" };
+const ALL_SELLERS = "Todos os vendedores";
 /** Says how many records failed the check and stay out of the list. */
 const problemNotice = (count: number) =>
   count === 1
@@ -106,7 +109,8 @@ export function ChurnRiskScreen({
   const { state, retry } = useChurnRisk(source);
   const loading = state.status === "loading";
   const [band, setBand] = useState("Todas");
-  const [seller, setSeller] = useState("Todos");
+  const [seller, setSeller] = useState(ALL_SELLERS);
+  const [forwarded, setForwarded] = useState<ReadonlySet<string>>(new Set());
   const [grouping, setGrouping] = useState("Por vendedor");
   const records = state.status === "success" ? state.records : [];
   const interactive =
@@ -118,14 +122,15 @@ export function ChurnRiskScreen({
             (band === "Alto"
               ? record.band === "high"
               : record.band === "medium")) &&
-          (seller === "Todos" || seller === record.seller.name),
+          (seller === ALL_SELLERS || seller === record.seller.name),
       )
     : records;
+  const sorted = interactive ? byRevenue(visible) : visible;
 
   const grouped = interactive && grouping === "Por vendedor";
   const items: ListItem[] = grouped
-    ? groupBySeller(visible).map((group) => ({ kind: "group", group }))
-    : visible.map((record) => ({ kind: "record", record }));
+    ? groupBySeller(sorted).map((group) => ({ kind: "group", group }))
+    : sorted.map((record) => ({ kind: "record", record }));
 
   // An indicator alone is not announced by TalkBack or VoiceOver, so each
   // read that starts, on opening or on retry, is said once, as the overview
@@ -136,14 +141,19 @@ export function ChurnRiskScreen({
 
   const header = (
     <View className="gap-3">
-      <View className="self-start">
-        <Button
-          label={BACK.label}
-          accessibilityLabel={BACK.spoken}
-          variant="ghost"
-          onPress={onBack}
-        />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={BACK.spoken}
+        onPress={onBack}
+        className="min-h-11 flex-row items-center gap-1 self-start rounded-md active:bg-surface-alt"
+      >
+        <Text aria-hidden className="font-display text-xl text-azul">
+          ‹
+        </Text>
+        <Text className="font-display-semibold text-base text-azul">
+          {BACK.label}
+        </Text>
+      </Pressable>
       <Text
         accessibilityRole="header"
         className="font-display text-2xl text-ink"
@@ -169,12 +179,16 @@ export function ChurnRiskScreen({
             style={typography.numbers}
           >
             {interactive
-              ? `${state.counts.high + state.counts.medium} clientes · ${state.counts.high} alto · ${state.counts.medium} médio · calculado em ${formatCalendarDate(records[0]?.calculatedOn ?? "")} por regra provisória`
+              ? `${state.counts.high + state.counts.medium} clientes · ${state.counts.high} alto · ${state.counts.medium} médio · calculado em ${formatCalendarDate(records[0]?.calculatedOn ?? "").slice(0, 5)} por regra provisória, do maior para o menor faturamento em 12 meses`
               : `${state.counts.high} alto · ${state.counts.medium} médio`}
           </Text>
           {state.isSample ? <Caution text={SAMPLE_NOTICE} /> : null}
           {interactive ? (
             <>
+              <RevenueBlocks
+                records={byRevenue(records)}
+                forwarded={forwarded}
+              />
               <SegmentedControl
                 testID="band-segments"
                 label="Faixa de risco"
@@ -182,15 +196,24 @@ export function ChurnRiskScreen({
                 value={band}
                 onChange={setBand}
               />
-              <FilterGroup
+              <SelectField
                 label="Vendedor"
-                choices={[
-                  "Todos",
+                options={[
+                  ALL_SELLERS,
                   ...new Set(records.map((record) => record.seller.name)),
                 ]}
                 value={seller}
                 onChange={setSeller}
               />
+              <Text
+                testID="visible-count"
+                className="self-end font-sans text-sm text-ink-muted"
+                style={typography.numbers}
+              >
+                {visible.length === 1
+                  ? "1 cliente"
+                  : `${visible.length} clientes`}
+              </Text>
               <SegmentedControl
                 label="Agrupar"
                 choices={["Por vendedor", "Todos"]}
@@ -218,12 +241,19 @@ export function ChurnRiskScreen({
           paddingBottom: insets.bottom + 16,
         }}
         data={items}
+        initialNumToRender={20}
         keyExtractor={(item) =>
           item.kind === "group" ? item.group.seller : item.record.customer.id
         }
         renderItem={({ item }) =>
           item.kind === "group" ? (
-            <SellerGroup group={item.group} onOpenExample={onOpenExample} />
+            <SellerGroup
+              group={item.group}
+              onOpenExample={onOpenExample}
+              onForward={(ids) =>
+                setForwarded((now) => new Set([...now, ...ids]))
+              }
+            />
           ) : (
             <View className="gap-1">
               <ChurnRiskRow record={item.record} />

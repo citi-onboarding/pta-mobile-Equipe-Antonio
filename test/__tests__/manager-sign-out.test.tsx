@@ -81,7 +81,7 @@ async function openWithSavedManager() {
 
 async function openRiskList() {
   await fireEvent.press(screen.getByTestId("card-risk"));
-  expect(await screen.findByText("Construtora Exemplo")).toBeOnTheScreen();
+  expect(await screen.findByText("Comercial Sobral S.A.")).toBeOnTheScreen();
 }
 
 async function signInAgain() {
@@ -147,7 +147,7 @@ function expectNoManagerContent() {
   expect(screen.queryByTestId("manager-home", hidden)).toBeNull();
   expect(screen.queryByText("Clientes em risco", hidden)).toBeNull();
   expect(screen.queryByText("Risco de perda", hidden)).toBeNull();
-  expect(screen.queryByText("Construtora Exemplo", hidden)).toBeNull();
+  expect(screen.queryByText("Comercial Sobral S.A.", hidden)).toBeNull();
 }
 
 async function expectSignedOut(app: App) {

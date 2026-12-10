@@ -39,3 +39,12 @@ The order detail SHALL show the customer name, a meta line with customer code, s
 
 - **WHEN** the manager opens an order whose total exceeds R$ 20.000,00
 - **THEN** the total is shown in blue with a glow, and the detail lists each item with its subtotal
+
+### Requirement: Orders list pages five at a time
+
+The orders list SHALL show five orders per page, with the page position between the previous and next buttons, and the illustrative data SHALL hold enough orders to span three pages.
+
+#### Scenario: Paging through the orders
+
+- **WHEN** the manager opens the orders list without filters
+- **THEN** the list shows five orders and the page position “Página 1 de 3”
