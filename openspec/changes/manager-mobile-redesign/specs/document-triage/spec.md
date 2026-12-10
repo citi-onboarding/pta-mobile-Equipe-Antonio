@@ -21,3 +21,26 @@ The triage SHALL open with a notice that an assistant reads the document and a p
 
 - **WHEN** the triage opens
 - **THEN** the notice, the drop area and “Enviar” are shown
+
+### Requirement: Previous triages and result screen
+
+The triage SHALL list previous triages as cards with the file name, date, a type chip (“Pedido”, “Contrato”, “Outro”, “Não lido” or “Falha”), the client or “Cliente não identificado”, and the links “Ver resultado” and “Baixar PDF” only when a result exists. The result screen SHALL show “Resultado da triagem”, the type and client, the file name, “Baixar PDF”, “Motivo”, “Observações” when present, and numbered “Passos da análise”. All data SHALL come from fictitious sample data.
+
+#### Scenario: Opening a previous result
+
+- **WHEN** the manager opens “Ver resultado” on a previous triage
+- **THEN** the app shows the reason, observations and numbered steps of that triage
+
+#### Scenario: Triage that failed
+
+- **WHEN** a previous triage failed without a result
+- **THEN** its card shows the “Falha” chip and no result or download links
+
+### Requirement: Scanning animation while the triage loads
+
+While the example is analyzed, the triage SHALL show a document inside scanner corners with a light line sweeping down and back, the file name, a progress bar with the DistriLux truck at the tip of its fill, and the text “Montando o resultado...”. With reduced motion the sweep SHALL rest in the middle and the bar SHALL not animate. The drawing SHALL be hidden from screen readers, and a progress element SHALL carry the text.
+
+#### Scenario: Sending the example
+
+- **WHEN** the manager sends the selected example
+- **THEN** the scanning animation, the file name and “Montando o resultado...” are shown until the result opens
