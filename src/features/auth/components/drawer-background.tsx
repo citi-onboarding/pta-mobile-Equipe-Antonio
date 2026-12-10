@@ -21,32 +21,68 @@ import tokens from "@/styles/tokens";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Topographic lines, drawn as nested closed curves around two summits. */
+/** Faint topographic lines behind the menu items, around one summit. */
 const CONTOURS = [
   "M-20 60C20 20 90 10 150 40S290 60 320 110 280 190 200 200 60 190 10 150-50 100-20 60z",
   "M0 70C35 38 92 30 145 54S265 74 292 112 258 172 196 180 78 172 36 140-24 102 0 70z",
   "M24 80C52 58 98 52 140 70S238 88 262 116 236 156 190 162 96 156 62 132 0 100 24 80z",
   "M52 92C74 78 106 76 136 88S206 102 226 120 208 144 178 148 112 142 88 126 30 106 52 92z",
   "M84 104C100 96 120 96 138 104S182 114 196 124 184 136 166 138 126 134 110 126 66 112 84 104z",
-  "M180 250C216 232 262 236 292 262S330 330 300 360 220 380 180 350 144 270 180 250z",
-  "M196 262C224 250 258 254 280 274S308 322 286 346 226 360 198 338 168 278 196 262z",
-  "M214 276C232 270 252 274 266 288S282 318 268 332 238 340 222 326 198 284 214 276z",
 ];
-/** One S-shaped cubic from the upper node to the lower one (284 by 170 sheet). */
-const ROUTE = [
-  [44, 12],
-  [200, 28],
-  [14, 112],
-  [236, 152],
-] as const;
-const ROUTE_PATH = `M${ROUTE[0].join(" ")}C${ROUTE[1].join(" ")} ${ROUTE[2].join(" ")} ${ROUTE[3].join(" ")}`;
-const TRAVEL_MS = 5_200;
+type Point = readonly [number, number];
+type Cubic = readonly [Point, Point, Point, Point];
+
+/** Contours of the lower sheet (284 by 270), nested around one summit. */
+const LOWER_CONTOURS = [
+  "M20 130C20 70 76 22 140 24S262 64 262 130 214 240 140 244 20 192 20 130z",
+  "M52 130C52 86 92 52 142 54S232 86 232 132 196 212 142 214 52 172 52 130z",
+  "M86 132C86 106 110 86 142 88S198 108 198 134 176 182 142 184 86 158 86 132z",
+];
+/**
+ * Route nodes. Each one is an anchor point written in the path of a different
+ * lower contour (`contour` indexes LOWER_CONTOURS), so every node touches its
+ * own line.
+ */
+const DRAWER_NODES: readonly { contour: number; point: Point }[] = [
+  { contour: 0, point: [20, 130] },
+  { contour: 1, point: [142, 54] },
+  { contour: 2, point: [198, 134] },
+];
+const [NODE_A, NODE_B, NODE_C] = DRAWER_NODES.map((node) => node.point);
+/** Two cubics leading from one contour to the next, inside the sheet. */
+const ROUTE: readonly [Cubic, Cubic] = [
+  [NODE_A, [24, 84], [86, 50], NODE_B],
+  [NODE_B, [186, 58], [206, 100], NODE_C],
+];
+const ROUTE_PATH = `M${NODE_A.join(" ")}${ROUTE.map(
+  ([, c1, c2, end]) => `C${c1.join(" ")} ${c2.join(" ")} ${end.join(" ")}`,
+).join("")}`;
+const TRAVEL_MS = 6_400;
+
+/** Point of a cubic Bezier at `t` in [0, 1]. */
+function cubicAt([p0, p1, p2, p3]: Cubic, t: number) {
+  "worklet";
+  const u = 1 - t;
+  const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  return {
+    x: w[0] * p0[0] + w[1] * p1[0] + w[2] * p2[0] + w[3] * p3[0],
+    y: w[0] * p0[1] + w[1] * p1[1] + w[2] * p2[1] + w[3] * p3[1],
+  };
+}
+
+/** Point along the whole route at `t` in [0, 1], half of it per cubic. */
+function routeAt(t: number) {
+  "worklet";
+  const leg = t < 0.5 ? 0 : 1;
+  return cubicAt(ROUTE[leg], leg === 0 ? t * 2 : t * 2 - 1);
+}
 
 /**
  * The drawer's backdrop: contour lines over the whole panel and a dotted
- * route at the bottom, where a bright point travels between its two nodes.
+ * route whose three nodes sit on three different contours; the route runs
+ * from one contour to the next while a bright point travels along it.
  * It is decorative, so it ignores touches and stays out of the accessibility
- * tree. With reduced motion the point rests halfway along the route.
+ * tree. With reduced motion the point rests on the middle node.
  */
 export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
   const palette = tokens.managerShell[scheme];
@@ -69,26 +105,13 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
   }, [reduceMotion, progress]);
 
   const traveler = useAnimatedProps(() => {
-    const t = progress.get();
-    const u = 1 - t;
-    const [p0, p1, p2, p3] = ROUTE;
-    const at = (axis: 0 | 1) =>
-      u * u * u * p0[axis] +
-      3 * u * u * t * p1[axis] +
-      3 * u * t * t * p2[axis] +
-      t * t * t * p3[axis];
-    return { cx: at(0), cy: at(1) };
+    const { x, y } = routeAt(progress.get());
+    return { cx: x, cy: y };
   });
   const halo = useAnimatedProps(() => {
     const t = progress.get();
-    const u = 1 - t;
-    const [p0, p1, p2, p3] = ROUTE;
-    const at = (axis: 0 | 1) =>
-      u * u * u * p0[axis] +
-      3 * u * u * t * p1[axis] +
-      3 * u * t * t * p2[axis] +
-      t * t * t * p3[axis];
-    return { cx: at(0), cy: at(1), opacity: Math.sin(t * Math.PI) };
+    const { x, y } = routeAt(t);
+    return { cx: x, cy: y, opacity: Math.sin(t * Math.PI) };
   });
 
   return (
@@ -117,11 +140,11 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
           ))}
         </G>
       </Svg>
-      <View className="absolute inset-x-0 bottom-28" style={{ height: 170 }}>
+      <View className="absolute inset-x-0" style={{ bottom: 176, height: 270 }}>
         <Svg
           width="100%"
           height="100%"
-          viewBox="0 0 284 170"
+          viewBox="0 0 284 270"
           preserveAspectRatio="xMidYMid meet"
           aria-hidden
         >
@@ -131,18 +154,30 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
               <Stop offset="1" stopColor={palette.node} stopOpacity={0} />
             </RadialGradient>
           </Defs>
+          <G testID="drawer-node-curves">
+            {LOWER_CONTOURS.map((d) => (
+              <Path
+                key={d}
+                d={d}
+                fill="none"
+                stroke={palette.contour}
+                strokeOpacity={scheme === "dark" ? 0.3 : 0.25}
+                strokeWidth={1}
+              />
+            ))}
+          </G>
           <Path
             testID="drawer-route"
             d={ROUTE_PATH}
             fill="none"
             stroke={palette.route}
-            strokeOpacity={0.55}
+            strokeOpacity={0.5}
             strokeWidth={1.5}
             strokeLinecap="round"
             strokeDasharray="1.5 7"
           />
-          {[ROUTE[0], ROUTE[3]].map(([x, y]) => (
-            <G key={`${x}-${y}`}>
+          {DRAWER_NODES.map(({ contour, point: [x, y] }) => (
+            <G key={contour} testID={`drawer-node-${contour}`}>
               <Circle cx={x} cy={y} r={14} fill="url(#drawer-node-halo)" />
               <Circle cx={x} cy={y} r={4} fill={palette.node} />
             </G>
