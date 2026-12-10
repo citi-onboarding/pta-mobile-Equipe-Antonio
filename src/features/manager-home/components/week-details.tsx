@@ -10,7 +10,11 @@ import {
 import type { WeeklyAgendaState } from "../hooks/use-weekly-agenda";
 import type { ManagerOverview } from "../types";
 import { OverdueBox } from "./overdue-box";
-import { SalesAnalysis, type SalesSelection } from "./sales-analysis";
+import {
+  NO_SELECTION,
+  SalesAnalysis,
+  type SalesSelection,
+} from "./sales-analysis";
 import { BOX_GAP, BOX_WIDTH, ClosedBox, OpenBox } from "./week-box";
 import { WeeklyAgenda } from "./weekly-agenda";
 
@@ -41,7 +45,7 @@ export function WeekDetails({
   const rail = useRef<ScrollViewInstance>(null);
   const [inView, setInView] = useState(0);
   // Kept here so that closing the box does not lose the chosen filter.
-  const [selection, setSelection] = useState<SalesSelection>(null);
+  const [selection, setSelection] = useState<SalesSelection>(NO_SELECTION);
   const opened = BOXES.find(({ key }) => key === openedBox);
 
   const content = (key: BoxKey, preview: boolean) =>

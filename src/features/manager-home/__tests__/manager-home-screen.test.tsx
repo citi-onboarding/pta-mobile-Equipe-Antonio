@@ -1300,6 +1300,86 @@ describe("sales analysis of the closed week", () => {
     ).toBeOnTheScreen();
   });
 
+  describe("when the portal sends each seller's revenue by state", () => {
+    const cross = (
+      seller: string,
+      state: string,
+      totalCents: number,
+      previousTotalCents: number,
+    ) => ({ seller, state, totalCents, previousTotalCents });
+    const CROSSING = [
+      cross("Lívia Prado", "PE", 5000000, 4000000),
+      cross("Lívia Prado", "PB", 3450000, 3010000),
+      cross("Otávio Ramos", "PE", 3000000, 3500000),
+      cross("Otávio Ramos", "AL", 3000000, 2400000),
+      cross("Sofia Cardoso", "PE", 3000000, 2000000),
+      cross("Sofia Cardoso", "PB", 1000000, 0),
+    ];
+    const renderCrossing = () => renderSales({ bySellerAndState: CROSSING });
+
+    it("shows a seller in every state where the seller sold", async () => {
+      await renderCrossing();
+
+      await choose("Vendedor", "Lívia Prado");
+
+      expect(total().getByText("R$ 84.500,00")).toBeOnTheScreen();
+      expect(
+        total().getByText("Lívia Prado · todos os estados"),
+      ).toBeOnTheScreen();
+      expect(rows("seller-row")).toHaveLength(1);
+      expect(
+        rows("state-row").map(
+          (row) => row.getByText(/^[A-Z]{2}$/).props.children,
+        ),
+      ).toEqual(["PE", "PB"]);
+      expect(rows("state-row")[0]!.getByText("R$ 50.000,00")).toBeOnTheScreen();
+      expect(analysis().queryByText(UNAVAILABLE)).not.toBeOnTheScreen();
+    });
+
+    it("shows every seller of a state", async () => {
+      await renderCrossing();
+
+      await choose("Estado", "PE");
+
+      expect(total().getByText("R$ 110.000,00")).toBeOnTheScreen();
+      expect(total().getByText("todos os vendedores · PE")).toBeOnTheScreen();
+      expect(rows("state-row")).toHaveLength(1);
+      expect(
+        rows("seller-row").map(
+          (row) =>
+            row.getByText(/^[A-ZÁ-Ú][a-zá-ú]+ [A-Z][a-zá-ú]+$/).props.children,
+        ),
+      ).toEqual(["Lívia Prado", "Otávio Ramos", "Sofia Cardoso"]);
+    });
+
+    it("keeps only that seller in only that state when both are chosen", async () => {
+      await renderCrossing();
+
+      await choose("Vendedor", "Lívia Prado");
+      await choose("Estado", "PB");
+
+      expect(total().getByText("R$ 34.500,00")).toBeOnTheScreen();
+      expect(total().getByText("Lívia Prado · PB")).toBeOnTheScreen();
+      expect(rows("seller-row")).toHaveLength(1);
+      expect(rows("state-row")).toHaveLength(1);
+      expect(
+        rows("seller-row")[0]!.getByText("R$ 34.500,00"),
+      ).toBeOnTheScreen();
+    });
+
+    it("offers only the states the chosen seller sold in", async () => {
+      await renderCrossing();
+
+      await choose("Vendedor", "Lívia Prado");
+      await fireEvent.press(
+        analysis().getByRole("button", { name: /^Estado:/ }),
+      );
+
+      expect(screen.getByRole("radio", { name: "PB" })).toBeOnTheScreen();
+      expect(screen.queryByRole("radio", { name: "AL" })).not.toBeOnTheScreen();
+    });
+  });
+
   it("says when the reading has no breakdown", async () => {
     await renderSales({ bySeller: [], byState: [] });
 

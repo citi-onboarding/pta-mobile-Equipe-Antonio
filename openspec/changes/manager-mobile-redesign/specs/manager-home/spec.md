@@ -267,3 +267,17 @@ The menu drawer SHALL use the same icons as the web sidebar for the destinations
 
 - **WHEN** the menu opens
 - **THEN** each destination shows the web's icon and the current one is highlighted with the accent edge
+
+### Requirement: Seller and state filters narrow each other
+
+When the portal sends each seller's revenue by state, the seller and state filters of the sales analysis SHALL work together. A seller alone SHALL show that seller's total and the seller's revenue in every state. A state alone SHALL show that state's total and the revenue of every seller in it. Both together SHALL show only that seller in only that state. Each filter SHALL offer only the options that still sell together with the other one. The figure above the groupings SHALL name the cut, such as “Carla · todos os estados”. When the portal does not send the crossing, the filters SHALL stay apart and say so.
+
+#### Scenario: A seller across the states
+
+- **WHEN** a seller is chosen with no state
+- **THEN** the analysis shows the seller's total and the seller's revenue in each state
+
+#### Scenario: A seller in one state
+
+- **WHEN** a seller and a state are both chosen
+- **THEN** only that seller's revenue in that state is shown

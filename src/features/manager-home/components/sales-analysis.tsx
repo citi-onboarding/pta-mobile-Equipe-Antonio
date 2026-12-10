@@ -17,8 +17,13 @@ type SalesRow = {
 
 type GroupingKey = "seller" | "state";
 
-/** The portal has no seller-by-state crossing, so only one can be chosen. */
-export type SalesSelection = { grouping: GroupingKey; name: string } | null;
+/**
+ * The seller and the state chosen, either or both. A filter left null means
+ * all of them, so each one narrows the other when the portal sends the
+ * revenue of every seller in every state.
+ */
+export type SalesSelection = { seller: string | null; state: string | null };
+export const NO_SELECTION: SalesSelection = { seller: null, state: null };
 
 const fromLargest = (a: SalesRow, b: SalesRow) => b.totalCents - a.totalCents;
 
@@ -46,24 +51,105 @@ export function SalesAnalysis({
   const states: SalesRow[] = (overview.byState ?? [])
     .map(({ state, ...amounts }) => ({ name: state, ...amounts }))
     .sort(fromLargest);
-  const groupings = [
-    {
-      key: "seller",
-      filter: "Vendedor",
-      title: "Por vendedor",
-      rows: sellers,
-    },
-    { key: "state", filter: "Estado", title: "Por estado", rows: states },
-  ] as const;
+  const crossing = overview.bySellerAndState?.length
+    ? overview.bySellerAndState
+    : null;
 
   // A name that left the reading counts as no choice.
-  const chosen = groupings
-    .find(({ key }) => key === selection?.grouping)
-    ?.rows.find(({ name }) => name === selection?.name);
-  const chosenGrouping = chosen ? selection?.grouping : undefined;
+  const seller = sellers.find(({ name }) => name === selection.seller);
+  const state = states.find(({ name }) => name === selection.state);
+  const pair =
+    crossing &&
+    seller &&
+    state &&
+    crossing.find(
+      (row) => row.seller === seller.name && row.state === state.name,
+    );
+
+  // The rows each grouping shows and the figure that heads the analysis.
+  let shownSellers = sellers;
+  let shownStates = states;
+  let head: SalesRow | undefined;
+  if (crossing && seller && state) {
+    const row = pair
+      ? {
+          totalCents: pair.totalCents,
+          previousTotalCents: pair.previousTotalCents,
+        }
+      : { totalCents: 0, previousTotalCents: 0 };
+    head = { name: "", ...row };
+    shownSellers = [{ name: seller.name, ...row }];
+    shownStates = [{ name: state.name, ...row }];
+  } else if (crossing && seller) {
+    head = seller;
+    shownSellers = [seller];
+    shownStates = crossing
+      .filter((row) => row.seller === seller.name)
+      .map(({ state: name, totalCents, previousTotalCents }) => ({
+        name,
+        totalCents,
+        previousTotalCents,
+      }))
+      .sort(fromLargest);
+  } else if (crossing && state) {
+    head = state;
+    shownStates = [state];
+    shownSellers = crossing
+      .filter((row) => row.state === state.name)
+      .map(({ seller: name, totalCents, previousTotalCents }) => ({
+        name,
+        totalCents,
+        previousTotalCents,
+      }))
+      .sort(fromLargest);
+  } else if (seller || state) {
+    // No crossing: the cuts stay apart and the last one chosen stands alone.
+    head = seller ?? state;
+    shownSellers = seller ? [seller] : [];
+    shownStates = state && !seller ? [state] : [];
+  }
+  const chosenName = [
+    seller?.name ?? "todos os vendedores",
+    state?.name ?? "todos os estados",
+  ];
+  const hasChoice = Boolean(seller || state);
   const unattributedCents =
     overview.weeklyRevenueCents -
     sellers.reduce((sum, { totalCents }) => sum + totalCents, 0);
+
+  /** Offers only what still sells together with the other filter. */
+  const sellerOptions = sellers
+    .filter(
+      ({ name }) =>
+        !crossing ||
+        !state ||
+        crossing.some((row) => row.seller === name && row.state === state.name),
+    )
+    .map(({ name }) => name);
+  const stateOptions = states
+    .filter(
+      ({ name }) =>
+        !crossing ||
+        !seller ||
+        crossing.some(
+          (row) => row.state === name && row.seller === seller.name,
+        ),
+    )
+    .map(({ name }) => name);
+
+  function choose(next: Partial<SalesSelection>) {
+    const merged = { ...NO_SELECTION, ...selection, ...next };
+    // Without the crossing, a new choice replaces the other filter.
+    onSelect(
+      crossing
+        ? merged
+        : "seller" in next && next.seller
+          ? { seller: next.seller, state: null }
+          : "state" in next && next.state
+            ? { seller: null, state: next.state }
+            : merged,
+    );
+  }
 
   return (
     <View testID="sales-analysis" className="gap-3">
@@ -71,21 +157,22 @@ export function SalesAnalysis({
         <>
           {preview ? null : (
             <View className="flex-row flex-wrap items-end gap-2.5">
-              {groupings.map(({ key, filter, rows }) => (
-                <SalesFilter
-                  key={key}
-                  label={filter}
-                  options={rows.map(({ name }) => name)}
-                  value={chosen && chosenGrouping === key ? chosen.name : null}
-                  onChange={(name) =>
-                    onSelect(name === null ? null : { grouping: key, name })
-                  }
-                />
-              ))}
-              {chosen ? (
+              <SalesFilter
+                label="Vendedor"
+                options={sellerOptions}
+                value={seller?.name ?? null}
+                onChange={(name) => choose({ seller: name })}
+              />
+              <SalesFilter
+                label="Estado"
+                options={stateOptions}
+                value={state?.name ?? null}
+                onChange={(name) => choose({ state: name })}
+              />
+              {hasChoice ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => onSelect(null)}
+                  onPress={() => onSelect(NO_SELECTION)}
                   className="min-h-11 justify-center rounded-md border border-line-forte px-3.5"
                 >
                   <Text className="font-display text-[13px] text-ink">
@@ -95,28 +182,34 @@ export function SalesAnalysis({
               ) : null}
             </View>
           )}
-          {chosen ? <ChosenTotal row={chosen} overview={overview} /> : null}
+          {head ? (
+            <ChosenTotal
+              row={head}
+              overview={overview}
+              caption={crossing ? chosenName.join(" · ") : undefined}
+            />
+          ) : null}
           <Text className="font-sans text-[13px] text-ink-muted">
             Semana de {formatIsoDayMonth(overview.week.start)} a{" "}
             {formatIsoDayMonth(overview.week.end)} · contorno = semana anterior
           </Text>
-          {groupings
-            .filter(({ key }) => !chosenGrouping || key === chosenGrouping)
-            .map(({ key, title, rows }) => (
-              <Grouping
-                key={key}
-                title={title}
-                testID={`${key}-row`}
-                rows={chosen ? [chosen] : rows}
-                scale={rows}
-                isSample={overview.isSample}
-              />
-            ))}
-          {chosen ? (
+          <Grouping
+            title="Por vendedor"
+            testID="seller-row"
+            rows={shownSellers}
+            isSample={overview.isSample}
+          />
+          <Grouping
+            title="Por estado"
+            testID="state-row"
+            rows={shownStates}
+            isSample={overview.isSample}
+          />
+          {hasChoice && !crossing ? (
             <Copy>
               O portal não envia o cruzamento entre vendedor e estado.
             </Copy>
-          ) : sellers.length && unattributedCents > 0 ? (
+          ) : !hasChoice && sellers.length && unattributedCents > 0 ? (
             <Copy>
               {formatCurrency(unattributedCents)} da semana não aparecem em
               nenhum vendedor.
@@ -135,9 +228,11 @@ const NO_COMPARISON = "sem comparação";
 function ChosenTotal({
   row,
   overview,
+  caption,
 }: {
   row: SalesRow;
   overview: ManagerOverview;
+  caption?: string;
 }) {
   return (
     <View testID="sales-total" accessibilityLiveRegion="polite">
@@ -151,6 +246,9 @@ function ChosenTotal({
           wholePercent: overview.isSample,
         }) ?? NO_COMPARISON}
       </Text>
+      {caption ? (
+        <Text className="font-sans text-[13px] text-ink-muted">{caption}</Text>
+      ) : null}
     </View>
   );
 }
@@ -159,19 +257,16 @@ function Grouping({
   title,
   testID,
   rows,
-  scale,
   isSample,
 }: {
   title: string;
   testID: `${GroupingKey}-row`;
   rows: SalesRow[];
-  /** All rows of the grouping, so a filtered bar keeps its size. */
-  scale: SalesRow[];
   isSample: boolean;
 }) {
   const largest = Math.max(
     1,
-    ...scale.flatMap((row) => [row.totalCents, row.previousTotalCents]),
+    ...rows.flatMap((row) => [row.totalCents, row.previousTotalCents]),
   );
   const width = (cents: number) =>
     `${(Math.max(0, cents) / largest) * 100}%` as const;

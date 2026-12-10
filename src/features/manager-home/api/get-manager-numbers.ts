@@ -45,6 +45,7 @@ export async function getManagerNumbers(
     updatedAt,
     bySeller: weekly.bySeller,
     byState: weekly.byState,
+    bySellerAndState: weekly.bySellerAndState,
     overdueDetails: overdue.customers,
   };
 }

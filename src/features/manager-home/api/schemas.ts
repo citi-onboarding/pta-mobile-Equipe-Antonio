@@ -35,6 +35,16 @@ export const weeklyRevenueSchema = z
         previousTotalCents: cents,
       }),
     ),
+    bySellerAndState: z
+      .array(
+        z.object({
+          seller: z.string(),
+          state: z.string(),
+          totalCents: cents,
+          previousTotalCents: cents,
+        }),
+      )
+      .optional(),
   })
   .superRefine((value, context) => {
     const previousEnd = new Date(`${value.previousWeek.end}T00:00:00.000Z`);

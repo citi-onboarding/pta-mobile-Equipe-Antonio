@@ -12,6 +12,16 @@ export type ManagerBreakdowns = {
     previousTotalCents: number;
   }[];
   byState: { state: string; totalCents: number; previousTotalCents: number }[];
+  /**
+   * Revenue of each seller in each state. The portal does not send it yet:
+   * without it the seller and state cuts stay apart.
+   */
+  bySellerAndState?: {
+    seller: string;
+    state: string;
+    totalCents: number;
+    previousTotalCents: number;
+  }[];
   overdueDetails: {
     customerCode: string;
     companyName: string;
