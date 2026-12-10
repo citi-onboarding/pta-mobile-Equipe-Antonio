@@ -478,7 +478,7 @@ describe("ManagerHomeScreen", () => {
           .map((button) => button.props.accessibilityLabel)
           // The chart's weeks are buttons of their own.
           .filter((label) => !/^Semana de /.test(label)),
-      ).toEqual(["Resumo da semana"]);
+      ).toEqual(["Copiar resumo", "Resumo da semana"]);
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveProp("testID", "card-risk");
     });

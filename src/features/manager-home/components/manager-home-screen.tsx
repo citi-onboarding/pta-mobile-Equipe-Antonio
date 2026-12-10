@@ -167,6 +167,7 @@ export function ManagerHomeScreen({
         <OverviewIndicators
           figures={overview ?? storedFigures ?? undefined}
           isSample={overview?.isSample}
+          breakdowns={overview}
           onOpenLateList={
             hasLateList ? () => setOpenedBox("overdue") : undefined
           }

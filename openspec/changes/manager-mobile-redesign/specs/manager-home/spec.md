@@ -281,3 +281,17 @@ When the portal sends each seller's revenue by state, the seller and state filte
 
 - **WHEN** a seller and a state are both chosen
 - **THEN** only that seller's revenue in that state is shown
+
+### Requirement: Copying the week summary
+
+The revenue summary of the chosen week SHALL offer a "Copiar resumo" button with a touch area of at least 44 px. Pressing it SHALL copy a Portuguese text ready to paste: the week, the revenue, the comparison with the week before, and up to five sellers and five states by revenue when the portal sends them, starting with "Dados de exemplo ·" for example data. Where the platform has no clipboard API, the system share sheet SHALL stand in. A confirmation "Resumo copiado." SHALL be announced politely and SHALL disappear by itself or when another week is chosen.
+
+#### Scenario: Copying the closed week
+
+- **WHEN** the person presses "Copiar resumo"
+- **THEN** the summary text is copied and "Resumo copiado." is announced
+
+#### Scenario: Choosing another week
+
+- **WHEN** the confirmation is showing and the person presses another week's bar
+- **THEN** the confirmation is removed

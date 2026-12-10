@@ -6,10 +6,12 @@ import { formatCurrency } from "@/shared/utils";
 import { formatIsoDayMonth, weekBack } from "../closed-week";
 import { getSampleRevenueHistory } from "../sample-data";
 import { countCustomers } from "../summary-text";
-import type { ManagerOverview } from "../types";
+import type { ManagerBreakdowns, ManagerOverview } from "../types";
 import { describeWeekChange, weekChangeDirection } from "../week-comparison";
+import { buildWeekSummaryText } from "../week-summary-text";
 import { Button } from "@/shared/components";
 
+import { CopySummaryButton } from "./copy-summary-button";
 import { IndicatorCard } from "./indicator-card";
 import { OverviewSection } from "./overview-section";
 
@@ -27,6 +29,7 @@ export function OverviewIndicators({
   lateAges,
   history,
   onOpenSummary,
+  breakdowns,
   children,
 }: {
   figures?: AggregateFigures;
@@ -42,6 +45,8 @@ export function OverviewIndicators({
   }) => ReactNode;
   /** Given only for a live reading: opens the summary for the board. */
   onOpenSummary?: () => void;
+  /** Sellers and states of the closed week, for the copied summary. */
+  breakdowns?: Partial<Pick<ManagerBreakdowns, "bySeller" | "byState">>;
   children?: ReactNode;
 }) {
   const { weeksCents } = getSampleRevenueHistory();
@@ -88,6 +93,27 @@ export function OverviewIndicators({
             isSample={view.sample}
           >
             {history?.({ chosen, onChoose: setChosen })}
+            <CopySummaryButton
+              resetKey={view.week.start}
+              text={buildWeekSummaryText({
+                week: view.week,
+                revenueCents: view.revenueCents,
+                previousCents: view.previousCents,
+                isSample: view.sample,
+                sellers: isReal
+                  ? breakdowns?.bySeller?.map((row) => ({
+                      name: row.seller,
+                      totalCents: row.totalCents,
+                    }))
+                  : undefined,
+                states: isReal
+                  ? breakdowns?.byState?.map((row) => ({
+                      name: row.state,
+                      totalCents: row.totalCents,
+                    }))
+                  : undefined,
+              })}
+            />
             {onOpenSummary ? (
               <View className="items-start">
                 <Button
