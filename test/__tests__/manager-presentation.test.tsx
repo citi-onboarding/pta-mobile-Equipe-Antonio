@@ -50,9 +50,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-async function openWithSavedManager() {
+async function openWithSavedManager(me: object = manager) {
   session.value = "saved-manager-token";
-  fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+  fetchMock.mockResolvedValueOnce(jsonResponse(me));
   queueDashboardResponses(fetchMock);
   const app = await renderRouter("./src/app");
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
@@ -408,9 +408,13 @@ describe("shared board presentation", () => {
   }, 90_000);
 
   it("identifies the account by role without a personal name", async () => {
-    await openWithSavedManager();
+    // Even if the portal sent a name, the app shows neither it nor the e-mail
+    // of the session. The name is invented, as in the example data.
+    await openWithSavedManager({ ...manager, name: "Olga Barreto" });
 
     expect(screen.queryByLabelText("Gerência")).not.toBeNull();
-    expect(screen.queryByText(/Fernanda/)).toBeNull();
+    expect(screen.queryByText(/Olga|Barreto/)).toBeNull();
+    expect(screen.queryByText(/manager@example\.test/)).toBeNull();
+    expect(screen.queryByLabelText(/Olga|manager@example\.test/)).toBeNull();
   }, 90_000);
 });
