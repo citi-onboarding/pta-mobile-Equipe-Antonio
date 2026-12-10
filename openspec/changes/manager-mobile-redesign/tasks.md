@@ -18,7 +18,7 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run the full format, verify, coverage, build and doctor gates once across the combined delivery.
-- [ ] 5.2 Compare both themes at 390 × 844 and another phone size in web and Android and report gaps.
+- [ ] 5.2 Compare both themes at 390 × 844 and another phone size in web and Android and report gaps. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Combined results and pending device and prototype comparisons are in the [delivery report](../../../docs/changes/manager-mobile-redesign.md).
 
@@ -27,7 +27,7 @@ Combined results and pending device and prototype comparisons are in the [delive
 - [x] 6.1 Red: date and greeting, single revenue summary, side-by-side customer figures.
 - [x] 6.2 Green, after explicit confirmation.
 - [x] 6.3 Refactor, after explicit confirmation.
-- [ ] 6.4 Compare with the board in both appearances.
+- [ ] 6.4 Compare with the board in both appearances. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Red evidence (2026-12-08): the screen test file reports 7 failed, 65 passed. The 7 new examples fail because the date, greeting, summary sentence and new customer labels are absent and the comparison indicator still exists.
 
@@ -52,7 +52,7 @@ Refactor evidence (2026-12-08): the open-and-scroll logic moved to a hook; the f
 - [x] 8.1 Red: history, normal range, legend and text alternative inside the revenue summary.
 - [x] 8.2 Green, after explicit confirmation.
 - [x] 8.3 Refactor, after explicit confirmation.
-- [ ] 8.4 Compare with the board in both appearances.
+- [ ] 8.4 Compare with the board in both appearances. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Red evidence (2026-12-08): 5 failed, 74 passed; there is no history inside the summary and the pacing panel still exists. The retained-figures example already passes and guards the next step.
 
@@ -67,7 +67,7 @@ Refactor evidence (2026-12-08): the legend and each bar's look are separate part
 - [x] 9.1 Red: example subjects, handling, ordering rule, message preview and the count under the greeting.
 - [x] 9.2 Green, after explicit confirmation.
 - [x] 9.3 Refactor, after explicit confirmation.
-- [ ] 9.4 Compare with the board in both appearances.
+- [ ] 9.4 Compare with the board in both appearances. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Red evidence (2026-12-08): 6 failed, 80 passed; there is no agenda summary under the greeting nor the new agenda. The retained-figures example already passes and guards the next step.
 
@@ -82,7 +82,7 @@ Refactor evidence (2026-12-08): the card's actions and decorative badges are sha
 - [x] 10.1 Red: both groupings, comparisons, one choice at a time and unattributed revenue.
 - [x] 10.2 Green, after explicit confirmation.
 - [x] 10.3 Refactor, after explicit confirmation.
-- [ ] 10.4 Compare with the board in both appearances.
+- [ ] 10.4 Compare with the board in both appearances. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Red evidence (2026-12-08): the 7 new examples fail because the new analysis block does not exist; the earlier examples in the screen file pass.
 
@@ -97,7 +97,7 @@ Refactor evidence (2026-12-08): the filter and the message preview share one bot
 - [x] 11.1 Red: boxes, opening and closing, position indicator, ages of the overdue amount.
 - [x] 11.2 Green, after explicit confirmation.
 - [x] 11.3 Refactor, after explicit confirmation.
-- [ ] 11.4 Compare with the board in both appearances, including the swipe and the opening motion.
+- [ ] 11.4 Compare with the board in both appearances, including the swipe and the opening motion. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 
 Out of this section: “Falar com os vendedores” and the overdue list screen it opens, the at-risk dots, and the synchronization line with its refresh button.
 
@@ -112,14 +112,26 @@ Refactor evidence (2026-12-08): the open box and the bottom sheet share one them
 ## 12. Remaining work (2026-12-08)
 
 - [x] 12.1a Overview: revenue card gradient and change arrow, “Resumo da semana”, at-risk dots, synchronization line with refresh.
-- [ ] 12.1b Overview: agenda purchase strip and “Ver ficha” (needs the customer sheet, block 6).
-- [ ] 12.2 Overview: box growth and shrink motion, “Falar com os vendedores” with its overdue list screen, example notice size in the agenda preview.
+- [ ] 12.1b Overview: agenda purchase strip and “Ver ficha” (needs the customer sheet, block 6). Follow-up: out of this delivery (S3-37 review, 2026-12-10).
+- [ ] 12.2 Overview: box growth and shrink motion, “Falar com os vendedores” with its overdue list screen, example notice size in the agenda preview. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
 - [x] 12.3a At-risk customers: summary line, segmented band, grouping by seller and the message demonstration.
 - [x] 12.3c Sign-in page: heading on the page, help line, scene across the foot.
 - [x] 12.3d Customers search and orders cards.
 - [x] 12.3e Triage and contracts.
 - [x] 12.3b Customer sheet: back link, chips, month labels.
-- [ ] 12.3f Sheet still missing: connected points, overdue titles list, “Falar com” card.
-- [ ] 12.4 Shared filters, drawer icons and footer, eyebrow texts.
-- [ ] 12.5 Android and iOS, finger swipe and back button, coverage, build, doctor, change documents, the web warning about `accessible`.
-- [ ] 12.6 Polish from the released web: [x] moving sign-in scene with pause; [x] enter fade on every page (the menu veil already fades); [x] bars that grow (overdue strip, agenda progress); [x] sign-in opening sequence (zoom on the road, pull back, logo rises, form fades in); [x] realistic city on the sign-in scene (web city port); [x] window that grows (bottom sheet grows and shrinks, 240 ms); [x] press feedback (inset ring; loading keeps the native spinner).
+- [ ] 12.3f Sheet still missing: connected points, overdue titles list, “Falar com” card. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
+- [ ] 12.4 Shared filters, drawer icons and footer, eyebrow texts. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
+- [ ] 12.5 Android and iOS, finger swipe and back button, coverage, build, doctor, change documents, the web warning about `accessible`. Follow-up: out of this delivery (S3-37 review, 2026-12-10).
+- [ ] 12.6 Polish from the released web: [x] moving sign-in scene with pause; [x] enter fade on every page (the menu veil already fades); [x] bars that grow (overdue strip, agenda progress); [x] sign-in opening sequence (zoom on the road, pull back, logo rises, form fades in); [x] realistic city on the sign-in scene (web city port); [x] window that grows (bottom sheet grows and shrinks, 240 ms); [x] press feedback (inset ring; loading keeps the native spinner). Follow-up: out of this delivery (S3-37 review, 2026-12-10).
+
+## 13. Review corrections (S3-37, 2026-12-10)
+
+The items left open above are follow-up work outside this delivery; none of them blocks the merge. The manual check on Android remains a merge condition of the review.
+
+- [x] 13.1 Example data with invented names and codes only, guarded by an allowlist test.
+- [x] 13.2 Sign-in opening tests on a fake clock; the invisible form stays out of the screen reader and of touch while the opening plays, and the opening plays once per app run.
+- [x] 13.3 The example revenue history appears only beside example figures, never beside a validated reading.
+- [x] 13.4 One `copyText` in `src/shared/utils`; on a phone the action reads “Compartilhar” and the notice claims no copy or share.
+- [x] 13.5 The contract situation rule is marked as demonstration only; real contracts show the portal's `situation`.
+- [x] 13.6 The message dialog no longer promises a record, and the signature stays “Gerência” while the session carries no name.
+- [x] 13.7 The menu lists only Painel and Clientes em risco; the example boards stay in the code and say “Simulação” when opened by address.

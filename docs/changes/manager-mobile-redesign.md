@@ -54,7 +54,7 @@ The web smoke test used local example API responses. All eight screens opened vi
 
 ## Usage
 
-Use the authenticated manager drawer to switch between Painel, Pedidos, Clientes, Clientes em risco, Triagem and Contratos.
+Use the authenticated manager drawer to switch between Painel and Clientes em risco, the two screens that read the portal. Pedidos, Clientes, Triagem and Contratos stay in the code, out of the drawer, until each one reads its API; opened by their address they show “Simulação”. Until the back serves past weeks, the example revenue history appears only beside example figures.
 
 ## Implementation notes
 
