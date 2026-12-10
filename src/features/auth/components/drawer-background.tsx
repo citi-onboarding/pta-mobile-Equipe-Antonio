@@ -43,16 +43,23 @@ const LOWER_CONTOURS = [
  * lower contour (`contour` indexes LOWER_CONTOURS), so every node touches its
  * own line.
  */
+/** The lower contours are flattened to this share of their height, then shifted. */
+const FLATTEN = 0.6;
+const LIFT = 52;
+const flatten = ([x, y]: Point): Point => [x, y * FLATTEN + LIFT];
 const DRAWER_NODES: readonly { contour: number; point: Point }[] = [
-  { contour: 0, point: [20, 130] },
-  { contour: 1, point: [142, 54] },
-  { contour: 2, point: [198, 134] },
+  { contour: 0, point: flatten([20, 130]) },
+  { contour: 1, point: flatten([142, 54]) },
+  { contour: 2, point: flatten([198, 134]) },
 ];
 const [NODE_A, NODE_B, NODE_C] = DRAWER_NODES.map((node) => node.point);
-/** Two cubics leading from one contour to the next, inside the sheet. */
+/**
+ * Two cubics leading from one contour to the next, inside the sheet. An affine
+ * flattening keeps a cubic a cubic, so the nodes stay on their contours.
+ */
 const ROUTE: readonly [Cubic, Cubic] = [
-  [NODE_A, [24, 84], [86, 50], NODE_B],
-  [NODE_B, [186, 58], [206, 100], NODE_C],
+  [NODE_A, flatten([24, 84]), flatten([86, 50]), NODE_B],
+  [NODE_B, flatten([186, 58]), flatten([206, 100]), NODE_C],
 ];
 const ROUTE_PATH = `M${NODE_A.join(" ")}${ROUTE.map(
   ([, c1, c2, end]) => `C${c1.join(" ")} ${c2.join(" ")} ${end.join(" ")}`,
@@ -140,7 +147,7 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
           ))}
         </G>
       </Svg>
-      <View className="absolute inset-x-0" style={{ bottom: 176, height: 270 }}>
+      <View className="absolute inset-x-0" style={{ bottom: 40, height: 270 }}>
         <Svg
           width="100%"
           height="100%"
@@ -154,7 +161,10 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
               <Stop offset="1" stopColor={palette.node} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <G testID="drawer-node-curves">
+          <G
+            testID="drawer-node-curves"
+            transform={`translate(0 ${LIFT}) scale(1 ${FLATTEN})`}
+          >
             {LOWER_CONTOURS.map((d) => (
               <Path
                 key={d}
@@ -162,7 +172,7 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
                 fill="none"
                 stroke={palette.contour}
                 strokeOpacity={scheme === "dark" ? 0.3 : 0.25}
-                strokeWidth={1}
+                strokeWidth={1.5}
               />
             ))}
           </G>

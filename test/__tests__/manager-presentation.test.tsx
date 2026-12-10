@@ -191,7 +191,7 @@ describe("authenticated manager presentation", () => {
       ).toBeOnTheScreen();
     }
     const route = menu.getByTestId("drawer-route", hidden).props.d as string;
-    for (const point of ["20 130", "142 54", "198 134"]) {
+    for (const point of ["20 130", "142 84.4", "198 132.39"]) {
       expect(route).toContain(point);
     }
   }, 90_000);
