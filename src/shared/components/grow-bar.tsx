@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from "react";
-import type { ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -42,10 +42,10 @@ export function GrowBar({
   return (
     <Animated.View
       {...rest}
-      className={className}
       style={[style, { transformOrigin: "left center" }, grow]}
     >
-      {children}
+      {/* The look sits on a plain view: an animated view takes no className. */}
+      <View className={className}>{children}</View>
     </Animated.View>
   );
 }

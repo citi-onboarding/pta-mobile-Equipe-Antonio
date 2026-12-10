@@ -31,6 +31,19 @@ describe("bottom sheet motion", () => {
     ]);
   });
 
+  it("keeps the sheet's look on a plain view, since an animated view takes no className", async () => {
+    await renderWithProviders(
+      <BottomSheet title="Resumo" onClose={jest.fn()}>
+        <Text>Conteúdo</Text>
+      </BottomSheet>,
+    );
+
+    const surface = screen.getByTestId("sheet-surface");
+    expect(surface.props.className).toContain("bg-surface-raised");
+    expect(surface.props.className).toContain("px-4");
+    expect(screen.getByTestId("sheet-window").props.className).toBeUndefined();
+  });
+
   it("shrinks back before it tells the screen it closed", async () => {
     const onClose = jest.fn();
     await renderWithProviders(

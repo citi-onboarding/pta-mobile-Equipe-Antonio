@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import { type StyleProp, View, type ViewStyle } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 
 import tokens from "@/styles/tokens";
@@ -25,11 +25,11 @@ export function FadeInView({
   return (
     <Animated.View
       testID={testID}
-      className={className}
       style={style}
       entering={FadeIn.duration(duration).reduceMotion(ReduceMotion.System)}
     >
-      {children}
+      {/* The look sits on a plain view: an animated view takes no className. */}
+      <View className={className}>{children}</View>
     </Animated.View>
   );
 }

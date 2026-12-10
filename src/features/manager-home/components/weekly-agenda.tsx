@@ -34,7 +34,10 @@ export function WeeklyAgenda({
         <View className="h-1.5 overflow-hidden rounded-full bg-surface-alt">
           <GrowBar
             className="h-full rounded-full bg-ok"
-            style={{ width: `${(handledCount / subjects.length) * 100}%` }}
+            style={{
+              width: `${(handledCount / subjects.length) * 100}%`,
+              height: "100%",
+            }}
           />
         </View>
         {preview ? null : (

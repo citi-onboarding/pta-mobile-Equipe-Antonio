@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { useTokens } from "@/styles/tokens";
+import tokens, { useTokens } from "@/styles/tokens";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 
@@ -131,10 +131,13 @@ export function Button({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="rounded-md border-2"
           style={[
             StyleSheet.absoluteFill,
-            { borderColor: ringColor },
+            {
+              borderColor: ringColor,
+              borderWidth: 2,
+              borderRadius: parseInt(tokens.radius.md, 10),
+            },
             ringStyle,
           ]}
         />
