@@ -32,6 +32,8 @@ export type ChurnRiskScreenProps = {
   /** The manager asked to go back to the home screen. */
   onBack: () => void;
   onOpenExample?: (id: string) => void;
+  /** The signed-in manager; the message to a seller is signed with it. */
+  managerName?: string;
 };
 
 type ListItem =
@@ -103,6 +105,7 @@ export function ChurnRiskScreen({
   source,
   onBack,
   onOpenExample,
+  managerName,
 }: ChurnRiskScreenProps) {
   const insets = useSafeAreaInsets();
   const { azul } = useTokens();
@@ -250,6 +253,7 @@ export function ChurnRiskScreen({
             <SellerGroup
               group={item.group}
               onOpenExample={onOpenExample}
+              managerName={managerName}
               onForward={(ids) =>
                 setForwarded((now) => new Set([...now, ...ids]))
               }

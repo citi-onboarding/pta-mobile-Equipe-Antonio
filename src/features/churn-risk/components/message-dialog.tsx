@@ -1,0 +1,144 @@
+import {
+  type ComponentRef,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Linking,
+  Modal,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { Button } from "@/shared/components";
+import { ThemeSchemeContext, themeVars } from "@/styles/theme";
+import tokens from "@/styles/tokens";
+
+import { copyText } from "../copy-text";
+import { firstNameOf, whatsAppLink } from "../message-to-seller";
+
+const NOTE =
+  "O app não envia nada sozinho. Você revisa e envia pelo seu WhatsApp, e a pauta registra que encaminhou.";
+
+/**
+ * The review dialog for the message to a seller: an editable text, opened in
+ * WhatsApp with no contact chosen, or copied. The app never sends anything.
+ */
+export function MessageDialog({
+  seller,
+  initialMessage,
+  onForward,
+  onClose,
+}: {
+  seller: string;
+  initialMessage: string;
+  /** The manager took the message to WhatsApp: the customers are forwarded. */
+  onForward: () => void;
+  onClose: () => void;
+}) {
+  const scheme = useContext(ThemeSchemeContext) ?? "light";
+  const [message, setMessage] = useState(initialMessage);
+  const [status, setStatus] = useState<string | null>(null);
+  const title = useRef<ComponentRef<typeof Text>>(null);
+  const name = firstNameOf(seller);
+
+  // The dialog takes the focus when it opens, on the screen reader.
+  useEffect(() => {
+    const handle = title.current ? findNodeHandle(title.current) : null;
+    if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+  }, []);
+
+  const say = (text: string) => {
+    setStatus(text);
+    AccessibilityInfo.announceForAccessibility(text);
+  };
+
+  const openWhatsApp = async () => {
+    try {
+      await Linking.openURL(whatsAppLink(message));
+    } catch {
+      say("Não foi possível abrir o WhatsApp.");
+      return;
+    }
+    onForward();
+    onClose();
+  };
+
+  const copy = async () => {
+    say(
+      (await copyText(message)) ? "Texto copiado." : "Não foi possível copiar.",
+    );
+  };
+
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <View
+        testID="message-dialog"
+        accessibilityViewIsModal
+        style={[
+          themeVars[scheme],
+          { backgroundColor: tokens.managerShell.veil },
+        ]}
+        className="flex-1 items-center justify-center px-5"
+      >
+        <ScrollView
+          className="max-h-[90%] w-full max-w-md grow-0 rounded-xl border border-line bg-surface"
+          contentContainerClassName="gap-3 p-5"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text
+            ref={title}
+            accessible
+            accessibilityRole="header"
+            className="font-display text-xl text-ink"
+          >
+            {`Mensagem para ${name}`}
+          </Text>
+          <Text className="font-display-semibold text-sm text-azul">
+            Revise o texto antes de enviar
+          </Text>
+          <TextInput
+            multiline
+            value={message}
+            onChangeText={setMessage}
+            accessibilityLabel={`Mensagem para ${name}`}
+            textAlignVertical="top"
+            className="h-44 rounded-md border border-line bg-surface-alt p-3 font-sans text-sm text-ink"
+          />
+          <Text className="font-sans text-[13px] text-ink-muted">{NOTE}</Text>
+          {status ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="font-sans text-sm text-ink"
+            >
+              {status}
+            </Text>
+          ) : null}
+          <Button
+            label="Abrir no WhatsApp"
+            accessibilityLabel="Abrir no WhatsApp"
+            onPress={openWhatsApp}
+          />
+          <Button
+            label="Copiar texto"
+            accessibilityLabel="Copiar texto"
+            variant="secondary"
+            onPress={copy}
+          />
+          <Button
+            label="Cancelar"
+            accessibilityLabel="Cancelar"
+            variant="ghost"
+            onPress={onClose}
+          />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}

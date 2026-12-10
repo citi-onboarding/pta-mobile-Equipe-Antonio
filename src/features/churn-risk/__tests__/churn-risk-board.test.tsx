@@ -1,3 +1,5 @@
+import { Linking } from "react-native";
+
 import { fireEvent, renderWithProviders, screen, within } from "@test/render";
 
 import { ChurnRiskScreen } from "../index";
@@ -84,25 +86,12 @@ describe("board layout of the at-risk list", () => {
       first.getByRole("button", { name: "Falar com Rodrigo sobre os 4" }),
     );
 
-    expect(first.getByTestId("contact-note")).toHaveTextContent(
-      /Demonstração: nada é enviado\./,
+    expect(screen.getByTestId("message-dialog")).toHaveTextContent(
+      /Mensagem para Rodrigo/,
     );
-    expect(first.getByTestId("contact-note")).toHaveTextContent(
-      /Comercial Sobral S\.A\./,
+    expect(screen.getByLabelText("Mensagem para Rodrigo").props.value).toMatch(
+      /Comercial Sobral S.A./,
     );
-  });
-
-  it("closes the note when pressed again", async () => {
-    await renderExample();
-    const first = within(groups()[0]!);
-    const button = first.getByRole("button", {
-      name: "Falar com Rodrigo sobre os 4",
-    });
-
-    await fireEvent.press(button);
-    await fireEvent.press(button);
-
-    expect(first.queryByTestId("contact-note")).not.toBeOnTheScreen();
   });
 
   it("opens the customer's record from its row", async () => {
@@ -142,12 +131,16 @@ describe("board layout of the at-risk list", () => {
   });
 
   it("counts the revenue as forwarded once the manager talks to a seller", async () => {
+    jest.spyOn(Linking, "openURL").mockResolvedValue();
     await renderExample();
 
     await fireEvent.press(
       within(groups()[0]!).getByRole("button", {
         name: "Falar com Rodrigo sobre os 4",
       }),
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Abrir no WhatsApp" }),
     );
 
     expect(screen.getByTestId("revenue-blocks")).toHaveTextContent(

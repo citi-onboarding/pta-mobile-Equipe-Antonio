@@ -46,3 +46,22 @@ While the list shows example records, it SHALL sort the customers from the highe
 
 - **WHEN** the manager chooses a seller in the select
 - **THEN** the counter and the list show only that seller's customers
+
+### Requirement: Review dialog for the message to a seller
+
+Pressing “Falar com” a seller SHALL open a modal dialog titled “Mensagem para” and the seller's first name, with “Revise o texto antes de enviar”, an editable text area holding a ready message that lists the seller's customers with their reason and is signed with the manager's first name (“Gerência” when unknown), and a note that the app sends nothing by itself. “Abrir no WhatsApp” SHALL open `https://wa.me/?text=` with the edited text, without a number, and SHALL mark the seller's customers as forwarded. “Copiar texto” SHALL copy the text and say “Texto copiado.”. “Cancelar” and the back gesture SHALL close the dialog without forwarding anything. The dialog SHALL take focus when it opens, be announced as modal, and use only design tokens in the light and dark themes.
+
+#### Scenario: Open in WhatsApp
+
+- **WHEN** the manager edits the text and presses “Abrir no WhatsApp”
+- **THEN** WhatsApp opens with the edited text, the dialog closes and the forwarded amount grows by those customers' revenue
+
+#### Scenario: Copy the text
+
+- **WHEN** the manager presses “Copiar texto”
+- **THEN** the text is copied and “Texto copiado.” is shown
+
+#### Scenario: Cancel
+
+- **WHEN** the manager presses “Cancelar”
+- **THEN** the dialog closes and no customer is marked as forwarded

@@ -5,6 +5,8 @@ import { Button, cardClassName } from "@/shared/components";
 
 import type { ListedRecord } from "../types";
 import { RiskBandBadge } from "./risk-band-badge";
+import { messageToSeller } from "../message-to-seller";
+import { MessageDialog } from "./message-dialog";
 import { typography } from "./typography";
 
 export type SellerGroupData = { seller: string; records: ListedRecord[] };
@@ -31,29 +33,24 @@ const actionText = (seller: string, count: number) =>
     ? `Falar com ${firstName(seller)} sobre o cliente`
     : `Falar com ${firstName(seller)} sobre os ${count}`;
 
-/** The message the manager would send; it is only shown, never sent. */
-const messageFor = ({ seller, records }: SellerGroupData) =>
-  `Oi, ${firstName(seller)}. ${records
-    .map((record) => `${record.customer.name}: ${record.reason}.`)
-    .join(
-      " ",
-    )} Consegue falar com ${records.length === 1 ? "o cliente" : "os clientes"} esta semana?`;
-
 /**
- * One seller's customers at risk: who they are, why, and a demonstration of
- * the message to the seller. Each row opens the customer's record.
+ * One seller's customers at risk: who they are, why, and the message to
+ * the seller, reviewed in a dialog. Each row opens the customer's record.
  */
 export function SellerGroup({
   group,
   onOpenExample,
   onForward,
+  managerName,
 }: {
   group: SellerGroupData;
   onOpenExample?: (id: string) => void;
   /** The manager opened the message to the seller: these customers go to them. */
   onForward?: (customerIds: string[]) => void;
+  /** The signed-in manager, who signs the message. */
+  managerName?: string;
 }) {
-  const [noteOpen, setNoteOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const { seller, records } = group;
 
   return (
@@ -107,23 +104,15 @@ export function SellerGroup({
         label={actionText(seller, records.length)}
         accessibilityLabel={actionText(seller, records.length)}
         variant="secondary"
-        onPress={() => {
-          if (!noteOpen) onForward?.(records.map((r) => r.customer.id));
-          setNoteOpen((open) => !open);
-        }}
+        onPress={() => setDialogOpen(true)}
       />
-      {noteOpen ? (
-        <View
-          testID="contact-note"
-          className="gap-1 rounded-md border border-dashed border-line-forte px-3 py-2"
-        >
-          <Text className="font-sans text-sm text-ink">
-            {messageFor(group)}
-          </Text>
-          <Text className="font-sans text-[13px] text-ink-muted">
-            Demonstração: nada é enviado.
-          </Text>
-        </View>
+      {dialogOpen ? (
+        <MessageDialog
+          seller={seller}
+          initialMessage={messageToSeller({ seller, records, managerName })}
+          onForward={() => onForward?.(records.map((r) => r.customer.id))}
+          onClose={() => setDialogOpen(false)}
+        />
       ) : null}
     </View>
   );
