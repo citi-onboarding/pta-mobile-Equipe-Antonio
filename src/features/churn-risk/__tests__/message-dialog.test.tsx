@@ -1,4 +1,4 @@
-import { Linking, Share } from "react-native";
+import { Linking, Platform, Share } from "react-native";
 
 import { fireEvent, renderWithProviders, screen, within } from "@test/render";
 
@@ -29,7 +29,15 @@ describe("message dialog to the seller", () => {
   beforeEach(() => {
     openURL = jest.spyOn(Linking, "openURL").mockResolvedValue();
   });
-  afterEach(() => jest.restoreAllMocks());
+  const realOS = Platform.OS;
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (globalThis.navigator as { clipboard?: unknown }).clipboard;
+    Object.defineProperty(Platform, "OS", {
+      value: realOS,
+      configurable: true,
+    });
+  });
 
   it("opens with the title, the editable text and the note", async () => {
     await open();
@@ -62,16 +70,46 @@ describe("message dialog to the seller", () => {
     );
   });
 
-  it("copies the text and says so", async () => {
-    jest.spyOn(Share, "share").mockResolvedValue({
-      action: Share.sharedAction,
-      activityType: undefined,
+  it("copies the text and says so where there is a clipboard", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
     });
     await open();
 
     await fireEvent.press(screen.getByRole("button", { name: "Copiar texto" }));
 
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringMatching(/^Caetano, estes clientes/),
+    );
     expect(await screen.findByText("Texto copiado.")).toBeOnTheScreen();
+  });
+
+  it("offers the share sheet on a phone without saying the text was copied or sent", async () => {
+    Object.defineProperty(Platform, "OS", {
+      value: "android",
+      configurable: true,
+    });
+    // Android answers "shared" even when the sheet is closed with nothing chosen.
+    const share = jest.spyOn(Share, "share").mockResolvedValue({
+      action: Share.sharedAction,
+      activityType: undefined,
+    });
+    await open();
+
+    expect(
+      screen.queryByRole("button", { name: "Copiar texto" }),
+    ).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Compartilhar texto" }),
+    );
+
+    expect(share).toHaveBeenCalled();
+    expect(
+      await screen.findByText("Escolha onde colar ou enviar."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/copiado|compartilhado/i)).not.toBeOnTheScreen();
   });
 
   it("cancels without forwarding anything", async () => {

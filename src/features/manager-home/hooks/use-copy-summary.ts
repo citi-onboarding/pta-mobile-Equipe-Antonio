@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { copyText } from "../copy-text";
+import { copyText } from "@/shared/utils";
 
 const NOTICE_MS = 4000;
 
@@ -28,8 +28,8 @@ export function useCopySummary() {
     setNotice(
       result === "copied"
         ? "Resumo copiado."
-        : result === "shared"
-          ? "Resumo compartilhado."
+        : result === "offered"
+          ? "Escolha onde colar ou enviar o resumo."
           : "Não foi possível copiar o resumo.",
     );
     timer.current = setTimeout(() => {

@@ -59,7 +59,7 @@ When the records carry their 12-month revenue, the list SHALL sort the customers
 
 ### Requirement: Review dialog for the message to a seller
 
-Pressing “Falar com” a seller SHALL open a modal dialog titled “Mensagem para” and the seller's first name, with “Revise o texto antes de enviar”, an editable text area holding a ready message that lists the seller's customers with their reason and is signed with the manager's first name (“Gerência” when unknown), and a note that the app sends nothing by itself. “Abrir no WhatsApp” SHALL open `https://wa.me/?text=` with the edited text, without a number, and SHALL mark the seller's customers as forwarded. “Copiar texto” SHALL copy the text and say “Texto copiado.”. “Cancelar” and the back gesture SHALL close the dialog without forwarding anything. The dialog SHALL take focus when it opens, be announced as modal, and use only design tokens in the light and dark themes.
+Pressing “Falar com” a seller SHALL open a modal dialog titled “Mensagem para” and the seller's first name, with “Revise o texto antes de enviar”, an editable text area holding a ready message that lists the seller's customers with their reason and is signed with the manager's first name (“Gerência” when unknown), and a note that the app sends nothing by itself. “Abrir no WhatsApp” SHALL open `https://wa.me/?text=` with the edited text, without a number, and SHALL mark the seller's customers as forwarded. Where the platform has a clipboard API, “Copiar texto” SHALL copy the text and say “Texto copiado.”. On a phone, where the system share sheet stands in and does not tell whether anything was sent, the button SHALL read “Compartilhar texto” and the notice SHALL be “Escolha onde colar ou enviar.”, claiming neither a copy nor a share. “Cancelar” and the back gesture SHALL close the dialog without forwarding anything. The dialog SHALL take focus when it opens, be announced as modal, and use only design tokens in the light and dark themes.
 
 #### Scenario: Open in WhatsApp
 
@@ -68,8 +68,13 @@ Pressing “Falar com” a seller SHALL open a modal dialog titled “Mensagem p
 
 #### Scenario: Copy the text
 
-- **WHEN** the manager presses “Copiar texto”
+- **WHEN** the manager presses “Copiar texto” where there is a clipboard
 - **THEN** the text is copied and “Texto copiado.” is shown
+
+#### Scenario: Offer the text on a phone
+
+- **WHEN** the manager presses “Compartilhar texto” on a phone
+- **THEN** the share sheet opens with the text and “Escolha onde colar ou enviar.” is shown, even when Android reports the sheet as shared
 
 #### Scenario: Cancel
 

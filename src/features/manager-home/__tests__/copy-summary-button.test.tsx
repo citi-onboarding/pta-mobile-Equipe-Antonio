@@ -6,13 +6,22 @@ import {
   waitFor,
 } from "@test/render";
 
-import { CopySummaryButton } from "../components/copy-summary-button";
-import { copyText } from "../copy-text";
+import { canCopyText, copyText } from "@/shared/utils";
 
-jest.mock("../copy-text", () => ({ copyText: jest.fn() }));
+import { CopySummaryButton } from "../components/copy-summary-button";
+
+jest.mock("@/shared/utils", () => ({
+  ...jest.requireActual("@/shared/utils"),
+  canCopyText: jest.fn(() => true),
+  copyText: jest.fn(),
+}));
 const mockCopy = jest.mocked(copyText);
 
 describe("CopySummaryButton", () => {
+  afterEach(() => {
+    jest.mocked(canCopyText).mockReturnValue(true);
+  });
+
   it("copies the text and confirms politely, then the notice fades", async () => {
     mockCopy.mockResolvedValue("copied");
     await renderWithProviders(<CopySummaryButton text="resumo" resetKey="a" />);
@@ -43,5 +52,22 @@ describe("CopySummaryButton", () => {
       view.rerender(<CopySummaryButton text="b" resetKey="b" />);
     });
     expect(screen.queryByText("Resumo copiado.")).toBeNull();
+  });
+
+  it("only offers the share sheet on a phone, without claiming the summary was sent", async () => {
+    jest.mocked(canCopyText).mockReturnValue(false);
+    mockCopy.mockResolvedValue("offered");
+    await renderWithProviders(<CopySummaryButton text="resumo" resetKey="a" />);
+
+    await act(async () => {
+      fireEvent.press(
+        screen.getByRole("button", { name: "Compartilhar resumo" }),
+      );
+    });
+
+    expect(
+      screen.getByText("Escolha onde colar ou enviar o resumo."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/copiado|compartilhado/i)).toBeNull();
   });
 });

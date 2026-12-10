@@ -572,7 +572,8 @@ describe("ManagerHomeScreen", () => {
           .map((button) => button.props.accessibilityLabel)
           // The chart's weeks are buttons of their own.
           .filter((label) => !/^Semana de /.test(label)),
-      ).toEqual(["Copiar resumo", "Resumo da semana"]);
+        // No clipboard here, as on a phone: the share sheet stands in.
+      ).toEqual(["Compartilhar resumo", "Resumo da semana"]);
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveProp("testID", "card-risk");
     });

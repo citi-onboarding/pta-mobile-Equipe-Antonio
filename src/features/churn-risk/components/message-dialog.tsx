@@ -18,10 +18,10 @@ import {
 } from "react-native";
 
 import { Button } from "@/shared/components";
+import { canCopyText, copyText } from "@/shared/utils";
 import { ThemeSchemeContext, themeVars } from "@/styles/theme";
 import tokens from "@/styles/tokens";
 
-import { copyText } from "../copy-text";
 import { firstNameOf, whatsAppLink } from "../message-to-seller";
 
 const NOTE =
@@ -73,9 +73,17 @@ export function MessageDialog({
     onClose();
   };
 
+  // On a phone the share sheet stands in for the clipboard, and its answer
+  // does not tell whether anything was sent, so the notice claims nothing.
+  const copyLabel = canCopyText() ? "Copiar texto" : "Compartilhar texto";
   const copy = async () => {
+    const result = await copyText(message);
     say(
-      (await copyText(message)) ? "Texto copiado." : "Não foi possível copiar.",
+      result === "copied"
+        ? "Texto copiado."
+        : result === "offered"
+          ? "Escolha onde colar ou enviar."
+          : "Não foi possível copiar.",
     );
   };
 
@@ -129,8 +137,8 @@ export function MessageDialog({
             onPress={openWhatsApp}
           />
           <Button
-            label="Copiar texto"
-            accessibilityLabel="Copiar texto"
+            label={copyLabel}
+            accessibilityLabel={copyLabel}
             variant="secondary"
             onPress={copy}
           />

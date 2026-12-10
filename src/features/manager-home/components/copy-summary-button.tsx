@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 
+import { canCopyText } from "@/shared/utils";
 import { useTokens } from "@/styles/tokens";
 
 import { useCopySummary } from "../hooks/use-copy-summary";
@@ -17,6 +18,8 @@ export function CopySummaryButton({
 }) {
   const tokens = useTokens();
   const { notice, copy, clear } = useCopySummary();
+  // On a phone the share sheet stands in for the clipboard.
+  const label = canCopyText() ? "Copiar resumo" : "Compartilhar resumo";
 
   useEffect(() => {
     clear();
@@ -27,7 +30,7 @@ export function CopySummaryButton({
       <Pressable
         testID="copy-summary"
         accessibilityRole="button"
-        accessibilityLabel="Copiar resumo"
+        accessibilityLabel={label}
         onPress={() => void copy(text)}
         className="min-h-11 flex-row items-center gap-2 rounded-md border border-line-forte px-4 active:bg-surface-alt"
       >
@@ -45,7 +48,7 @@ export function CopySummaryButton({
           <Rect x={9} y={9} width={11} height={11} rx={2} />
           <Path d="M5 15V6a2 2 0 0 1 2-2h9" />
         </Svg>
-        <Text className="font-medium text-sm text-ink">Copiar resumo</Text>
+        <Text className="font-medium text-sm text-ink">{label}</Text>
       </Pressable>
       {notice ? (
         <Text
