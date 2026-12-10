@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Button, StatusChip } from "@/shared/components";
+import { Button, StatusChip, type StatusGlyph } from "@/shared/components";
 import {
   Copy,
   ExampleNotice,
@@ -13,21 +13,21 @@ import {
 } from "@/shared/components/manager-page";
 import { searchText } from "@/shared/utils/search-text";
 
-type Tone = "neutral" | "ok" | "warn" | "bad";
+type Look = { tone: "neutral" | "ok" | "warn" | "bad"; glyph?: StatusGlyph };
 
-/** The order statuses of the portal, in the web's order, with their tone. */
-const statusTones: Record<string, Tone> = {
-  Rascunho: "neutral",
-  Enviando: "neutral",
-  "Enviado ao ERP": "ok",
-  "Erro de envio": "bad",
-  "Bloqueado por crédito": "bad",
-  "Aguardando financeiro": "warn",
-  Aprovado: "ok",
-  Recusado: "bad",
+/** The order statuses of the portal, in the web's order, with their look. */
+const statusLooks: Record<string, Look> = {
+  Rascunho: { tone: "neutral", glyph: "pencil" },
+  Enviando: { tone: "neutral", glyph: "send" },
+  "Enviado ao ERP": { tone: "ok" },
+  "Erro de envio": { tone: "bad" },
+  "Bloqueado por crédito": { tone: "bad", glyph: "lock" },
+  "Aguardando financeiro": { tone: "warn", glyph: "clock" },
+  Aprovado: { tone: "ok" },
+  Recusado: { tone: "bad" },
 };
 const ALL_STATUSES = "Todos os status";
-const statuses = [ALL_STATUSES, ...Object.keys(statusTones)] as const;
+const statuses = [ALL_STATUSES, ...Object.keys(statusLooks)] as const;
 const entries = [
   {
     id: "PED-0142",
@@ -40,43 +40,43 @@ const entries = [
   },
   {
     id: "PED-0141",
-    customer: "Elétrica Farol Exemplo",
-    seller: "V001",
+    customer: "Construtora Salgueiro Ltda",
+    seller: "V004",
     status: "Aguardando financeiro",
-    total: "R$ 1.120,00",
+    total: "R$ 7.221,30",
     erp: "—",
-    time: "07/12/2026 às 08h00",
+    time: "07/12/2026 às 08h05",
   },
   {
     id: "PED-0140",
-    customer: "Instalações Ponte Exemplo",
-    seller: "V001",
-    status: "Recusado",
-    total: "R$ 6.720,00",
+    customer: "Comercial Sirinhaém ME",
+    seller: "V003",
+    status: "Enviando",
+    total: "R$ 2.309,10",
     erp: "—",
-    time: "04/12/2026 às 15h30",
+    time: "07/12/2026 às 07h52",
   },
   {
     id: "PED-0139",
-    customer: "Construtora Horizonte Exemplo",
-    seller: "V002",
-    status: "Aprovado",
-    total: "R$ 3.240,00",
-    erp: "48213",
-    time: "04/12/2026 às 09h15",
+    customer: "Construções Vicência EIRELI",
+    seller: "V005",
+    status: "Enviado ao ERP",
+    total: "R$ 9.218,50",
+    erp: "45011",
+    time: "04/12/2026 às 17h10",
   },
   {
     id: "PED-0138",
-    customer: "Elétrica Farol Exemplo",
+    customer: "Comercial Xingó Ltda",
     seller: "V001",
-    status: "Enviado ao ERP",
-    total: "R$ 940,00",
-    erp: "48204",
-    time: "03/12/2026 às 17h40",
+    status: "Erro de envio",
+    total: "R$ 1.640,00",
+    erp: "—",
+    time: "04/12/2026 às 14h25",
   },
   {
     id: "PED-0137",
-    customer: "Comercial Arcoverde Ltda",
+    customer: "Eletro Caruaru Ltda",
     seller: "V002",
     status: "Bloqueado por crédito",
     total: "R$ 8.150,00",
@@ -85,21 +85,21 @@ const entries = [
   },
   {
     id: "PED-0136",
-    customer: "Instalações Ponte Exemplo",
-    seller: "V001",
-    status: "Erro de envio",
-    total: "R$ 2.480,00",
-    erp: "—",
-    time: "02/12/2026 às 14h22",
+    customer: "Construções Vicência EIRELI",
+    seller: "V005",
+    status: "Aprovado",
+    total: "R$ 4.480,00",
+    erp: "44987",
+    time: "03/12/2026 às 09h30",
   },
   {
     id: "PED-0135",
-    customer: "Construtora Horizonte Exemplo",
-    seller: "V002",
-    status: "Enviando",
-    total: "R$ 1.760,00",
+    customer: "Comercial Xingó Ltda",
+    seller: "V001",
+    status: "Recusado",
+    total: "R$ 6.720,00",
     erp: "—",
-    time: "02/12/2026 às 09h48",
+    time: "02/12/2026 às 15h30",
   },
 ] as const;
 type Order = (typeof entries)[number];
@@ -109,7 +109,8 @@ function OrderStatus({ order }: { order: Order }) {
   return (
     <StatusChip
       label={order.status}
-      tone={statusTones[order.status] ?? "warn"}
+      tone={statusLooks[order.status]?.tone ?? "warn"}
+      glyph={statusLooks[order.status]?.glyph}
     />
   );
 }
@@ -214,55 +215,68 @@ export function OrdersScreen() {
       </Panel>
       <Copy>Escolha o nome de um cliente para ver só os pedidos dele:</Copy>
       {!filtered.length ? <Copy>Nenhum pedido com esses filtros.</Copy> : null}
-      {filtered.slice(page * pageSize, (page + 1) * pageSize).map((order) => (
-        <Panel key={order.id} accent testID="order-card">
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`Só pedidos de ${order.customer}`}
-            onPress={() => {
-              setSearch(order.customer);
-              setPage(0);
-            }}
-            className="min-h-11 justify-center self-start"
-          >
-            <Text className="font-display-semibold text-lg text-azul underline">
-              {order.customer}
-            </Text>
-          </Pressable>
-          <View className="flex-row gap-4">
-            <View className="flex-1">
-              <Fact label="Data e hora">{order.time}</Fact>
-            </View>
-            <View className="flex-1">
-              <Fact label="Total">{order.total}</Fact>
-            </View>
-          </View>
-          <View className="flex-row gap-4">
-            <View className="flex-1 gap-1">
-              <Text className="font-display-semibold text-xs text-ink-muted">
-                Status
-              </Text>
-              <View className="items-start">
-                <OrderStatus order={order} />
+      {filtered.length ? (
+        <View
+          testID="order-list"
+          className="overflow-hidden rounded-lg border border-l-4 border-line border-l-azul bg-surface-raised"
+        >
+          {filtered
+            .slice(page * pageSize, (page + 1) * pageSize)
+            .map((order, index) => (
+              <View
+                key={order.id}
+                testID="order-card"
+                className={`gap-3 p-4 ${index > 0 ? "border-t border-line" : ""}`}
+              >
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`Só pedidos de ${order.customer}`}
+                  onPress={() => {
+                    setSearch(order.customer);
+                    setPage(0);
+                  }}
+                  className="min-h-11 justify-center self-start"
+                >
+                  <Text className="font-display-semibold text-lg text-azul underline">
+                    {order.customer}
+                  </Text>
+                </Pressable>
+                <View className="flex-row gap-4">
+                  <View className="flex-1">
+                    <Fact label="Data e hora">{order.time}</Fact>
+                  </View>
+                  <View className="flex-1">
+                    <Fact label="Total">{order.total}</Fact>
+                  </View>
+                </View>
+                <View className="flex-row gap-4">
+                  <View className="flex-1 gap-1">
+                    <Text className="font-display-semibold text-xs text-ink-muted">
+                      Status
+                    </Text>
+                    <View className="items-start">
+                      <OrderStatus order={order} />
+                    </View>
+                  </View>
+                  <View className="flex-1">
+                    <Fact label="Nº ERP">{order.erp}</Fact>
+                  </View>
+                </View>
+                <Fact label="Vendedor">{order.seller}</Fact>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Ver pedido"
+                  onPress={() => setSelected(order)}
+                  className="min-h-11 justify-center self-start"
+                >
+                  <Text className="font-display-semibold text-base text-azul underline">
+                    Ver pedido
+                  </Text>
+                </Pressable>
               </View>
-            </View>
-            <View className="flex-1">
-              <Fact label="Nº ERP">{order.erp}</Fact>
-            </View>
-          </View>
-          <Fact label="Vendedor">{order.seller}</Fact>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Ver pedido"
-            onPress={() => setSelected(order)}
-            className="min-h-11 justify-center self-start"
-          >
-            <Text className="font-display-semibold text-base text-azul underline">
-              Ver pedido
-            </Text>
-          </Pressable>
-        </Panel>
-      ))}
+            ))}
+        </View>
+      ) : null}
       {pages > 1 ? (
         <Panel>
           <Copy>

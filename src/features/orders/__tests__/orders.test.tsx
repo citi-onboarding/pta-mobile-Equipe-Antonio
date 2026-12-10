@@ -67,7 +67,7 @@ it("filters by seller code and by choosing a customer name", async () => {
   await renderWithProviders(<OrdersScreen />);
 
   await fireEvent.changeText(screen.getByLabelText("Vendedor"), "V002");
-  expect(screen.queryByText("Instalações Ponte Exemplo")).toBeNull();
+  expect(screen.queryByText("Construtora Salgueiro Ltda")).toBeNull();
   expect(
     screen.getAllByText("Comercial Arcoverde Ltda").length,
   ).toBeGreaterThan(0);
@@ -75,7 +75,7 @@ it("filters by seller code and by choosing a customer name", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Limpar filtros" }));
   await fireEvent.press(
     screen.getAllByRole("link", {
-      name: "Só pedidos de Elétrica Farol Exemplo",
+      name: "Só pedidos de Comercial Sirinhaém ME",
     })[0]!,
   );
   expect(screen.queryByText("Comercial Arcoverde Ltda")).toBeNull();

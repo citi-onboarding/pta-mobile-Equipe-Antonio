@@ -33,7 +33,22 @@ const tones = {
   },
 };
 
-export function StatusIcon({ tone }: { tone: StatusTone }) {
+/** Icon shapes a status can use in place of its tone's default one. */
+export const statusGlyphs = {
+  pencil: "M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z",
+  send: "m22 2-7 20-4-9-9-4Z M22 2 11 13",
+  lock: "M5 11h14v10H5z M7 11V7a5 5 0 0 1 10 0v4",
+  clock: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6v6l4 2",
+} as const;
+export type StatusGlyph = keyof typeof statusGlyphs;
+
+export function StatusIcon({
+  tone,
+  glyph,
+}: {
+  tone: StatusTone;
+  glyph?: StatusGlyph;
+}) {
   const tokens = useTokens();
   const { outline, mark } = tones[tone];
 
@@ -54,8 +69,14 @@ export function StatusIcon({ tone }: { tone: StatusTone }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <Path d={outline} />
-        <Path d={mark} />
+        {glyph ? (
+          <Path d={statusGlyphs[glyph]} />
+        ) : (
+          <>
+            <Path d={outline} />
+            <Path d={mark} />
+          </>
+        )}
       </Svg>
     </View>
   );
@@ -64,10 +85,13 @@ export function StatusIcon({ tone }: { tone: StatusTone }) {
 export function StatusChip({
   tone,
   label,
+  glyph,
   testID,
 }: {
   tone: StatusTone;
   label: string;
+  /** An icon of its own for the status, instead of the tone's. */
+  glyph?: StatusGlyph;
   testID?: string;
 }) {
   const { fill, text } = tones[tone];
@@ -79,7 +103,7 @@ export function StatusChip({
       testID={testID}
       className={`min-h-[26px] flex-row items-center gap-1.5 rounded-full px-2.5 ${fill}`}
     >
-      <StatusIcon tone={tone} />
+      <StatusIcon tone={tone} glyph={glyph} />
       <Text
         className={`shrink font-display-semibold text-[13px] leading-4 ${text}`}
       >
