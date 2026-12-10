@@ -38,9 +38,10 @@ describe("copyText", () => {
   it("only offers the share sheet on a phone, without claiming it was copied or sent", async () => {
     onPlatform("android");
     // Android reports "shared" even when the sheet is closed with nothing chosen.
-    const share = jest
-      .spyOn(Share, "share")
-      .mockResolvedValue({ action: Share.sharedAction, activityType: null });
+    const share = jest.spyOn(Share, "share").mockResolvedValue({
+      action: Share.sharedAction,
+      activityType: undefined,
+    });
 
     expect(canCopyText()).toBe(false);
     expect(await copyText("resumo")).toBe("offered");
