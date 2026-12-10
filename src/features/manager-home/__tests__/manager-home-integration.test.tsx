@@ -34,7 +34,7 @@ it("connects the manager home to real portal values including risk", async () =>
         {
           customerCode: "C1",
           companyName: "Company One",
-          seller: "Patricia",
+          seller: "Helena",
           state: "PE",
           overdueCents: 10000,
           maxDaysOverdue: 5,
@@ -48,7 +48,7 @@ it("connects the manager home to real portal values including risk", async () =>
   await renderWithProviders(<ManagerHome />);
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   expect(
-    within(screen.getByTestId("card-late")).getByText("1"),
+    within(screen.getByTestId("card-late")).getByText("1 cliente"),
   ).toBeOnTheScreen();
   expect(screen.queryByText("dados de exemplo")).toBeNull();
   expect(
@@ -74,7 +74,7 @@ it("shows a negative overdue total from the ERP instead of failing", async () =>
         {
           customerCode: "C1",
           companyName: "Company One",
-          seller: "Patricia",
+          seller: "Helena",
           state: "PE",
           overdueCents: -5000,
           maxDaysOverdue: 5,
@@ -94,7 +94,7 @@ it("shows a negative overdue total from the ERP instead of failing", async () =>
 
   await renderWithProviders(<ManagerHome />);
   const late = within(await screen.findByTestId("card-late"));
-  expect(late.getByText("1")).toBeOnTheScreen();
+  expect(late.getByText("1 cliente")).toBeOnTheScreen();
   expect(late.getByText("-R$ 50,00 vencidos")).toBeOnTheScreen();
   expect(
     screen.queryByText("Não foi possível carregar os números"),

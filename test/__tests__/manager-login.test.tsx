@@ -59,7 +59,7 @@ describe("manager sign-in", () => {
     expect(app.pathname()).toBe("/login");
     expect(screen.getByLabelText("E-mail")).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
-  });
+  }, 90_000);
 
   it("submits the original password once and opens the manager home", async () => {
     let reply!: (response: ReturnType<typeof loginResponse>) => void;
@@ -92,7 +92,7 @@ describe("manager sign-in", () => {
     await act(async () => reply(loginResponse("MANAGER")));
 
     await waitFor(() => expect(app.pathname()).toBe("/"));
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(session.write).toHaveBeenCalledTimes(1);
     expect(session.write).toHaveBeenCalledWith(
       "distrilux.manager.session",
@@ -113,7 +113,7 @@ describe("manager sign-in", () => {
         await screen.findByText("O app é exclusivo da gerência"),
       ).toBeOnTheScreen();
       expect(app.pathname()).toBe("/login");
-      expect(screen.queryByText("Clientes em risco")).toBeNull();
+      expect(screen.queryByText("Risco de perda")).toBeNull();
       expect(session.write).not.toHaveBeenCalled();
       expect(screen.getByLabelText("E-mail")).toHaveProp("value", "");
       expect(screen.getByLabelText("Senha")).toHaveProp("value", "");

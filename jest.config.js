@@ -32,7 +32,10 @@ module.exports = {
 
   // Jest 30 also collects .mjs files; the tooling tests under tests/tooling run
   // with node --test instead (D20).
-  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/tooling/"],
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "[/\\\\]tests[/\\\\]tooling[/\\\\]",
+  ],
 
   // Reanimated 4.7 ships a Jest resolver that picks the web-only modules its
   // test mode needs; without it every suite fails while loading the library.

@@ -10,7 +10,7 @@ import { typography } from "./typography";
 /**
  * One customer at risk: name, seller, band, main reason and calculation date.
  * Read-only, so not pressable. A screen reader reads it as one sentence; the
- * seller is named through the portfolio, "carteira de Patrícia", because the
+ * seller is named through the portfolio, "carteira de Helena", because the
  * app cannot know a seller's gender (design D9). Long texts wrap.
  */
 export function ChurnRiskRow({ record }: { record: ListedRecord }) {

@@ -2,8 +2,8 @@ import { jsonResponse } from "./http";
 
 const churnRiskCustomer = {
   customerCode: "C-001",
-  companyName: "Comercial Surubim",
-  seller: "Patrícia",
+  companyName: "Comercial Exemplo Trinta e Um",
+  seller: "Helena",
   segment: "varejo",
   band: "high",
   mainReason: "comprou menos",
@@ -45,7 +45,7 @@ export function queueDashboardResponses(
         customers: Array.from({ length: customerCount }, (_, index) => ({
           customerCode: "C" + (index + 1),
           companyName: "Company One",
-          seller: "Patricia",
+          seller: "Helena",
           state: "PE",
           overdueCents: 10000,
           maxDaysOverdue: 5,

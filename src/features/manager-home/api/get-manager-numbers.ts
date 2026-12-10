@@ -2,9 +2,9 @@ import { httpClient } from "@/services/http";
 import { churnRiskSummarySchema } from "@/services/churn-risk/summary";
 
 import { overdueCustomersSchema, weeklyRevenueSchema } from "./schemas";
-import type { ManagerRiskCustomers } from "../types";
+import type { ManagerRiskCustomers, ManagerBreakdowns } from "../types";
 
-export type ManagerNumbers = {
+export type ManagerNumbers = ManagerBreakdowns & {
   week: { start: string; end: string };
   weeklyRevenueCents: number;
   previousWeeklyRevenueCents: number;
@@ -65,5 +65,9 @@ export async function getManagerNumbers(
     lateCustomers: { count: overdue.customers.length, overdueCents },
     riskCustomers,
     updatedAt,
+    bySeller: weekly.bySeller,
+    byState: weekly.byState,
+    bySellerAndState: weekly.bySellerAndState,
+    overdueDetails: overdue.customers,
   };
 }

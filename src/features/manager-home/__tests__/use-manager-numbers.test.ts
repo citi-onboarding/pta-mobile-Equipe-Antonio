@@ -27,7 +27,7 @@ const overdue = (count: number) => ({
   customers: Array.from({ length: count }, (_, index) => ({
     customerCode: `C${index}`,
     companyName: `Company ${index}`,
-    seller: "Patricia",
+    seller: "Helena",
     state: "PE",
     overdueCents: 10000,
     maxDaysOverdue: 5,

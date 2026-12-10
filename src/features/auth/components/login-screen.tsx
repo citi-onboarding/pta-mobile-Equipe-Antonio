@@ -7,10 +7,12 @@ import {
   View,
 } from "react-native";
 
-import { Button, Logo } from "@/shared/components";
+import { Button } from "@/shared/components";
 
 import { useLogin } from "../hooks/use-login";
-import { AuthFrame } from "./auth-frame";
+import { LoginHeader } from "./login-logo";
+import { LoginScene } from "./login-scene";
+import { LoginStage } from "./login-stage";
 
 const fieldStyle =
   "min-h-12 rounded-md border border-line-forte px-3 py-2 font-sans text-base text-ink";
@@ -53,19 +55,16 @@ export function LoginScreen({
   }
 
   return (
-    <AuthFrame>
-      <View className="gap-1">
-        <Logo width={160} withTagline />
-        <Text
-          accessibilityRole="header"
-          className="font-display text-2xl text-ink"
-        >
-          Entrar
-        </Text>
-        <Text className="font-sans text-base text-ink-muted">
-          Use o mesmo e-mail e senha do portal.
-        </Text>
-      </View>
+    <LoginStage
+      scene={<LoginScene />}
+      header={(progress) => <LoginHeader progress={progress} />}
+    >
+      <Text
+        accessibilityRole="header"
+        className="font-display-extrabold text-[30px] leading-[34px] text-ink"
+      >
+        Sua pauta da semana, onde você estiver.
+      </Text>
       {sessionExpired ? (
         <Text
           accessibilityRole="alert"
@@ -74,42 +73,44 @@ export function LoginScreen({
           Sessão vencida. Entre novamente.
         </Text>
       ) : null}
-      <View className="gap-1">
-        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
-          E-mail
-        </Text>
-        <TextInput
-          accessibilityLabel="E-mail"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          className={fieldStyle}
-          editable={!isSubmitting}
-          keyboardType="email-address"
-          onChangeText={setEmail}
-          onSubmitEditing={() => passwordInput.current?.focus()}
-          returnKeyType="next"
-          value={email}
-        />
-      </View>
-      <View className="gap-1">
-        <Text className="font-display-semibold text-[13px] leading-4 text-ink">
-          Senha
-        </Text>
-        <TextInput
-          ref={passwordInput}
-          accessibilityLabel="Senha"
-          autoCapitalize="none"
-          autoComplete="current-password"
-          autoCorrect={false}
-          className={fieldStyle}
-          editable={!isSubmitting}
-          onChangeText={setPassword}
-          onSubmitEditing={submitForm}
-          returnKeyType="go"
-          secureTextEntry
-          value={password}
-        />
+      <View testID="login-fields" className="gap-5">
+        <View className="gap-2">
+          <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+            E-mail
+          </Text>
+          <TextInput
+            accessibilityLabel="E-mail"
+            autoCapitalize="none"
+            autoComplete="email"
+            autoCorrect={false}
+            className={fieldStyle}
+            editable={!isSubmitting}
+            keyboardType="email-address"
+            onChangeText={setEmail}
+            onSubmitEditing={() => passwordInput.current?.focus()}
+            returnKeyType="next"
+            value={email}
+          />
+        </View>
+        <View className="gap-2">
+          <Text className="font-display-semibold text-[13px] leading-4 text-ink">
+            Senha
+          </Text>
+          <TextInput
+            ref={passwordInput}
+            accessibilityLabel="Senha"
+            autoCapitalize="none"
+            autoComplete="current-password"
+            autoCorrect={false}
+            className={fieldStyle}
+            editable={!isSubmitting}
+            onChangeText={setPassword}
+            onSubmitEditing={submitForm}
+            returnKeyType="go"
+            secureTextEntry
+            value={password}
+          />
+        </View>
       </View>
       {error ? (
         <Text
@@ -133,6 +134,9 @@ export function LoginScreen({
         loading={isSubmitting}
         onPress={submitForm}
       />
-    </AuthFrame>
+      <Text className="text-center font-sans text-sm leading-5 text-ink-muted">
+        Use o mesmo e-mail e senha do portal. Esqueceu a senha? Fale com a TI.
+      </Text>
+    </LoginStage>
   );
 }

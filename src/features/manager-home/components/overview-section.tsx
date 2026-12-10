@@ -18,10 +18,10 @@ export function OverviewSection({
   children,
 }: OverviewSectionProps) {
   return (
-    <View testID={testID} className="gap-3">
+    <View testID={testID} className="gap-2.5">
       <Text
         accessibilityRole="header"
-        className="font-display-semibold text-lg text-ink"
+        className="font-display text-base text-ink"
       >
         {title}
       </Text>

@@ -34,6 +34,17 @@ export function lastClosedWeek(now: Date): Week {
   };
 }
 
+/** The week that ended `weeksBack` weeks before `week` ends, Monday to Sunday. */
+export function weekBack(week: Week, weeksBack: number): Week {
+  const shift = weeksBack * 7 * DAY_MS;
+  const day = (isoDate: string) =>
+    isoDate &&
+    new Date(Date.parse(`${isoDate}T00:00:00Z`) - shift)
+      .toISOString()
+      .slice(0, 10);
+  return { start: day(week.start), end: day(week.end) };
+}
+
 /**
  * "2026-11-16" → "16/11", read from the text. `new Date("2026-11-16")` is
  * midnight UTC, which is still the 15th in Recife.

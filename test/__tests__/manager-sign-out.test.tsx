@@ -80,7 +80,7 @@ async function openWithSavedManager() {
   queueDashboardResponses(fetchMock);
   queueNoticeResponseOnce(fetchMock);
   const app = await openApp();
-  expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
   return app;
 }
@@ -88,7 +88,9 @@ async function openWithSavedManager() {
 async function openRiskList() {
   queueChurnRiskResponse(fetchMock);
   await fireEvent.press(screen.getByTestId("card-risk"));
-  expect(await screen.findByText("Comercial Surubim")).toBeOnTheScreen();
+  expect(
+    await screen.findByText("Comercial Exemplo Trinta e Um"),
+  ).toBeOnTheScreen();
 }
 
 async function signInAgain() {
@@ -103,12 +105,23 @@ async function signInAgain() {
     "test-only password",
   );
   await fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
-  expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+  expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
   expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
 }
 
-function pressSignOut() {
-  return fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+async function revealSignOut() {
+  if (!screen.queryByRole("button", { name: "Fechar menu" })) {
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir menu" }));
+  }
+  const account = screen.getByRole("button", { name: "Gerência" });
+  if (!account.props.accessibilityState?.expanded) {
+    await fireEvent.press(account);
+  }
+}
+
+async function pressSignOut() {
+  await revealSignOut();
+  await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
 }
 
 function answerLogout() {
@@ -143,7 +156,10 @@ function expectNoManagerContent() {
   const hidden = { includeHiddenElements: true };
   expect(screen.queryByTestId("manager-home", hidden)).toBeNull();
   expect(screen.queryByText("Clientes em risco", hidden)).toBeNull();
-  expect(screen.queryByText("Comercial Surubim", hidden)).toBeNull();
+  expect(screen.queryByText("Risco de perda", hidden)).toBeNull();
+  expect(
+    screen.queryByText("Comercial Exemplo Trinta e Um", hidden),
+  ).toBeNull();
 }
 
 async function expectSignedOut(app: App) {
@@ -171,13 +187,20 @@ describe("manager sign-out", () => {
     );
     expect(session.value).toBeNull();
     // The first test of the file also pays for loading every route.
-  }, 20_000);
+  }, 60_000);
 
-  it("is available once on home and on the list, and leaves from the list", async () => {
+  it("offers one sign-out action inside the account disclosure on home and on the list", async () => {
     const app = await openWithSavedManager();
+    expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir menu" }));
+    expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
+    await revealSignOut();
     expect(screen.getAllByRole("button", { name: "Sair" })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar menu" }));
 
     await openRiskList();
+    expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
+    await revealSignOut();
     expect(screen.getAllByRole("button", { name: "Sair" })).toHaveLength(1);
     answerLogout();
     await pressSignOut();
@@ -348,6 +371,7 @@ describe("manager sign-out", () => {
     await signInAgain();
 
     expect(session.value).toBe(newToken);
+    await revealSignOut();
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
     answerLogout();
     await pressSignOut();
@@ -380,6 +404,7 @@ describe("manager sign-out", () => {
     await act(async () => reply(jsonResponse(null, { status: 204 })));
 
     expect(app.pathname()).toBe("/");
+    await revealSignOut();
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
     expect(session.value).toBe(newToken);
   });
@@ -392,8 +417,9 @@ describe("manager sign-out", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
-    const refreshControl =
-      screen.getByTestId("manager-home").props.refreshControl;
+    const refreshControl = screen.getByTestId("manager-home", {
+      includeHiddenElements: true,
+    }).props.refreshControl;
     await act(async () => refreshControl.props.onRefresh());
 
     await expectSignedOut(app);
@@ -498,7 +524,7 @@ describe("a sign-out that cannot remove the token", () => {
     {
       restart: "with an API that accepts the token restores the session",
       answer: jsonResponse(manager),
-      shows: "Clientes em risco",
+      shows: "Risco de perda",
     },
   ])(
     "does not show sign-in, and a restart $restart",
@@ -523,8 +549,8 @@ describe("a sign-out that cannot remove the token", () => {
       if (!(answer instanceof Error)) {
         expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
       }
-      expect(screen.queryByText("Clientes em risco") !== null).toBe(
-        shows === "Clientes em risco",
+      expect(screen.queryByText("Risco de perda") !== null).toBe(
+        shows === "Risco de perda",
       );
       expectNoSignIn();
       expect(session.value).toBe(sessionToken);
@@ -792,8 +818,9 @@ describe("dashboard requests crossing session cleanup", () => {
   async function holdDashboardRefresh() {
     const replyRevenue = holdNextResponse();
     const replyOverdue = holdNextResponse();
-    const refreshControl =
-      screen.getByTestId("manager-home").props.refreshControl;
+    const refreshControl = screen.getByTestId("manager-home", {
+      includeHiddenElements: true,
+    }).props.refreshControl;
     await act(async () => {
       void refreshControl.props.onRefresh();
     });

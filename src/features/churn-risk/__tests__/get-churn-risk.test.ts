@@ -8,8 +8,8 @@ const fetchMock = mockFetch();
 
 const customer = {
   customerCode: "C-001",
-  companyName: "Comercial Surubim",
-  seller: "Patrícia",
+  companyName: "Comercial Exemplo Trinta e Um",
+  seller: "Helena",
   segment: "varejo",
   band: "high",
   mainReason: "comprou menos",
@@ -56,10 +56,10 @@ describe("getChurnRisk", () => {
           {
             customer: {
               id: "C-001",
-              name: "Comercial Surubim",
+              name: "Comercial Exemplo Trinta e Um",
               isActive: true,
             },
-            seller: { id: "Patrícia", name: "Patrícia" },
+            seller: { id: "Helena", name: "Helena" },
             band: "high",
             reason: "comprou menos",
             calculatedOn: "2026-12-07",

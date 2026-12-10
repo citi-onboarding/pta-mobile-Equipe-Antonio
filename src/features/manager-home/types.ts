@@ -14,7 +14,39 @@ export type Week = { start: string; end: string };
  * The manager's weekly overview built from the portal API readings. Money is
  * in integer cents (RN-13); risk aggregates come from the same portal reading.
  */
-export type ManagerOverview = {
+export type ManagerBreakdowns = {
+  bySeller: {
+    seller: string;
+    totalCents: number;
+    previousTotalCents: number;
+  }[];
+  byState: { state: string; totalCents: number; previousTotalCents: number }[];
+  /**
+   * Revenue of each seller in each state. The portal does not send it yet:
+   * without it the seller and state cuts stay apart.
+   */
+  bySellerAndState?: {
+    seller: string;
+    state: string;
+    totalCents: number;
+    previousTotalCents: number;
+  }[];
+  overdueDetails: {
+    customerCode: string;
+    companyName: string;
+    seller: string;
+    state: string;
+    overdueCents: number;
+    maxDaysOverdue: number;
+    receivables: {
+      number: number;
+      amountCents: number;
+      dueOn: string;
+      daysOverdue: number;
+    }[];
+  }[];
+};
+export type ManagerOverview = Partial<ManagerBreakdowns> & {
   /** The last closed week, Monday to Sunday in Recife time (design D8). */
   week: Week;
   /**

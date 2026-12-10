@@ -21,6 +21,7 @@ const churnRiskRecordSchema: z.ZodType<ChurnRiskRecord> = z.object({
   band: z.enum(["high", "medium", "low"]),
   reason: nonBlank,
   calculatedOn: z.iso.date(),
+  revenue12mCents: z.number().int().nonnegative().optional(),
 });
 
 /**
