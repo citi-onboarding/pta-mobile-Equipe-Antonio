@@ -13,13 +13,43 @@ it("opens a risk example in the rhythm view and makes the order action demonstra
   ).toBeOnTheScreen();
 });
 
-it("shows the customer's status, segment and city as chips under the title", async () => {
+it("shows the status and overdue chips and the register facts", async () => {
   await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
 
   const chips = screen.getByTestId("customer-chips");
   expect(chips).toHaveTextContent(/Ativo/);
-  expect(chips).toHaveTextContent(/Construção/);
-  expect(chips).toHaveTextContent(/Recife\/PE/);
+  expect(chips).toHaveTextContent(/Títulos vencidos/);
+  const facts = screen.getByTestId("customer-facts");
+  expect(facts).toHaveTextContent(/Construção/);
+  expect(facts).toHaveTextContent(/Teresina\/PI/);
+  expect(facts).toHaveTextContent(/Patrícia Lins/);
+});
+
+it("breaks the limit down so that open, overdue and available add up", async () => {
+  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+
+  expect(screen.getByText(/292\.500,00/)).toBeOnTheScreen();
+  expect(screen.getByText(/99\.187,51/)).toBeOnTheScreen();
+  expect(screen.getByText(/9\.827,21/)).toBeOnTheScreen();
+  expect(screen.getByText(/183\.485,28/)).toBeOnTheScreen();
+});
+
+it("lists the overdue titles with the days late", async () => {
+  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+
+  expect(screen.getByText("901556")).toBeOnTheScreen();
+  expect(screen.getByText("19/09/2026")).toBeOnTheScreen();
+  expect(screen.getByText("79 dias")).toBeOnTheScreen();
+  expect(screen.getByText(/4\.355,08/)).toBeOnTheScreen();
+});
+
+it("shows no overdue chip and an empty note when nothing is overdue", async () => {
+  await renderWithProviders(<CustomerSheet code="C0023" onBack={jest.fn()} />);
+
+  expect(screen.getByTestId("customer-chips")).not.toHaveTextContent(
+    /Títulos vencidos/,
+  );
+  expect(screen.getByText("Nenhum título vencido.")).toBeOnTheScreen();
 });
 
 it("labels the six months under the purchase bars", async () => {

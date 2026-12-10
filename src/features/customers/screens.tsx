@@ -5,20 +5,42 @@ import { Button, StatusChip } from "@/shared/components";
 import {
   Copy,
   ExampleNotice,
-  Fact,
   ManagerPage,
   Panel,
   SearchField,
 } from "@/shared/components/manager-page";
 import { searchText } from "@/shared/utils/search-text";
 import {
+  availableCredit,
   customers,
+  daysLate,
+  formatDate,
   money,
   riskExamples,
+  type CustomerStatus,
   type SampleCustomer,
 } from "./sample-data";
 
 const tryWords = ["Aracati", "Construtora", "Mossoró", "Ltda"] as const;
+
+const statusTone = {
+  Ativo: "ok",
+  Inativo: "neutral",
+  Bloqueado: "bad",
+} as const satisfies Record<CustomerStatus, "ok" | "neutral" | "bad">;
+
+const dayLabel = (days: number) => (days === 1 ? "1 dia" : `${days} dias`);
+
+function CustomerChips({ customer }: { customer: SampleCustomer }) {
+  return (
+    <View testID="customer-chips" className="flex-row flex-wrap gap-2">
+      <StatusChip tone={statusTone[customer.status]} label={customer.status} />
+      {customer.overdue > 0 ? (
+        <StatusChip tone="bad" label="Títulos vencidos" />
+      ) : null}
+    </View>
+  );
+}
 
 export function CustomersScreen({
   onOpen,
@@ -28,8 +50,10 @@ export function CustomersScreen({
   const [search, setSearch] = useState("");
   const searching = search.trim().length >= 2;
   const results = searching
-    ? customers.filter(({ name, code, cnpj }) =>
-        searchText(`${name} ${code} ${cnpj}`).includes(searchText(search)),
+    ? customers.filter(({ name, code, city, cnpj }) =>
+        searchText(`${name} ${code} ${city} ${cnpj}`).includes(
+          searchText(search),
+        ),
       )
     : [];
   return (
@@ -38,7 +62,10 @@ export function CustomersScreen({
       title="Clientes"
       description="Busque um cliente para ver a ficha, o limite disponível e os títulos vencidos."
     >
-      <ExampleNotice />
+      <ExampleNotice>
+        Dados de exemplo · os nomes, códigos e valores desta página são
+        inventados.
+      </ExampleNotice>
       <Panel>
         <SearchField
           label="Buscar cliente"
@@ -62,34 +89,80 @@ export function CustomersScreen({
       </Panel>
       <Copy>
         {!searching
-          ? "Digite ao menos 2 letras do nome, código ou CNPJ."
+          ? "Digite ao menos 2 letras do nome, código ou cidade."
           : results.length
             ? results.length === 1
-              ? "1 resultado"
-              : `${results.length} resultados`
+              ? "1 cliente encontrado"
+              : `${results.length} clientes encontrados`
             : "Nenhum cliente encontrado."}
       </Copy>
       {results.map((customer) => (
-        <Panel key={customer.code} title={customer.name}>
-          <StatusChip
-            tone={customer.status === "Ativo" ? "ok" : "bad"}
-            label={customer.status}
-          />
-          <Copy>
+        <Pressable
+          key={customer.code}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir ficha de ${customer.name}`}
+          onPress={() => onOpen(customer.code)}
+          className="gap-2 rounded-lg border border-line bg-surface-raised p-4"
+        >
+          <View className="flex-row items-start justify-between gap-3">
+            <Text className="flex-1 font-display text-lg text-azul underline">
+              {customer.name}
+            </Text>
+            <View className="items-end gap-1.5">
+              <StatusChip
+                tone={statusTone[customer.status]}
+                label={customer.status}
+              />
+              {customer.overdue > 0 ? (
+                <StatusChip tone="bad" label="Títulos vencidos" />
+              ) : null}
+            </View>
+          </View>
+          <Text className="font-sans text-sm text-ink-muted">
             {customer.code} · CNPJ {customer.cnpj}
-          </Copy>
-          <Copy>
-            {customer.city} · Carteira de {customer.seller}
-          </Copy>
-          <Button
-            variant="secondary"
-            label="Ver ficha"
-            accessibilityLabel={`Ver ficha de ${customer.name}`}
-            onPress={() => onOpen(customer.code)}
-          />
-        </Panel>
+          </Text>
+          <Text className="font-semibold text-base text-ink">
+            {customer.city}
+          </Text>
+          <Text className="font-sans text-sm text-ink-muted">
+            Vendedor: {customer.seller}
+          </Text>
+        </Pressable>
       ))}
     </ManagerPage>
+  );
+}
+
+function Cell({ label, children }: { label: string; children: string }) {
+  return (
+    <View className="w-[48%] gap-0.5">
+      <Text className="font-sans text-xs text-ink-muted">{label}</Text>
+      <Text className="font-display-semibold text-base text-ink">
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function CreditLine({
+  label,
+  value,
+  dot,
+}: {
+  label: string;
+  value: number;
+  dot?: string;
+}) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row items-center gap-2">
+        {dot ? <View className={`size-2.5 rounded-full ${dot}`} /> : null}
+        <Text className="font-sans text-base text-ink-muted">{label}</Text>
+      </View>
+      <Text className="font-display-semibold text-base text-ink">
+        {money(value)}
+      </Text>
+    </View>
   );
 }
 
@@ -112,73 +185,132 @@ export function CustomerSheet({
         <Button label="Voltar" onPress={onBack} />
       </ManagerPage>
     );
+  const available = availableCredit(customer);
   return (
-    <ManagerPage
-      eyebrow="Ficha do cliente"
-      title={customer.name}
-      description={`${customer.segment} · Carteira de ${customer.seller}`}
-    >
+    <ManagerPage eyebrow="Ficha do cliente" title={customer.name}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Voltar para Clientes"
         onPress={onBack}
-        className="min-h-11 justify-center self-start"
+        className="min-h-11 flex-row items-center gap-3 self-start"
       >
-        <Text className="font-display-semibold text-base text-azul">
-          ‹ Clientes
+        <View className="size-11 items-center justify-center rounded-full border border-line-forte">
+          <Text className="font-display text-lg text-ink">←</Text>
+        </View>
+        <Text className="font-display-semibold text-base text-ink">
+          Voltar para Clientes
         </Text>
       </Pressable>
       <ExampleNotice />
-      <View testID="customer-chips" className="flex-row flex-wrap gap-2">
-        <StatusChip
-          tone={customer.status === "Ativo" ? "ok" : "bad"}
-          label={customer.status}
-        />
-        {[customer.segment, customer.city].map((label) => (
-          <View
-            key={label}
-            className="min-h-[26px] justify-center rounded-full border border-line-forte px-2.5"
-          >
-            <Text className="font-display-semibold text-[13px] text-ink">
-              {label}
-            </Text>
-          </View>
-        ))}
+      <CustomerChips customer={customer} />
+      <Text className="font-sans text-sm text-ink-muted">
+        {customer.code} · CNPJ {customer.cnpj}
+      </Text>
+      <View testID="customer-facts" className="flex-row flex-wrap gap-y-3">
+        <Cell label="Segmento">{customer.segment}</Cell>
+        <Cell label="Cidade/UF">{customer.city}</Cell>
+        <Cell label="Vendedor">{customer.seller}</Cell>
+        <Cell label="Status">{customer.status}</Cell>
       </View>
-      <Panel title="Cadastro">
-        <Copy>
-          {customer.code} · CNPJ {customer.cnpj} · {customer.city}
-        </Copy>
-        <Button
-          variant="secondary"
-          label={
-            rhythm ? "Ocultar ritmo de compra" : "Ver ritmo de compra e boletos"
-          }
-          onPress={() => setRhythm(!rhythm)}
-        />
-      </Panel>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          rhythm ? "Ocultar ritmo de compra" : "Ver ritmo de compra e boletos"
+        }
+        onPress={() => setRhythm(!rhythm)}
+        className="min-h-11 justify-center self-start"
+      >
+        <Text className="font-display-semibold text-base text-azul underline">
+          {rhythm ? "Ocultar ritmo de compra" : "Ver ritmo de compra e boletos"}
+        </Text>
+      </Pressable>
       {rhythm ? <Rhythm customer={customer} /> : null}
       <Panel title="Limite disponível">
-        <Fact label="Limite de crédito">{money(customer.limit)}</Fact>
-        <Fact label="Total em aberto">{money(customer.open)}</Fact>
-        <Fact label="Limite disponível">
-          {money(customer.limit - customer.open)}
-        </Fact>
+        <View
+          testID="credit-bar"
+          accessible
+          accessibilityLabel={`Limite de ${money(customer.limit)}: ${money(customer.open)} em aberto, ${money(customer.overdue)} vencido e ${money(available)} disponível.`}
+          className="h-3.5 flex-row gap-1 overflow-hidden rounded-full"
+        >
+          {customer.open > 0 ? (
+            <View className="bg-azul" style={{ flex: customer.open }} />
+          ) : null}
+          {customer.overdue > 0 ? (
+            <View className="bg-bad" style={{ flex: customer.overdue }} />
+          ) : null}
+          {available > 0 ? (
+            <View className="bg-energia" style={{ flex: available }} />
+          ) : null}
+        </View>
+        <CreditLine label="Limite de crédito" value={customer.limit} />
+        <CreditLine label="– Em aberto" value={customer.open} dot="bg-azul" />
+        <CreditLine label="– Vencido" value={customer.overdue} dot="bg-bad" />
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-row items-center gap-2">
+            <View className="size-2.5 rounded-full bg-energia" />
+            <Text className="font-sans text-base text-ink-muted">
+              = Disponível
+            </Text>
+          </View>
+          <Text className="font-display-extrabold text-2xl text-ink">
+            {money(available)}
+          </Text>
+        </View>
       </Panel>
       <Panel title="Títulos vencidos">
-        {customer.overdue ? (
-          <>
-            <Fact label="Título 80341 · parcela 1">
-              {money(customer.overdue)}
-            </Fact>
-            <Copy>Vencimento em 02/11/2026 · 35 dias de atraso</Copy>
-          </>
+        {customer.overdueTitles.length ? (
+          customer.overdueTitles.map((title) => {
+            const days = daysLate(title.due);
+            return (
+              <View
+                key={title.number}
+                accessible
+                accessibilityLabel={`Título ${title.number}, vencimento ${formatDate(title.due)}, ${dayLabel(days)} de atraso, ${money(title.amount)}`}
+                className="flex-row justify-between gap-2 rounded-md border border-line bg-surface p-3"
+              >
+                <View className="gap-0.5">
+                  <Text className="font-sans text-xs text-ink-muted">
+                    Título
+                  </Text>
+                  <Text className="font-display-semibold text-sm text-ink">
+                    {title.number}
+                  </Text>
+                </View>
+                <View className="gap-0.5">
+                  <Text className="font-sans text-xs text-ink-muted">
+                    Vencimento
+                  </Text>
+                  <Text className="font-display-semibold text-sm text-ink">
+                    {formatDate(title.due)}
+                  </Text>
+                </View>
+                <View className="gap-0.5">
+                  <Text className="font-sans text-xs text-ink-muted">
+                    Dias de atraso
+                  </Text>
+                  <Text className="font-display-semibold text-sm text-bad">
+                    {dayLabel(days)}
+                  </Text>
+                </View>
+                <View className="gap-0.5">
+                  <Text className="font-sans text-xs text-ink-muted">
+                    Valor
+                  </Text>
+                  <Text className="font-display-semibold text-sm text-ink">
+                    {money(title.amount)}
+                  </Text>
+                </View>
+              </View>
+            );
+          })
         ) : (
           <Copy>Nenhum título vencido.</Copy>
         )}
       </Panel>
       <Panel title="Responsável pela carteira">
-        <Fact label="Vendedor">{customer.seller}</Fact>
+        <Text className="font-display-semibold text-base text-ink">
+          {customer.seller}
+        </Text>
         <Button
           variant="secondary"
           label={`Falar com ${customer.seller}`}
@@ -238,7 +370,14 @@ function Rhythm({ customer }: { customer: SampleCustomer }) {
         ))}
       </View>
       <Copy>Junho a novembro · regra ilustrativa de ritmo.</Copy>
-      <Fact label="Vencido hoje">{money(customer.overdue)}</Fact>
+      <View className="gap-0.5">
+        <Text className="font-display-semibold text-xs text-ink-muted">
+          Vencido hoje
+        </Text>
+        <Text className="font-display-semibold text-base text-ink">
+          {money(customer.overdue)}
+        </Text>
+      </View>
     </Panel>
   );
 }

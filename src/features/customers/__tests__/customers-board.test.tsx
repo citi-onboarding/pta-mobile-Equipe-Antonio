@@ -8,9 +8,9 @@ describe("board layout of the customers search", () => {
 
     expect(screen.getByText("Cadastro · situação em 07/12")).toBeOnTheScreen();
     expect(
-      screen.getByText("Digite ao menos 2 letras do nome, código ou CNPJ."),
+      screen.getByText("Digite ao menos 2 letras do nome, código ou cidade."),
     ).toBeOnTheScreen();
-    expect(screen.queryByText("Construtora Horizonte Exemplo")).toBeNull();
+    expect(screen.queryByText("Construtora Aracati Ltda")).toBeNull();
   });
 
   it("lists results only from two characters", async () => {
@@ -18,11 +18,11 @@ describe("board layout of the customers search", () => {
     const field = screen.getByLabelText("Buscar cliente");
 
     await fireEvent.changeText(field, "C");
-    expect(screen.queryByText("Construtora Horizonte Exemplo")).toBeNull();
+    expect(screen.queryByText("Construtora Aracati Ltda")).toBeNull();
 
-    await fireEvent.changeText(field, "Con");
-    expect(screen.getByText("Construtora Horizonte Exemplo")).toBeOnTheScreen();
-    expect(screen.getByText("1 resultado")).toBeOnTheScreen();
+    await fireEvent.changeText(field, "Aracati");
+    expect(screen.getByText("Construtora Aracati Ltda")).toBeOnTheScreen();
+    expect(screen.getByText("1 cliente encontrado")).toBeOnTheScreen();
   });
 
   it("offers words to try, and one fills the search", async () => {
@@ -34,6 +34,55 @@ describe("board layout of the customers search", () => {
     expect(screen.getByLabelText("Buscar cliente").props.value).toBe(
       "Construtora",
     );
-    expect(screen.getByText("Construtora Horizonte Exemplo")).toBeOnTheScreen();
+    expect(screen.getByText("Construtora Aracati Ltda")).toBeOnTheScreen();
+    expect(screen.getByText("Construtora Salgueiro Ltda")).toBeOnTheScreen();
+    expect(screen.getByText("4 clientes encontrados")).toBeOnTheScreen();
+  });
+
+  it("finds customers by city without caring about accents", async () => {
+    await renderWithProviders(<CustomersScreen onOpen={jest.fn()} />);
+
+    await fireEvent.changeText(
+      screen.getByLabelText("Buscar cliente"),
+      "mossoro",
+    );
+
+    expect(screen.getByText("Mossoró Elétrica Ltda")).toBeOnTheScreen();
+  });
+
+  it("shows each result as a card with status chips, code, city and seller", async () => {
+    await renderWithProviders(<CustomersScreen onOpen={jest.fn()} />);
+    await fireEvent.changeText(
+      screen.getByLabelText("Buscar cliente"),
+      "Aracati",
+    );
+
+    expect(screen.getByText("Ativo")).toBeOnTheScreen();
+    expect(screen.getByText("Títulos vencidos")).toBeOnTheScreen();
+    expect(
+      screen.getByText("C0111 · CNPJ 84.139.542/0001-22"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Teresina/PI")).toBeOnTheScreen();
+    expect(screen.getByText("Vendedor: Patrícia Lins")).toBeOnTheScreen();
+  });
+
+  it("opens the sheet when any part of the card is pressed", async () => {
+    const onOpen = jest.fn();
+    await renderWithProviders(<CustomersScreen onOpen={onOpen} />);
+    await fireEvent.changeText(
+      screen.getByLabelText("Buscar cliente"),
+      "Aracati",
+    );
+
+    await fireEvent.press(screen.getByText("Vendedor: Patrícia Lins"));
+
+    expect(onOpen).toHaveBeenCalledWith("C0111");
+  });
+
+  it("says when nothing matches", async () => {
+    await renderWithProviders(<CustomersScreen onOpen={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText("Buscar cliente"), "zzzz");
+
+    expect(screen.getByText("Nenhum cliente encontrado.")).toBeOnTheScreen();
   });
 });

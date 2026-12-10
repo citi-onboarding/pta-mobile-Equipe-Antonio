@@ -26,3 +26,22 @@ The search SHALL show the register eyebrow with the situation date and a hint to
 
 - **WHEN** the manager presses a word under “Experimente:”
 - **THEN** the field holds the word and the matching customers are listed
+
+### Requirement: Customer cards and credit sheet
+
+Each search result SHALL be a card showing the name, status chips, code, CNPJ, city, and seller, and pressing any part of the card SHALL open the customer sheet. The sheet SHALL show the status chips, a register grid, a stacked credit bar, the credit breakdown where the limit equals open, overdue, and available amounts, and the overdue titles with due date, days late, and amount. The search SHALL match name, code, city, and CNPJ without regard to accents.
+
+#### Scenario: Opening a customer from its card
+
+- **WHEN** the manager presses any part of a result card
+- **THEN** the sheet of that customer opens
+
+#### Scenario: Customer with overdue titles
+
+- **WHEN** a customer has overdue titles
+- **THEN** the card and the sheet show the Títulos vencidos chip and the sheet lists each title with its days late
+
+#### Scenario: Customer without overdue titles
+
+- **WHEN** a customer has no overdue titles
+- **THEN** no Títulos vencidos chip is shown and the sheet says there are none
