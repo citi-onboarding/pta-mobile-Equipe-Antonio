@@ -5,7 +5,7 @@ Give managers the mobile views from the approved boards while retaining the esta
 ## What Changes
 
 - Restyle sign-in, dashboard and churn risk, including their existing operational feedback.
-- Add illustrative customer records, customer search, order tracking, document triage and supply contracts in the authenticated area.
+- Add illustrative customer records, customer search, order tracking, document triage and supply contracts in the authenticated area, kept out of the menu until each one reads its API.
 - Keep unsupported external actions demonstrative and mark example data where it appears.
 
 ## Capabilities

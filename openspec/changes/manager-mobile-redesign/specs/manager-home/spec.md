@@ -266,12 +266,17 @@ Each of the 13 bars of the revenue chart SHALL be a button named by its week and
 
 ### Requirement: Menu drawer follows the web sidebar
 
-The menu drawer SHALL use the same icons as the web sidebar for the destinations it shares, mark the current destination with the accent edge and a stronger icon and label, offer the three appearances as icon-only buttons that keep their names for assistive technology, and show the account with its initial in a circle. The visible “TEMA” caption SHALL be dropped, with the group still named “Tema” for assistive technology.
+The menu drawer SHALL use the same icons as the web sidebar for the destinations it shares, mark the current destination with the accent edge and a stronger icon and label, offer the three appearances as icon-only buttons that keep their names for assistive technology, and show the account with its initial in a circle. The visible “TEMA” caption SHALL be dropped, with the group still named “Tema” for assistive technology. The menu SHALL list only the destinations that read the portal, “Painel” and “Clientes em risco”. The example boards (orders, customers, triage and contracts) SHALL stay out of the menu until each one reads its API; opened by their address, they SHALL show “Simulação” in the header, and a screen that reads the portal SHALL NOT.
 
 #### Scenario: Opening the menu
 
 - **WHEN** the menu opens
-- **THEN** each destination shows the web's icon and the current one is highlighted with the accent edge
+- **THEN** it lists only “Painel” and “Clientes em risco”, each destination shows the web's icon and the current one is highlighted with the accent edge
+
+#### Scenario: An example board opened by its address
+
+- **WHEN** the manager opens the orders, customers, triage or contracts address
+- **THEN** the header shows “Simulação”, while the overview and the at-risk list read from the portal do not
 
 ### Requirement: Seller and state filters narrow each other
 

@@ -82,15 +82,16 @@ function expectAppearance(scheme: ThemeScheme) {
 }
 
 describe("authenticated manager presentation", () => {
-  it("opens the illustrative customer search through the authenticated menu", async () => {
+  it("lists in the menu only the screens with portal data, not the example boards", async () => {
     await openWithSavedManager();
     const menu = within(await openMenu());
-    expect(menu.queryByRole("link", { name: "Clientes" })).not.toBeNull();
-    await fireEvent.press(menu.getByRole("link", { name: "Clientes" }));
-    expect(await screen.findByText(/^Dados de exemplo/)).toBeOnTheScreen();
-    const search = screen.getByLabelText("Buscar cliente");
-    await fireEvent.changeText(search, "empresa que não existe");
-    expect(screen.getByText("Nenhum cliente encontrado.")).toBeOnTheScreen();
+
+    expect(
+      menu.getAllByRole("link").map((link) => link.props.accessibilityLabel),
+    ).toEqual(["Painel", "Clientes em risco"]);
+    for (const name of ["Pedidos", "Clientes", "Triagem", "Contratos"]) {
+      expect(menu.queryByRole("link", { name })).toBeNull();
+    }
   }, 90_000);
   it("keeps background controls inaccessible and identifies the active destination in the menu", async () => {
     const app = await openWithSavedManager();
@@ -348,20 +349,19 @@ describe("manager appearance selection", () => {
 });
 
 describe("shared board presentation", () => {
+  // The example boards stay in the code, out of the menu, until they read the
+  // portal; opened by their address they still say they are a simulation.
   it.each([
-    ["orders", "Pedidos", "/pedidos"],
-    ["customers", "Clientes", "/clientes"],
-    ["the at-risk list", "Clientes em risco", "/churn-risk"],
-    ["triage", "Triagem", "/triagem"],
-    ["contracts", "Contratos", "/contratos"],
+    ["orders", "/pedidos"],
+    ["customers", "/clientes"],
+    ["triage", "/triagem"],
+    ["contracts", "/contratos"],
   ])(
     "identifies %s as a simulation in the header",
-    async (_name, link, path) => {
+    async (_name, path) => {
       const app = await openWithSavedManager();
 
-      await fireEvent.press(
-        within(await openMenu()).getByRole("link", { name: link }),
-      );
+      await act(async () => router.push(path));
       await waitFor(() => expect(app.getPathname()).toBe(path));
 
       expect(await screen.findByText("Simulação")).toBeOnTheScreen();
@@ -369,11 +369,24 @@ describe("shared board presentation", () => {
     90_000,
   );
 
+  it("does not label the at-risk list read from the portal as a simulation", async () => {
+    const app = await openWithSavedManager();
+    queueChurnRiskResponse(fetchMock);
+
+    await fireEvent.press(
+      within(await openMenu()).getByRole("link", { name: "Clientes em risco" }),
+    );
+    await waitFor(() => expect(app.getPathname()).toBe("/churn-risk"));
+
+    expect(
+      await screen.findByText("Comercial Exemplo Trinta e Um"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Simulação")).toBeNull();
+  }, 90_000);
+
   it("identifies a customer record as a simulation in the header", async () => {
     const app = await openWithSavedManager();
-    await fireEvent.press(
-      within(await openMenu()).getByRole("link", { name: "Clientes" }),
-    );
+    await act(async () => router.push("/clientes"));
     await fireEvent.changeText(
       await screen.findByLabelText("Buscar cliente"),
       "Exemplo Pi",

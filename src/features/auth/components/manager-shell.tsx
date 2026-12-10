@@ -37,6 +37,9 @@ import tokens, { useTokens } from "@/styles/tokens";
 import { useLogout } from "../hooks/use-logout";
 import { DrawerBackground } from "./drawer-background";
 
+// Only the screens that read the portal are in the menu. The example boards
+// (orders, customers, triage and contracts) stay in the code, out of the menu,
+// until each one reads its API.
 const destinations = [
   {
     label: "Painel",
@@ -44,36 +47,20 @@ const destinations = [
     icon: "M3 3v16a2 2 0 0 0 2 2h16 M18 17V9 M13 17V5 M8 17v-3",
   },
   {
-    label: "Pedidos",
-    href: "/pedidos",
-    icon: "M8 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12",
-  },
-  {
-    label: "Clientes",
-    href: "/clientes",
-    icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
-  },
-  {
     label: "Clientes em risco",
     href: "/churn-risk",
     icon: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
   },
-  {
-    label: "Triagem",
-    href: "/triagem",
-    icon: "M22 12h-6l-2 3h-4l-2-3H2 M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
-  },
-  {
-    label: "Contratos",
-    href: "/contratos",
-    icon: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M10 9H8 M16 13H8 M16 17H8",
-  },
 ] as const;
-// Destinations whose content is entirely illustrative today. The overview shows
-// portal figures and must never be labeled as a simulation.
-const simulated: readonly string[] = destinations
-  .map(({ href }) => href)
-  .filter((href) => href !== "/");
+// Boards whose content is entirely illustrative today, still reachable by their
+// address. The overview and the at-risk list show portal figures and must never
+// be labeled as a simulation.
+const simulated: readonly string[] = [
+  "/pedidos",
+  "/clientes",
+  "/triagem",
+  "/contratos",
+];
 const appearances = [
   { label: "Sistema", value: "system", icon: "M3 4h18v13H3z M8 21h8m-4-4v4" },
   {
