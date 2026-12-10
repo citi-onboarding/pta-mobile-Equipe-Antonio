@@ -22,6 +22,13 @@ const toDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / dayMs;
 /** Formats an ISO date (yyyy-mm-dd) as dd/mm/yyyy. */
 export const formatDate = (iso: string) => iso.split("-").reverse().join("/");
 
+/**
+ * The situation of an example contract, for the demonstration only. It is not
+ * the business rule: the real situation comes ready in `situation` from the
+ * portal's `GET /contracts` (RN-11 on the back, with five situations, the
+ * Recife calendar day and a notice period per contract). A screen that reads
+ * the API shows that field and never recomputes it here.
+ */
 export function situationOf(
   contract: Pick<Contract, "ends" | "notice">,
   today: string = referenceDate,

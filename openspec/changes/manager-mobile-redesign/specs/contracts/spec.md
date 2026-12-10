@@ -15,12 +15,17 @@ The manager SHALL see example supply contracts ordered by ascending notice deadl
 
 ### Requirement: Contract situation
 
-The situation of a contract SHALL be derived from the reference date: "Vencido" when the end date is before it; otherwise "Prazo de aviso vencido" when the notice deadline is before it; otherwise "Avisar até <deadline>" when the deadline is at most 30 days away; otherwise "Em dia". A situation SHALL always show an icon and text, never color alone.
+The situation of an example contract SHALL be derived, for the demonstration only, from the reference date: "Vencido" when the end date is before it; otherwise "Prazo de aviso vencido" when the notice deadline is before it; otherwise "Avisar até <deadline>" when the deadline is at most 30 days away; otherwise "Em dia". This derivation is not the business rule: real contracts SHALL show the `situation` that the portal's `GET /contracts` returns ready (RN-11, owned by the back, including the automatic renewal), and the app SHALL NOT recompute it. A situation SHALL always show an icon and text, never color alone.
 
-#### Scenario: Deriving the situation
+#### Scenario: Deriving the situation of an example contract
 
-- **WHEN** a contract has an end date after the reference date and a notice deadline within 30 days
+- **WHEN** an example contract has an end date after the reference date and a notice deadline within 30 days
 - **THEN** its chip reads "Avisar até" with the deadline date
+
+#### Scenario: Real contracts
+
+- **WHEN** the board reads the portal's contracts
+- **THEN** each contract shows the situation the portal returns, and no situation is computed in the app
 
 ### Requirement: Board layout of the contracts list
 
