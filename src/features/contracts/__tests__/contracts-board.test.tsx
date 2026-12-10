@@ -8,10 +8,16 @@ describe("board layout of the contracts list", () => {
 
     const counters = screen.getAllByTestId("contract-counter");
     expect(counters).toHaveLength(4);
-    expect(within(counters[0]!).getByText("3")).toBeOnTheScreen();
-    expect(within(counters[0]!).getByText("Todos")).toBeOnTheScreen();
-    expect(within(counters[1]!).getByText("1")).toBeOnTheScreen();
-    expect(within(counters[1]!).getByText("Aviso próximo")).toBeOnTheScreen();
+    const expected = [
+      ["Prazo de aviso vencido", "1"],
+      ["Avisar em até 30 dias", "2"],
+      ["Em dia", "3"],
+      ["Vencido", "1"],
+    ];
+    expected.forEach(([label, count], index) => {
+      expect(within(counters[index]!).getByText(label!)).toBeOnTheScreen();
+      expect(within(counters[index]!).getByText(count!)).toBeOnTheScreen();
+    });
   });
 
   it("orders the contracts by the notice deadline", async () => {
@@ -21,15 +27,30 @@ describe("board layout of the contracts list", () => {
       .getAllByTestId("contract-card")
       .map((card) => within(card).getAllByRole("header")[0]!.props.children);
     expect(names).toEqual([
-      "Instalações Ponte Exemplo",
-      "Construtora Horizonte Exemplo",
-      "Elétrica Farol Exemplo",
+      "Construções Caruaru Norte ME",
+      "Comercial Xingó Ltda",
+      "Construtora Aracati Ltda",
+      "Elétrica Juazeiro Ltda",
+      "Comercial Sobral S.A.",
+      "Comercial Sirinhaém ME",
+      "Construções Vicência EIRELI",
     ]);
   });
 
-  it("flags an amendment with its own chip", async () => {
+  it("shows the situation chip of each card", async () => {
     await renderWithProviders(<ContractsScreen />);
 
-    expect(screen.getAllByText("Aditivo")).toHaveLength(1);
+    const chips = screen
+      .getAllByTestId("contract-situation")
+      .map((chip) => within(chip).getAllByText(/.+/)[0]!.props.children);
+    expect(chips).toEqual([
+      "Vencido",
+      "Prazo de aviso vencido",
+      "Avisar até",
+      "Avisar até",
+      "Em dia",
+      "Em dia",
+      "Em dia",
+    ]);
   });
 });
