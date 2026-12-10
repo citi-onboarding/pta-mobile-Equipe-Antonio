@@ -8,6 +8,7 @@ import {
 import {
   AccessibilityInfo,
   findNodeHandle,
+  Platform,
   Linking,
   Modal,
   ScrollView,
@@ -50,6 +51,8 @@ export function MessageDialog({
 
   // The dialog takes the focus when it opens, on the screen reader.
   useEffect(() => {
+    // `findNodeHandle` does not exist on web, where the modal keeps its own focus.
+    if (Platform.OS === "web") return;
     const handle = title.current ? findNodeHandle(title.current) : null;
     if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
   }, []);
