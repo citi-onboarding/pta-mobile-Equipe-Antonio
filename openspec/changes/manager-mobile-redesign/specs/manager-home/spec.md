@@ -50,12 +50,17 @@ The overview SHALL open with today's weekday and date and a greeting for the tim
 
 ### Requirement: Revenue history in the summary
 
-The revenue summary SHALL include the history of the last 13 weeks, replacing the separate pacing panel. While no reading supplies that history, the 13 amounts and the normal range SHALL be fixed example values, labeled “Dados de exemplo”, and the app SHALL NOT state whether the real revenue is inside or outside that range. The history SHALL mark the normal range, tell apart weeks below, within and above it and the last closed week, name each in a legend, and offer a text alternative. Its first date SHALL be the start of the week twelve weeks before the last closed week. Retained figures SHALL show no history.
+The revenue summary SHALL include the history of the last 13 weeks, replacing the separate pacing panel. While no reading supplies that history, the 13 amounts and the normal range SHALL be fixed example values, labeled “Dados de exemplo”, the history SHALL appear only beside example figures, and the app SHALL NOT state whether the real revenue is inside or outside that range. A validated reading and retained figures SHALL show no history until the back serves past weeks, so that no example bar or amount stands beside real revenue. The history SHALL mark the normal range, tell apart weeks below, within and above it and the last closed week, name each in a legend, and offer a text alternative. Its first date SHALL be the start of the week twelve weeks before the last closed week.
 
-#### Scenario: History inside the revenue summary
+#### Scenario: History inside the revenue summary of the example
 
-- **WHEN** a validated reading for the week starting on 30 November is shown
+- **WHEN** example figures for the week starting on 30 November are shown
 - **THEN** the revenue summary shows 13 bars labeled “Dados de exemplo”, from “07/09” to “semana passada”, with “últimas 13 semanas”
+
+#### Scenario: No example history beside a validated reading
+
+- **WHEN** a validated reading is shown
+- **THEN** no history, range or legend appears, and the revenue figure is the validated one
 
 #### Scenario: Reading the normal range
 
@@ -247,7 +252,7 @@ A pressed button SHALL show an inset ring in its foreground color and leave its 
 
 ### Requirement: Weeks of the revenue chart can be chosen
 
-Each of the 13 bars of the revenue chart SHALL be a button named by its week and amount. The chosen week SHALL show in the “Semana escolhida” color with the bolt and its amount in thousands above the bar, and the chart caption SHALL name it. Choosing a week SHALL change the section title to that week's dates, the revenue figure and the comparison with the week before it, all above the chart. The last bar is the closed week and SHALL show the real figures; any other bar is an example week, marked as example data, and the first example week SHALL say it has no week before it to compare.
+Each of the 13 bars of the revenue chart SHALL be a button named by its week and amount. The chosen week SHALL show in the “Semana escolhida” color with the bolt and its amount in thousands above the bar, and the chart caption SHALL name it. Choosing a week SHALL change the section title to that week's dates, the revenue figure and the comparison with the week before it, all above the chart. The last bar is the closed week and SHALL show its figures; any other bar is an example week, marked as example data, and the first example week SHALL say it has no week before it to compare.
 
 #### Scenario: Choosing a week
 

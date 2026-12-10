@@ -975,8 +975,20 @@ describe("revenue history in the summary", () => {
     );
   }
 
-  it("shows 13 example weeks inside the revenue summary", async () => {
+  it("shows no example chart beside a real reading, until the back serves the history", async () => {
     await renderOverview({ week: WEEK, isSample: false });
+
+    expect(screen.queryByTestId("revenue-history")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Dados de exemplo")).not.toBeOnTheScreen();
+    expect(screen.queryByText("R$ 172 mil")).not.toBeOnTheScreen();
+    for (const name of LEGEND) {
+      expect(screen.queryByText(name)).not.toBeOnTheScreen();
+    }
+    expect(card("card-revenue").getByText("R$ 48.250,00")).toBeOnTheScreen();
+  });
+
+  it("shows 13 example weeks inside the revenue summary of the example", async () => {
+    await renderOverview({ week: WEEK });
 
     expect(history().getAllByTestId("history-bar")).toHaveLength(13);
     expect(history().getByText("Dados de exemplo")).toBeOnTheScreen();
@@ -1067,7 +1079,7 @@ describe("revenue history in the summary", () => {
   });
 
   it("names the colors and the example range, with no verdict", async () => {
-    await renderOverview({ week: WEEK, isSample: false });
+    await renderOverview({ week: WEEK });
 
     for (const name of LEGEND) {
       expect(history().getByText(name)).toBeOnTheScreen();

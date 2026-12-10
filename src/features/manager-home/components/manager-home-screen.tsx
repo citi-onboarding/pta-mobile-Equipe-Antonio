@@ -179,8 +179,10 @@ export function ManagerHomeScreen({
               />
             ) : undefined
           }
+          // The example history only sits beside example figures: no reading
+          // serves past weeks yet, and an example bar must not pass for one.
           history={
-            overview && !storedFigures
+            overview?.isSample && !storedFigures
               ? ({ chosen, onChoose }) => (
                   <RevenueHistory
                     week={overview.week}
