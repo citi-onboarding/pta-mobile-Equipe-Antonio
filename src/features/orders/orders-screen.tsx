@@ -33,7 +33,7 @@ const statusLooks: Record<string, Look> = {
 const ALL_STATUSES = "Todos os status";
 const statuses = [ALL_STATUSES, ...Object.keys(statusLooks)] as const;
 const entries = orders;
-const pageSize = 3;
+const pageSize = 5;
 
 function OrderStatus({ order }: { order: Order }) {
   return (
