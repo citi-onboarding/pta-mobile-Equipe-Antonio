@@ -7,7 +7,7 @@ const HIDDEN = { includeHiddenElements: true };
 describe("scan loading", () => {
   it("draws the document, the sweep, the file name and the truck on the bar", async () => {
     await renderWithProviders(
-      <ScanLoading fileName="pedido.pdf" progress={0.5} />,
+      <ScanLoading fileName="pedido.pdf" durationMs={3_300} />,
     );
 
     for (const id of [
@@ -23,13 +23,13 @@ describe("scan loading", () => {
 
   it("announces the progress with the loading text", async () => {
     await renderWithProviders(
-      <ScanLoading fileName="pedido.pdf" progress={0.5} />,
+      <ScanLoading fileName="pedido.pdf" durationMs={3_300} />,
     );
 
     const bar = screen.getByRole("progressbar", {
       name: "Montando o resultado...",
     });
     expect(bar).toBeOnTheScreen();
-    expect(bar.props.accessibilityValue.now).toBe(50);
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100 });
   });
 });

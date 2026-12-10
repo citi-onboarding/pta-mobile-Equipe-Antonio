@@ -38,7 +38,7 @@ The triage SHALL list previous triages as cards with the file name, date, a type
 
 ### Requirement: Scanning animation while the triage loads
 
-While the example is analyzed, the triage SHALL show a document inside scanner corners with a light line sweeping down and back, the file name, a progress bar with the DistriLux truck at the tip of its fill, and the text “Montando o resultado...”. With reduced motion the sweep SHALL rest in the middle and the bar SHALL not animate. The drawing SHALL be hidden from screen readers, and a progress element SHALL carry the text.
+While the example is analyzed, the triage SHALL show a document inside scanner corners with a light line sweeping down and back, the file name, a progress bar with the DistriLux truck at the tip of its fill, and the text “Montando o resultado...”. The bar fill and the truck SHALL advance continuously and linearly from the start of the loading to its end, driven by one value, with the truck always over the tip of the fill and no pauses between analysis steps. With reduced motion the sweep SHALL rest in the middle, the bar SHALL stay full and the truck SHALL rest at its tip. The drawing SHALL be hidden from screen readers, and a progress element SHALL carry the text.
 
 #### Scenario: Sending the example
 

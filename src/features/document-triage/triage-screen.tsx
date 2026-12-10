@@ -113,6 +113,7 @@ const steps = [
   "Identificando o tipo e o cliente…",
   "Montando o resultado…",
 ] as const;
+const STEP_MS = 1_100;
 
 export function TriageScreen() {
   const [selected, setSelected] = useState(false);
@@ -125,7 +126,7 @@ export function TriageScreen() {
     const timer = setTimeout(() => {
       setStep(step + 1);
       if (step + 1 === steps.length) setResult(true);
-    }, 1_100);
+    }, STEP_MS);
     return () => clearTimeout(timer);
   }, [step]);
   const busy = step >= 0 && step < steps.length;
@@ -209,7 +210,7 @@ export function TriageScreen() {
         </>
       ) : busy ? (
         <>
-          <ScanLoading fileName={file} progress={(step + 1) / steps.length} />
+          <ScanLoading fileName={file} durationMs={STEP_MS * steps.length} />
           <Text
             accessibilityLiveRegion="polite"
             className="text-center font-medium text-ink"

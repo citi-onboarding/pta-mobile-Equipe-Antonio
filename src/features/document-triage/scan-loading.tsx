@@ -42,22 +42,24 @@ const DECORATIVE = {
 /**
  * The loading state of the triage: a document inside scanner corners, a light
  * line sweeping down and back, the file name and a bar with the truck at the
- * tip of its fill. `progress` runs from 0 to 1. With reduced motion the sweep
- * rests in the middle and the bar does not animate.
+ * tip of its fill. One shared value, linear over `durationMs`, drives both the
+ * fill and the truck, so the bar grows steadily under the truck. With reduced
+ * motion the sweep rests in the middle, the bar stays full and the truck rests
+ * at its tip.
  */
 export function ScanLoading({
   fileName,
-  progress,
+  durationMs,
 }: {
   fileName: string;
-  progress: number;
+  durationMs: number;
 }) {
   const palette = useTokens();
   const colors = useSceneTokens();
   const reduced = useReducedMotion();
   const [track, setTrack] = useState(0);
   const sweep = useSharedValue(reduced ? 0.5 : 0);
-  const fill = useSharedValue(reduced ? progress : 0);
+  const fill = useSharedValue(reduced ? 1 : 0);
   const travel = DOC_HEIGHT - SWEEP.height;
 
   useEffect(() => {
@@ -76,10 +78,16 @@ export function ScanLoading({
   }, [reduced, sweep]);
 
   useEffect(() => {
-    fill.value = reduced
-      ? progress
-      : withTiming(progress, { duration: 320, easing: Easing.linear });
-  }, [reduced, progress, fill]);
+    if (reduced) {
+      fill.value = 1;
+      return;
+    }
+    fill.value = 0;
+    fill.value = withTiming(1, {
+      duration: durationMs,
+      easing: Easing.linear,
+    });
+  }, [reduced, durationMs, fill]);
 
   const sweepStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: sweep.value * travel }],
@@ -88,10 +96,8 @@ export function ScanLoading({
   const truckStyle = useAnimatedStyle(() => ({
     transform: [
       {
-        translateX: Math.max(
-          0,
-          Math.min(fill.value * track, track) - TRUCK_WIDTH * 0.85,
-        ),
+        // Tip = fill * track always lies under the truck: [left, left + width].
+        translateX: fill.value * Math.max(0, track - TRUCK_WIDTH),
       },
     ],
   }));
@@ -116,7 +122,7 @@ export function ScanLoading({
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Montando o resultado..."
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+      accessibilityValue={{ min: 0, max: 100 }}
       style={{
         alignItems: "center",
         gap: 16,
