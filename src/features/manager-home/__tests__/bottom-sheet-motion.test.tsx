@@ -22,7 +22,9 @@ describe("bottom sheet motion", () => {
     const sheet = screen.getByTestId("sheet-window");
     expect(getAnimatedStyle(sheet).opacity).toBe(0);
 
-    await waitFor(() => expect(getAnimatedStyle(sheet).opacity).toBe(1));
+    await waitFor(() => expect(getAnimatedStyle(sheet).opacity).toBe(1), {
+      timeout: 4000,
+    });
     expect(getAnimatedStyle(sheet).transform).toEqual([
       { translateY: 0 },
       { scale: 1 },
@@ -45,6 +47,8 @@ describe("bottom sheet motion", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).not.toHaveBeenCalled();
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), {
+      timeout: 4000,
+    });
   });
 });

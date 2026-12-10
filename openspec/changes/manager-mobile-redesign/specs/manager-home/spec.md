@@ -244,3 +244,17 @@ A pressed button SHALL show an inset ring in its foreground color and leave its 
 
 - **WHEN** a button is pressed without reduced motion
 - **THEN** an inset ring appears and fades away when the press ends
+
+### Requirement: Weeks of the revenue chart can be chosen
+
+Each of the 13 bars of the revenue chart SHALL be a button named by its week and amount. The chosen week SHALL show in the “Semana escolhida” color with the bolt, its amount in thousands above the bar, and below the chart its dates, its revenue and how it compares with the week before, in text, as a percentage above or below with the previous amount. The last closed week SHALL be chosen when the chart opens. The first week of the example SHALL say it has no week before it to compare. Every other bar SHALL carry its start date under it, as the web does.
+
+#### Scenario: Choosing a week
+
+- **WHEN** the person presses the bar of a week
+- **THEN** that week is chosen and its revenue is shown against the week before it
+
+#### Scenario: Opening the chart
+
+- **WHEN** the chart opens
+- **THEN** the last closed week is chosen and compared with the week before it

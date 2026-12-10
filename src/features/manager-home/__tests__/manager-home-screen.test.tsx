@@ -325,7 +325,11 @@ describe("ManagerHomeScreen", () => {
       const revenue = card("card-revenue");
       // The chart legend names a bar "Semana passada"; the period must not repeat.
       expect(revenue.queryByText(/Semana passada \(/)).not.toBeOnTheScreen();
-      expect(revenue.queryByText(/16\/11/)).not.toBeOnTheScreen();
+      // Only the chosen week's detail in the chart names the period again.
+      expect(revenue.getAllByText(/16\/11 a 22\/11/)).toHaveLength(1);
+      expect(
+        within(revenue.getByTestId("week-detail")).getByText(/16\/11 a 22\/11/),
+      ).toBeOnTheScreen();
     });
 
     it("writes a week across the year end with its own days and months", async () => {
@@ -390,7 +394,11 @@ describe("ManagerHomeScreen", () => {
         expect(
           revenue.getByText("sem semana anterior para comparar"),
         ).toBeOnTheScreen();
-        expect(revenue.queryByText(/%/)).not.toBeOnTheScreen();
+        // The only percentage left is the chart's chosen week, not the figure's.
+        expect(revenue.getAllByText(/%/)).toHaveLength(1);
+        expect(
+          within(revenue.getByTestId("week-detail")).getByText(/%/),
+        ).toBeOnTheScreen();
       },
     );
   });
@@ -475,7 +483,9 @@ describe("ManagerHomeScreen", () => {
       expect(
         within(screen.getByTestId("section-week"))
           .getAllByRole("button")
-          .map((button) => button.props.accessibilityLabel),
+          .map((button) => button.props.accessibilityLabel)
+          // The chart's weeks are buttons of their own.
+          .filter((label) => !/^Semana de /.test(label)),
       ).toEqual(["Resumo da semana"]);
       expect(buttons).toHaveLength(1);
       expect(buttons[0]).toHaveProp("testID", "card-risk");
@@ -870,7 +880,7 @@ describe("revenue history in the summary", () => {
     "Abaixo da faixa",
     "Na faixa normal",
     "Acima da faixa",
-    "Semana passada",
+    "Semana escolhida",
   ];
 
   function history() {
@@ -884,14 +894,85 @@ describe("revenue history in the summary", () => {
 
     expect(history().getAllByTestId("history-bar")).toHaveLength(13);
     expect(history().getByText("Dados de exemplo")).toBeOnTheScreen();
-    expect(history().getByText("últimas 13 semanas")).toBeOnTheScreen();
-    expect(history().getByText("semana passada")).toBeOnTheScreen();
+    expect(
+      history().getByText("Toque numa semana para ver os detalhes dela"),
+    ).toBeOnTheScreen();
   });
 
   it("starts twelve weeks before the last closed week", async () => {
     await renderOverview({ week: WEEK });
 
     expect(history().getByText("07/09")).toBeOnTheScreen();
+  });
+
+  it("dates every other bar and names the chosen week's amount above its bar", async () => {
+    await renderOverview({ week: WEEK });
+
+    expect(history().getByText("21/09")).toBeOnTheScreen();
+    expect(history().getByText("30/11")).toBeOnTheScreen();
+    expect(history().queryByText("14/09")).not.toBeOnTheScreen();
+    expect(history().getByText("R$ 172 mil")).toBeOnTheScreen();
+  });
+
+  it("makes every week a button and starts on the last closed week against the one before", async () => {
+    await renderOverview({ week: WEEK });
+
+    expect(
+      history().getAllByRole("button", { name: /^Semana de / }),
+    ).toHaveLength(13);
+    const detail = history().getByTestId("week-detail");
+    expect(
+      within(detail).getByText("Semana de 30/11 a 06/12"),
+    ).toBeOnTheScreen();
+    expect(within(detail).getByText("R$ 172.000,00")).toBeOnTheScreen();
+    expect(
+      within(detail).getByText(
+        "16,1% abaixo da semana anterior (R$ 205.000,00)",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      history().getByRole("button", { name: /^Semana de 30\/11/ }),
+    ).toBeSelected();
+  });
+
+  it("shows a tapped week against the week before it", async () => {
+    await renderOverview({ week: WEEK });
+
+    await fireEvent.press(
+      history().getByRole("button", { name: /^Semana de 12\/10/ }),
+    );
+
+    const detail = history().getByTestId("week-detail");
+    expect(
+      within(detail).getByText("Semana de 12/10 a 18/10"),
+    ).toBeOnTheScreen();
+    expect(within(detail).getByText("R$ 188.000,00")).toBeOnTheScreen();
+    expect(
+      within(detail).getByText(
+        "40,3% acima da semana anterior (R$ 134.000,00)",
+      ),
+    ).toBeOnTheScreen();
+    expect(history().getByText("R$ 188 mil")).toBeOnTheScreen();
+    expect(
+      history().getByRole("button", { name: /^Semana de 12\/10/ }),
+    ).toBeSelected();
+    expect(
+      history().getByRole("button", { name: /^Semana de 30\/11/ }),
+    ).not.toBeSelected();
+  });
+
+  it("says there is nothing to compare the first example week with", async () => {
+    await renderOverview({ week: WEEK });
+
+    await fireEvent.press(
+      history().getByRole("button", { name: /^Semana de 07\/09/ }),
+    );
+
+    expect(
+      within(history().getByTestId("week-detail")).getByText(
+        "Primeira semana do exemplo, sem semana anterior para comparar.",
+      ),
+    ).toBeOnTheScreen();
   });
 
   it("names the colors and the example range, with no verdict", async () => {
