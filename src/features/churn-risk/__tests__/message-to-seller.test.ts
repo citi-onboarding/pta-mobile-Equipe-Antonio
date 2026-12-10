@@ -11,7 +11,7 @@ describe("messageToSeller", () => {
     const text = messageToSeller({
       seller: "Caetano Rocha",
       records,
-      managerName: "Fernanda Lima",
+      managerName: "Olga Barreto",
     });
     const lines = text.split("\n");
     expect(lines[0]).toBe(
@@ -22,7 +22,7 @@ describe("messageToSeller", () => {
     );
     expect(lines).toHaveLength(records.length + 2);
     expect(lines.at(-1)).toBe(
-      "Consegue falar com eles esta semana e me contar como foi? Fernanda",
+      "Consegue falar com eles esta semana e me contar como foi? Olga",
     );
   });
 

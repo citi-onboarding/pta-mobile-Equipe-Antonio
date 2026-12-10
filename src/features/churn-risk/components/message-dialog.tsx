@@ -24,8 +24,10 @@ import tokens from "@/styles/tokens";
 
 import { firstNameOf, whatsAppLink } from "../message-to-seller";
 
+// The forwarded mark lives only in the list's state and is set when WhatsApp
+// opens, not when the message is sent, so the note promises no record.
 const NOTE =
-  "O app não envia nada sozinho. Você revisa e envia pelo seu WhatsApp, e a pauta registra que encaminhou.";
+  "O app não envia nem guarda nada. Você revisa e envia pelo seu WhatsApp; a marca de encaminhado vale só enquanto esta lista estiver aberta.";
 
 /**
  * The review dialog for the message to a seller: an editable text, opened in

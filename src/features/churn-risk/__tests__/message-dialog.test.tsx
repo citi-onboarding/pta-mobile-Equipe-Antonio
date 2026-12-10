@@ -13,7 +13,7 @@ async function open() {
       source={sampleChurnRiskSource}
       onBack={jest.fn()}
       onOpenExample={jest.fn()}
-      managerName="Fernanda Lima"
+      managerName="Olga Barreto"
     />,
   );
   await screen.findByTestId("risk-summary");
@@ -46,10 +46,16 @@ describe("message dialog to the seller", () => {
     expect(
       screen.getByText("Revise o texto antes de enviar"),
     ).toBeOnTheScreen();
-    expect(screen.getByText(/O app não envia nada sozinho/)).toBeOnTheScreen();
+    // Nothing is recorded: the forwarded mark lives only while the list is open.
+    expect(
+      screen.getByText(
+        "O app não envia nem guarda nada. Você revisa e envia pelo seu WhatsApp; a marca de encaminhado vale só enquanto esta lista estiver aberta.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/registra/)).not.toBeOnTheScreen();
     const field = screen.getByLabelText("Mensagem para Caetano");
     expect(field.props.value).toMatch(/^Caetano, estes clientes/);
-    expect(field.props.value).toMatch(/Fernanda$/);
+    expect(field.props.value).toMatch(/Olga$/);
   });
 
   it("opens WhatsApp with the edited text and marks the customers forwarded", async () => {
