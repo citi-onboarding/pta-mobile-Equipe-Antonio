@@ -13,6 +13,10 @@ import {
 } from "@/shared/components/manager-page";
 import { searchText } from "@/shared/utils/search-text";
 
+import { OrderDetail } from "./order-detail";
+import { OrderTotal } from "./order-total";
+import { orders, type Order } from "./orders-data";
+
 type Look = { tone: "neutral" | "ok" | "warn" | "bad"; glyph?: StatusGlyph };
 
 /** The order statuses of the portal, in the web's order, with their look. */
@@ -28,81 +32,7 @@ const statusLooks: Record<string, Look> = {
 };
 const ALL_STATUSES = "Todos os status";
 const statuses = [ALL_STATUSES, ...Object.keys(statusLooks)] as const;
-const entries = [
-  {
-    id: "PED-0142",
-    customer: "Comercial Arcoverde Ltda",
-    seller: "V002",
-    status: "Rascunho",
-    total: "R$ 3.331,80",
-    erp: "—",
-    time: "07/12/2026 às 08h12",
-  },
-  {
-    id: "PED-0141",
-    customer: "Construtora Salgueiro Ltda",
-    seller: "V004",
-    status: "Aguardando financeiro",
-    total: "R$ 7.221,30",
-    erp: "—",
-    time: "07/12/2026 às 08h05",
-  },
-  {
-    id: "PED-0140",
-    customer: "Comercial Sirinhaém ME",
-    seller: "V003",
-    status: "Enviando",
-    total: "R$ 2.309,10",
-    erp: "—",
-    time: "07/12/2026 às 07h52",
-  },
-  {
-    id: "PED-0139",
-    customer: "Construções Vicência EIRELI",
-    seller: "V005",
-    status: "Enviado ao ERP",
-    total: "R$ 9.218,50",
-    erp: "45011",
-    time: "04/12/2026 às 17h10",
-  },
-  {
-    id: "PED-0138",
-    customer: "Comercial Xingó Ltda",
-    seller: "V001",
-    status: "Erro de envio",
-    total: "R$ 1.640,00",
-    erp: "—",
-    time: "04/12/2026 às 14h25",
-  },
-  {
-    id: "PED-0137",
-    customer: "Eletro Caruaru Ltda",
-    seller: "V002",
-    status: "Bloqueado por crédito",
-    total: "R$ 8.150,00",
-    erp: "—",
-    time: "03/12/2026 às 10h05",
-  },
-  {
-    id: "PED-0136",
-    customer: "Construções Vicência EIRELI",
-    seller: "V005",
-    status: "Aprovado",
-    total: "R$ 4.480,00",
-    erp: "44987",
-    time: "03/12/2026 às 09h30",
-  },
-  {
-    id: "PED-0135",
-    customer: "Comercial Xingó Ltda",
-    seller: "V001",
-    status: "Recusado",
-    total: "R$ 6.720,00",
-    erp: "—",
-    time: "02/12/2026 às 15h30",
-  },
-] as const;
-type Order = (typeof entries)[number];
+const entries = orders;
 const pageSize = 3;
 
 function OrderStatus({ order }: { order: Order }) {
@@ -131,35 +61,11 @@ export function OrdersScreen() {
   const canClear = Boolean(search || seller || status !== ALL_STATUSES);
   if (selected)
     return (
-      <ManagerPage
-        eyebrow="Pedidos"
-        title={selected.customer}
-        description={`${selected.id} · ${selected.seller} · ${selected.time}`}
-      >
-        <Button
-          label="Voltar para Pedidos"
-          variant="ghost"
-          onPress={() => setSelected(null)}
-        />
-        <ExampleNotice />
-        <Panel title="Situação">
-          <OrderStatus order={selected} />
-          <Fact label="Nº ERP">{selected.erp}</Fact>
-        </Panel>
-        <Panel title="Itens do pedido">
-          <Copy>1 lote · materiais elétricos de exemplo</Copy>
-          <Fact label="Subtotal">{selected.total}</Fact>
-          <Fact label="Total">{selected.total}</Fact>
-        </Panel>
-        <Panel title="Crédito do cliente hoje">
-          <Fact label="Limite disponível">R$ 5.000,00</Fact>
-          <Fact label="Total do pedido">{selected.total}</Fact>
-        </Panel>
-        <Panel title="Histórico">
-          <Copy>Criado em {selected.time}</Copy>
-          <Copy>{selected.status}</Copy>
-        </Panel>
-      </ManagerPage>
+      <OrderDetail
+        order={selected}
+        look={statusLooks[selected.status]}
+        onBack={() => setSelected(null)}
+      />
     );
   return (
     <ManagerPage
@@ -246,7 +152,12 @@ export function OrdersScreen() {
                     <Fact label="Data e hora">{order.time}</Fact>
                   </View>
                   <View className="flex-1">
-                    <Fact label="Total">{order.total}</Fact>
+                    <View className="gap-0.5">
+                      <Text className="font-display-semibold text-xs text-ink-muted">
+                        Total
+                      </Text>
+                      <OrderTotal cents={order.totalCents} />
+                    </View>
                   </View>
                 </View>
                 <View className="flex-row gap-4">

@@ -30,3 +30,12 @@ The orders list SHALL open with the eyebrow “Pedidos · atualizado em” and t
 
 - **WHEN** the person opens the status list and picks a status
 - **THEN** only the orders in that status stay on the list
+
+### Requirement: Order detail follows the web and glows by value
+
+The order detail SHALL show the customer name, a meta line with customer code, seller and creation time, the status, the items with quantity, unit price and subtotal, the total, the customer credit and the status history. Every order total SHALL use the normal color up to R$ 6.000,00, the energy color above R$ 6.000,00, and the blue color with a glow above R$ 20.000,00.
+
+#### Scenario: Reading a high-value order
+
+- **WHEN** the manager opens an order whose total exceeds R$ 20.000,00
+- **THEN** the total is shown in blue with a glow, and the detail lists each item with its subtotal
