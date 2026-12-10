@@ -72,3 +72,12 @@ it("goes back with a link named after the list", async () => {
 
   expect(onBack).toHaveBeenCalled();
 });
+
+it("glows the available amount and keeps open apart from available", async () => {
+  await renderWithProviders(<CustomerSheet code="C0111" onBack={jest.fn()} />);
+
+  const amount = screen.getByTestId("credit-available");
+  expect(amount).toHaveStyle({ textShadowRadius: 12 });
+  const segment = screen.getByTestId("credit-available-segment");
+  expect(segment).toHaveStyle({ shadowRadius: 6 });
+});

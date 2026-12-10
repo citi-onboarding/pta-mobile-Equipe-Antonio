@@ -45,3 +45,27 @@ Each search result SHALL be a card showing the name, status chips, code, CNPJ, c
 
 - **WHEN** a customer has no overdue titles
 - **THEN** no Títulos vencidos chip is shown and the sheet says there are none
+
+### Requirement: Distinguishable credit bar
+
+The credit bar on the customer sheet SHALL color the open segment with the warn token, the overdue segment with the bad token and the available segment with the energia token with a subtle glow, and the legend dots SHALL use the same colors. The available amount SHALL be shown in the energia color with a text glow. Amounts and labels remain the source of the information, never color alone.
+
+#### Scenario: Open and available segments differ
+
+- **WHEN** a customer sheet shows the credit bar
+- **THEN** the open segment uses the warn token and the available segment uses the energia token
+- **AND** the available amount is shown with a glow
+
+### Requirement: Purchase rhythm and boletos section
+
+The customer sheet SHALL offer a purchase rhythm section that lists the connected points (rhythm, boletos, and what is in the customer's favor), a six-month chart with a purchases strip (bubble size follows the amount, the latest highlighted with the days without buying) and a boletos strip (paid on time, paid late, overdue), a legend, and the cards for 12-month billing and the amount overdue today. The chart SHALL be hidden from screen readers and replaced by a text summary of the same data.
+
+#### Scenario: Customer with overdue boletos
+
+- **WHEN** the section is open for a customer with overdue titles
+- **THEN** the boletos point shows the overdue amount, the age of the oldest title, and how many boletos were paid late
+
+#### Scenario: Customer without overdue boletos
+
+- **WHEN** the section is open for a customer with no overdue titles
+- **THEN** the boletos point says there are no overdue boletos

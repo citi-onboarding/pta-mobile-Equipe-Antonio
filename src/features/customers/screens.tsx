@@ -10,6 +10,8 @@ import {
   SearchField,
 } from "@/shared/components/manager-page";
 import { searchText } from "@/shared/utils/search-text";
+import { RhythmSection } from "./rhythm-section";
+import { useTokens } from "@/styles/tokens";
 import {
   availableCredit,
   customers,
@@ -176,6 +178,7 @@ export function CustomerSheet({
   const [rhythm, setRhythm] = useState(code.startsWith("sample-customer-"));
   const [notice, setNotice] = useState("");
   const [message, setMessage] = useState(false);
+  const { energia: glowColor } = useTokens();
   const customer = [...customers, ...riskExamples].find(
     (entry) => entry.code === code,
   );
@@ -224,7 +227,7 @@ export function CustomerSheet({
           {rhythm ? "Ocultar ritmo de compra" : "Ver ritmo de compra e boletos"}
         </Text>
       </Pressable>
-      {rhythm ? <Rhythm customer={customer} /> : null}
+      {rhythm ? <RhythmSection customer={customer} /> : null}
       <Panel title="Limite disponível">
         <View
           testID="credit-bar"
@@ -233,17 +236,27 @@ export function CustomerSheet({
           className="h-3.5 flex-row gap-1 overflow-hidden rounded-full"
         >
           {customer.open > 0 ? (
-            <View className="bg-azul" style={{ flex: customer.open }} />
+            <View className="bg-warn" style={{ flex: customer.open }} />
           ) : null}
           {customer.overdue > 0 ? (
             <View className="bg-bad" style={{ flex: customer.overdue }} />
           ) : null}
           {available > 0 ? (
-            <View className="bg-energia" style={{ flex: available }} />
+            <View
+              testID="credit-available-segment"
+              className="bg-energia"
+              style={{
+                flex: available,
+                shadowColor: glowColor,
+                shadowOpacity: 0.6,
+                shadowRadius: 6,
+                shadowOffset: { width: 0, height: 0 },
+              }}
+            />
           ) : null}
         </View>
         <CreditLine label="Limite de crédito" value={customer.limit} />
-        <CreditLine label="– Em aberto" value={customer.open} dot="bg-azul" />
+        <CreditLine label="– Em aberto" value={customer.open} dot="bg-warn" />
         <CreditLine label="– Vencido" value={customer.overdue} dot="bg-bad" />
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-row items-center gap-2">
@@ -252,7 +265,15 @@ export function CustomerSheet({
               = Disponível
             </Text>
           </View>
-          <Text className="font-display-extrabold text-2xl text-ink">
+          <Text
+            testID="credit-available"
+            className="font-display-extrabold text-2xl text-energia"
+            style={{
+              textShadowColor: glowColor,
+              textShadowRadius: 12,
+              textShadowOffset: { width: 0, height: 0 },
+            }}
+          >
             {money(available)}
           </Text>
         </View>
@@ -340,44 +361,5 @@ export function CustomerSheet({
         </Text>
       ) : null}
     </ManagerPage>
-  );
-}
-
-function Rhythm({ customer }: { customer: SampleCustomer }) {
-  return (
-    <Panel title="Seis meses de compras e boletos">
-      <View
-        className="h-20 flex-row items-end gap-2"
-        accessible
-        accessibilityLabel={`Compras por mês, de junho a novembro: ${customer.purchases.join(", ")}. Dados de exemplo.`}
-      >
-        {customer.purchases.map((height, index) => (
-          <View
-            key={index}
-            className="flex-1 rounded-sm bg-azul"
-            style={{ height: `${height}%` }}
-          />
-        ))}
-      </View>
-      <View testID="rhythm-months" className="flex-row gap-2">
-        {["jun", "jul", "ago", "set", "out", "nov"].map((month) => (
-          <Text
-            key={month}
-            className="flex-1 text-center font-sans text-xs text-ink-muted"
-          >
-            {month}
-          </Text>
-        ))}
-      </View>
-      <Copy>Junho a novembro · regra ilustrativa de ritmo.</Copy>
-      <View className="gap-0.5">
-        <Text className="font-display-semibold text-xs text-ink-muted">
-          Vencido hoje
-        </Text>
-        <Text className="font-display-semibold text-base text-ink">
-          {money(customer.overdue)}
-        </Text>
-      </View>
-    </Panel>
   );
 }
