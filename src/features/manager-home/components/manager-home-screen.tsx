@@ -180,9 +180,15 @@ export function ManagerHomeScreen({
             ) : undefined
           }
           history={
-            overview && !storedFigures ? (
-              <RevenueHistory week={overview.week} />
-            ) : undefined
+            overview && !storedFigures
+              ? ({ chosen, onChoose }) => (
+                  <RevenueHistory
+                    week={overview.week}
+                    chosen={chosen}
+                    onChoose={onChoose}
+                  />
+                )
+              : undefined
           }
           onOpenSummary={
             overview && !storedFigures ? () => setSummaryOpen(true) : undefined

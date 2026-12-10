@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { formatCurrency } from "@/shared/utils";
 
-import { formatIsoDayMonth } from "../closed-week";
+import { formatIsoDayMonth, weekBack } from "../closed-week";
+import { getSampleRevenueHistory } from "../sample-data";
 import { countCustomers } from "../summary-text";
 import type { ManagerOverview } from "../types";
 import { describeWeekChange, weekChangeDirection } from "../week-comparison";
@@ -35,45 +36,58 @@ export function OverviewIndicators({
   /** How the overdue amount splits by age, when the titles are known. */
   lateAges?: ReactNode;
   /** Shown inside the revenue summary, when there is one to show. */
-  history?: ReactNode;
+  history?: (chart: {
+    chosen: number;
+    onChoose: (index: number) => void;
+  }) => ReactNode;
   /** Given only for a live reading: opens the summary for the board. */
   onOpenSummary?: () => void;
   children?: ReactNode;
 }) {
+  const { weeksCents } = getSampleRevenueHistory();
+  const lastIndex = weeksCents.length - 1;
+  const [chosen, setChosen] = useState(lastIndex);
+  // The last bar is the closed week itself; another bar is an example week.
+  const isReal = chosen === lastIndex;
+  const view = figures && {
+    week: isReal ? figures.week : weekBack(figures.week, lastIndex - chosen),
+    revenueCents: isReal ? figures.weeklyRevenueCents : weeksCents[chosen]!,
+    previousCents: isReal
+      ? figures.previousWeeklyRevenueCents
+      : (weeksCents[chosen - 1] ?? 0),
+    sample: isReal ? isSample : true,
+  };
+
   const comparison =
-    (figures &&
-      describeWeekChange(
-        figures.weeklyRevenueCents,
-        figures.previousWeeklyRevenueCents,
-        { wholePercent: isSample },
-      )) ??
+    (view &&
+      describeWeekChange(view.revenueCents, view.previousCents, {
+        wholePercent: view.sample,
+      })) ??
     NOTHING_TO_COMPARE;
 
   const direction =
-    figures &&
-    weekChangeDirection(
-      figures.weeklyRevenueCents,
-      figures.previousWeeklyRevenueCents,
-      { wholePercent: isSample },
-    );
+    view &&
+    weekChangeDirection(view.revenueCents, view.previousCents, {
+      wholePercent: view.sample,
+    });
 
   return (
     <>
-      {figures ? (
+      {figures && view ? (
         <OverviewSection
           testID="section-week"
-          title={`Semana passada (${formatIsoDayMonth(figures.week.start)} a ${formatIsoDayMonth(figures.week.end)})`}
+          title={`${isReal ? "Semana passada" : "Semana de"} ${isReal ? "(" : ""}${formatIsoDayMonth(view.week.start)} a ${formatIsoDayMonth(view.week.end)}${isReal ? ")" : ""}`}
         >
           <IndicatorCard
             testID="card-revenue"
             variant="summary"
             title="Faturamento"
-            value={formatCurrency(figures.weeklyRevenueCents)}
+            value={formatCurrency(view.revenueCents)}
             detail={comparison}
             detailMark={direction}
-            isSample={isSample}
+            isSample={view.sample}
           >
-            {history}
+            {history?.({ chosen, onChoose: setChosen })}
             {onOpenSummary ? (
               <View className="items-start">
                 <Button

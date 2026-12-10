@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FadeInView } from "./fade-in-view";
 import { PageBackground } from "./page-background";
+import { useTokens } from "@/styles/tokens";
 
 export function ManagerPage({
   eyebrow,
@@ -125,20 +126,88 @@ export function SearchField({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
+  const { inkMuted } = useTokens();
   return (
     <View className="gap-1">
       <Text className="font-display-semibold text-sm text-ink">{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={inkMuted}
         accessibilityLabel={label}
         className="min-h-12 rounded-md border border-line-forte bg-surface px-3 font-sans text-base text-ink"
       />
+    </View>
+  );
+}
+
+/** A field that opens a list of options below it, like a web select. */
+export function SelectField({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="gap-1">
+      <Text className="font-display-semibold text-sm text-ink">{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        className="min-h-12 flex-row items-center justify-between gap-2 rounded-md border border-line-forte bg-surface px-3"
+      >
+        <Text className="flex-1 font-display-semibold text-base text-ink">
+          {value}
+        </Text>
+        <Text className="font-sans text-xs text-ink-muted">
+          {open ? "▴" : "▾"}
+        </Text>
+      </Pressable>
+      {open ? (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={label}
+          className="overflow-hidden rounded-md border border-line-forte bg-surface-raised"
+        >
+          {options.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="radio"
+              accessibilityLabel={option}
+              accessibilityState={{ checked: option === value }}
+              aria-checked={option === value}
+              onPress={() => {
+                onChange(option);
+                setOpen(false);
+              }}
+              className={`min-h-12 flex-row items-center justify-between px-3 ${option === value ? "bg-surface-alt" : ""}`}
+            >
+              <Text className="font-display-semibold text-base text-ink">
+                {option}
+              </Text>
+              {option === value ? (
+                <Text className="font-sans text-base text-azul">✓</Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

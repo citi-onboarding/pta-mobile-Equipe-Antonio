@@ -247,17 +247,17 @@ A pressed button SHALL show an inset ring in its foreground color and leave its 
 
 ### Requirement: Weeks of the revenue chart can be chosen
 
-Each of the 13 bars of the revenue chart SHALL be a button named by its week and amount. The chosen week SHALL show in the “Semana escolhida” color with the bolt, its amount in thousands above the bar, and below the chart its dates, its revenue and how it compares with the week before, in text, as a percentage above or below with the previous amount. The last closed week SHALL be chosen when the chart opens. The first week of the example SHALL say it has no week before it to compare. Every other bar SHALL carry its start date under it, as the web does.
+Each of the 13 bars of the revenue chart SHALL be a button named by its week and amount. The chosen week SHALL show in the “Semana escolhida” color with the bolt and its amount in thousands above the bar, and the chart caption SHALL name it. Choosing a week SHALL change the section title to that week's dates, the revenue figure and the comparison with the week before it, all above the chart. The last bar is the closed week and SHALL show the real figures; any other bar is an example week, marked as example data, and the first example week SHALL say it has no week before it to compare.
 
 #### Scenario: Choosing a week
 
-- **WHEN** the person presses the bar of a week
-- **THEN** that week is chosen and its revenue is shown against the week before it
+- **WHEN** the person presses the bar of an example week
+- **THEN** the title, figure and comparison above the chart show that week against the one before it
 
-#### Scenario: Opening the chart
+#### Scenario: Returning to the closed week
 
-- **WHEN** the chart opens
-- **THEN** the last closed week is chosen and compared with the week before it
+- **WHEN** the person presses the last bar
+- **THEN** the title and figures are the closed week's real ones
 
 ### Requirement: Menu drawer follows the web sidebar
 

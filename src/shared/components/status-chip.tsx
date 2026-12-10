@@ -3,10 +3,16 @@ import Svg, { Path } from "react-native-svg";
 
 import { useTokens } from "@/styles/tokens";
 
-type StatusTone = "ok" | "warn" | "bad";
+type StatusTone = "ok" | "warn" | "bad" | "neutral";
 
 const circle = "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Z";
 const tones = {
+  neutral: {
+    fill: "bg-surface-alt",
+    text: "text-ink-muted",
+    outline: circle,
+    mark: "M12 12h0",
+  },
   ok: {
     fill: "bg-ok-bg",
     text: "text-ok",
@@ -41,7 +47,7 @@ export function StatusIcon({ tone }: { tone: StatusTone }) {
         width={14}
         height={14}
         viewBox="0 0 24 24"
-        color={tokens[tone]}
+        color={tone === "neutral" ? tokens.inkMuted : tokens[tone]}
         fill="none"
         stroke="currentColor"
         strokeWidth={2.5}

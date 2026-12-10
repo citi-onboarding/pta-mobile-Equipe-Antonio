@@ -21,3 +21,12 @@ Each order SHALL be a card with an accent bar on its left edge and a text link �
 
 - **WHEN** the manager presses “Ver pedido” on a card
 - **THEN** the order detail opens
+
+### Requirement: Orders list follows the web
+
+The orders list SHALL open with the eyebrow “Pedidos · atualizado em” and the sample date, the description “Acompanhe os pedidos da equipe, o status de cada um e o número no ERP.” and a notice that the orders do not come from the server. The filters SHALL be a customer search, a status list with “Todos os status” and the eight portal statuses (Rascunho, Enviando, Enviado ao ERP, Erro de envio, Bloqueado por crédito, Aguardando financeiro, Aprovado, Recusado) and a seller field by code. Each order SHALL show the customer name as a link that filters by that customer, date and time, total, status, ERP number and seller, with the “Ver pedido” link.
+
+#### Scenario: Choosing a status
+
+- **WHEN** the person opens the status list and picks a status
+- **THEN** only the orders in that status stay on the list

@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -13,30 +13,16 @@ import { formatCurrency } from "@/shared/utils";
 import { ThemeSchemeContext } from "@/styles/theme";
 import tokens from "@/styles/tokens";
 
-import { formatIsoDayMonth } from "../closed-week";
+import { formatIsoDayMonth, weekBack } from "../closed-week";
 import { getSampleRevenueHistory } from "../sample-data";
 import type { Week } from "../types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CHART_HEIGHT = 92;
 const BOLT = "M44 13L31 34H39L34 51L52 28H43L49 13Z";
 
 const styles = StyleSheet.create({
   numbers: { fontVariant: ["tabular-nums"] },
 });
-
-/** The start of the week `weeksBack` weeks before this one, "YYYY-MM-DD". */
-function weekStartBack(week: Week, weeksBack: number): string {
-  const start = Date.parse(`${week.start}T00:00:00Z`) - weeksBack * 7 * DAY_MS;
-  return new Date(start).toISOString().slice(0, 10);
-}
-
-/** The share, in tenths of a percent, that `cents` is above or below `base`. */
-function changeText(cents: number, base: number): string {
-  const percent = (Math.abs(cents - base) / base) * 100;
-  const written = percent.toFixed(1).replace(".", ",");
-  return `${written}% ${cents >= base ? "acima" : "abaixo"} da semana anterior (${formatCurrency(base)})`;
-}
 
 /** An amount in thousands, as the web's chart names the chosen week. */
 function thousands(cents: number): string {
@@ -97,34 +83,33 @@ function Legend({ colors }: { colors: Colors }) {
 
 /**
  * The 13 weeks behind the revenue figure, against the normal range. Every
- * week is a button: the one chosen shows its amount against the week before.
- * Every amount here is an example, so nothing judges the real revenue by it.
+ * week is a button; the card above the chart follows the one chosen. Every
+ * amount here is an example, so nothing judges the real revenue by it.
  */
-export function RevenueHistory({ week }: { week: Week }) {
+export function RevenueHistory({
+  week,
+  chosen,
+  onChoose,
+}: {
+  week: Week;
+  chosen: number;
+  onChoose: (index: number) => void;
+}) {
   const scheme = useContext(ThemeSchemeContext) ?? "light";
   const colors = tokens.revenueHistory[scheme];
   const { weeksCents, rangeCents } = getSampleRevenueHistory();
   const lastIndex = weeksCents.length - 1;
-  const [chosen, setChosen] = useState(lastIndex);
   const top = Math.max(...weeksCents);
   const share = (cents: number): DimensionValue => `${(cents / top) * 100}%`;
   const positions = weeksCents.map((cents) => positionOf(cents, rangeCents));
   const previous = positions.slice(0, -1);
   const count = (wanted: Position) =>
     previous.filter((position) => position === wanted).length;
-  const startOf = (index: number) => weekStartBack(week, lastIndex - index);
-  const endOf = (index: number) => {
-    const end = Date.parse(`${startOf(index)}T00:00:00Z`) + 6 * DAY_MS;
-    return new Date(end).toISOString().slice(0, 10);
-  };
-  const chosenCents = weeksCents[chosen]!;
+  const startOf = (index: number) => weekBack(week, lastIndex - index).start;
 
   return (
     <View testID="revenue-history" className="mt-2 gap-2">
       <ExampleNotice />
-      <Text className="font-sans text-xs text-ink-muted">
-        Toque numa semana para ver os detalhes dela
-      </Text>
       <View
         accessibilityLabel={`Gráfico de exemplo das 12 semanas anteriores: ${count("below")} abaixo, ${count("within")} na faixa e ${count("above")} acima`}
         className="mt-3"
@@ -154,7 +139,7 @@ export function RevenueHistory({ week }: { week: Week }) {
                 accessibilityRole="button"
                 accessibilityLabel={`Semana de ${formatIsoDayMonth(startOf(index))}: ${formatCurrency(cents)}`}
                 accessibilityState={{ selected: isChosen }}
-                onPress={() => setChosen(index)}
+                onPress={() => onChoose(index)}
                 className="h-full flex-1 justify-end"
               >
                 {isChosen ? (
@@ -193,44 +178,23 @@ export function RevenueHistory({ week }: { week: Week }) {
           })}
         </View>
       </View>
-      <View className="flex-row gap-[5px]">
-        {weeksCents.map((_, index) => (
-          <View key={index} className="flex-1 items-center">
-            {index % 2 === 0 ? (
-              <Text
-                className={`text-[9px] ${index === chosen ? "font-semibold text-ink" : "font-sans text-ink-muted"}`}
-                style={[
-                  styles.numbers,
-                  { width: 40, flexShrink: 0, textAlign: "center" },
-                ]}
-              >
-                {formatIsoDayMonth(startOf(index))}
-              </Text>
-            ) : null}
-          </View>
-        ))}
-      </View>
-      <Legend colors={colors} />
-      <View
-        testID="week-detail"
-        accessibilityLiveRegion="polite"
-        className="gap-0.5 rounded-md border border-line bg-surface-alt px-3 py-2"
-      >
-        <Text className="font-display-semibold text-sm text-ink">
-          {`Semana de ${formatIsoDayMonth(startOf(chosen))} a ${formatIsoDayMonth(endOf(chosen))}`}
-        </Text>
-        <Text className="font-display text-lg text-ink" style={styles.numbers}>
-          {formatCurrency(chosenCents)}
-        </Text>
+      <View className="flex-row justify-between">
         <Text
-          className="font-sans text-sm text-ink-muted"
+          className="font-sans text-xs text-ink-muted"
           style={styles.numbers}
         >
-          {chosen === 0
-            ? "Primeira semana do exemplo, sem semana anterior para comparar."
-            : changeText(chosenCents, weeksCents[chosen - 1]!)}
+          {formatIsoDayMonth(startOf(0))}
+        </Text>
+        <Text className="font-sans text-xs text-ink-muted">
+          últimas 13 semanas
+        </Text>
+        <Text className="font-semibold text-xs text-ink" style={styles.numbers}>
+          {chosen === lastIndex
+            ? "semana passada"
+            : `semana de ${formatIsoDayMonth(startOf(chosen))}`}
         </Text>
       </View>
+      <Legend colors={colors} />
       <Text
         className="font-sans text-sm leading-5 text-ink-muted"
         style={styles.numbers}
