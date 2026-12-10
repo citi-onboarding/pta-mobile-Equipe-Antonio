@@ -144,10 +144,10 @@ export function RevenueHistory({ week }: { week: Week }) {
             const isChosen = index === chosen;
             const alignment =
               index >= lastIndex - 1
-                ? { right: 0 }
+                ? { right: 0, textAlign: "right" as const }
                 : index <= 1
-                  ? { left: 0 }
-                  : { left: -20, right: -20, alignItems: "center" as const };
+                  ? { left: 0, textAlign: "left" as const }
+                  : { left: -26, textAlign: "center" as const };
             return (
               <Pressable
                 key={index}
@@ -160,7 +160,6 @@ export function RevenueHistory({ week }: { week: Week }) {
                 {isChosen ? (
                   <Text
                     testID="history-amount"
-                    numberOfLines={1}
                     className="absolute font-semibold text-xs text-ink"
                     style={[
                       styles.numbers,
@@ -168,7 +167,7 @@ export function RevenueHistory({ week }: { week: Week }) {
                       {
                         bottom: share(cents),
                         marginBottom: 4,
-                        textAlign: "center",
+                        width: 72,
                       },
                     ]}
                   >
@@ -199,9 +198,11 @@ export function RevenueHistory({ week }: { week: Week }) {
           <View key={index} className="flex-1 items-center">
             {index % 2 === 0 ? (
               <Text
-                numberOfLines={1}
                 className={`text-[9px] ${index === chosen ? "font-semibold text-ink" : "font-sans text-ink-muted"}`}
-                style={[styles.numbers, { width: 28, textAlign: "center" }]}
+                style={[
+                  styles.numbers,
+                  { width: 40, flexShrink: 0, textAlign: "center" },
+                ]}
               >
                 {formatIsoDayMonth(startOf(index))}
               </Text>
