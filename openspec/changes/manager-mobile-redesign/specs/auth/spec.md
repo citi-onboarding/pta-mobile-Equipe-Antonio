@@ -77,3 +77,17 @@ The truck in the sign-in scene SHALL be the web portal's truck: a ribbed white t
 
 - **WHEN** the sign-in page is shown
 - **THEN** the scene shows the trailer with the logo, the cab, the beam, three wheels and the guardrail
+
+### Requirement: Animated menu backdrop
+
+The manager menu SHALL be drawn over a backdrop of faint contour lines with a dotted route at the bottom linking two glowing nodes, and a bright point SHALL travel along the route from one node to the other in a smooth continuous loop. With reduced motion the point SHALL rest on the route. The backdrop SHALL ignore touches, stay out of the accessibility tree and take its colors from the design tokens in both schemes. The menu SHALL show the visible caption "TEMA" above the theme selector and a text label under each icon of its options, without adding counters to the destinations.
+
+#### Scenario: Backdrop and theme labels
+
+- **WHEN** the manager opens the menu
+- **THEN** the contour lines and the dotted route with its travelling point are drawn behind the items, the caption "TEMA" heads the selector, and Sistema, Claro and Escuro are written under their icons
+
+#### Scenario: Reduced motion
+
+- **WHEN** the menu opens with reduced motion on
+- **THEN** the route and its point are drawn without moving

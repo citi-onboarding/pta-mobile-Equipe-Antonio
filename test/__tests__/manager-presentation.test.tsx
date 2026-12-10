@@ -83,7 +83,7 @@ describe("authenticated manager presentation", () => {
     const menu = within(await openMenu());
     expect(menu.queryByRole("link", { name: "Clientes" })).not.toBeNull();
     await fireEvent.press(menu.getByRole("link", { name: "Clientes" }));
-    expect(await screen.findByText("Dados de exemplo")).toBeOnTheScreen();
+    expect(await screen.findByText(/^Dados de exemplo/)).toBeOnTheScreen();
     const search = screen.getByLabelText("Buscar cliente");
     await fireEvent.changeText(search, "empresa que não existe");
     expect(screen.getByText("Nenhum cliente encontrado.")).toBeOnTheScreen();
@@ -159,6 +159,37 @@ describe("authenticated manager presentation", () => {
     expect(menu.getByRole("radio", { name: "Sistema" })).toBeChecked();
     expect(menu.getByRole("link", { name: "Painel" })).toBeSelected();
   });
+
+  it("draws the contour and route backdrop, the TEMA caption and labeled theme options in the menu", async () => {
+    await openWithSavedManager();
+    const menu = within(await openMenu());
+    const hidden = { includeHiddenElements: true };
+
+    expect(menu.getByTestId("drawer-background", hidden)).toHaveProp(
+      "pointerEvents",
+      "none",
+    );
+    for (const id of ["drawer-contours", "drawer-route", "drawer-traveler"]) {
+      expect(menu.getByTestId(id, hidden)).toBeOnTheScreen();
+    }
+    expect(menu.getByTestId("theme-caption", hidden)).toHaveTextContent("TEMA");
+    for (const label of ["Sistema", "Claro", "Escuro"]) {
+      expect(menu.getByText(label, hidden)).toBeOnTheScreen();
+      expect(menu.getByRole("radio", { name: label })).toBeOnTheScreen();
+    }
+  }, 90_000);
+
+  it("keeps the backdrop still with reduced motion", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockResolvedValue(true);
+    await openWithSavedManager();
+    const menu = within(await openMenu());
+
+    expect(
+      menu.getByTestId("drawer-traveler", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  }, 90_000);
 
   it("protects the menu during offline recovery of saved figures", async () => {
     jest.useFakeTimers();
@@ -321,10 +352,10 @@ describe("shared board presentation", () => {
     );
     await fireEvent.changeText(
       await screen.findByLabelText("Buscar cliente"),
-      "Exemplo",
+      "Aracati",
     );
     const records = await screen.findAllByRole("button", {
-      name: /^Ver ficha de /,
+      name: /^Abrir ficha de /,
     });
 
     await fireEvent.press(records[0]!);

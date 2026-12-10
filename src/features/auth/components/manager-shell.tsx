@@ -35,6 +35,7 @@ import { ThemeSchemeContext, themeVars } from "@/styles/theme";
 import tokens, { useTokens } from "@/styles/tokens";
 
 import { useLogout } from "../hooks/use-logout";
+import { DrawerBackground } from "./drawer-background";
 
 const destinations = [
   {
@@ -111,39 +112,6 @@ function MenuIcon({ path, active }: { path: string; active?: boolean }) {
         fill="none"
       />
     </Svg>
-  );
-}
-
-function DrawerArtwork({ scheme }: { scheme: "light" | "dark" }) {
-  const colors = useTokens();
-  const palette = tokens.managerShell[scheme];
-  return (
-    <View pointerEvents="none" className="absolute inset-x-0 top-0">
-      <Svg
-        width="100%"
-        height={220}
-        viewBox="0 0 284 220"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient id="drawer-light" x1="0" y1="0" x2="1" y2="1">
-            <Stop
-              offset="0"
-              stopColor={colors.azul}
-              stopOpacity={scheme === "dark" ? 0.2 : 0.1}
-            />
-            <Stop offset="1" stopColor={colors.azul} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={284} height={220} fill="url(#drawer-light)" />
-        <Path
-          d="M284 24h-44l-22 22h-46l-28 28H95m189-18h-38l-30 30h-42l-26 26H70m214-20h-25l-43 43h-55l-24 24H57"
-          fill="none"
-          stroke={palette.circuit}
-          strokeOpacity={0.18}
-        />
-      </Svg>
-    </View>
   );
 }
 
@@ -290,7 +258,7 @@ export function ManagerShell({
               boxShadow: shell.shadow,
             }}
           >
-            <DrawerArtwork scheme={scheme} />
+            <DrawerBackground scheme={scheme} />
             <ScrollView
               contentContainerStyle={{
                 flexGrow: 1,
@@ -359,6 +327,18 @@ export function ManagerShell({
                 </Pressable>
               ))}
               <View className="mt-auto gap-2 border-t border-line px-1 pt-3">
+                <Text
+                  testID="theme-caption"
+                  aria-hidden
+                  className={labelStyle}
+                  style={{
+                    fontSize: shell.labelSize,
+                    letterSpacing: shell.tracking,
+                    paddingLeft: 8,
+                  }}
+                >
+                  TEMA
+                </Text>
                 <View
                   accessibilityRole="radiogroup"
                   accessibilityLabel="Tema"
@@ -374,13 +354,24 @@ export function ManagerShell({
                       aria-checked={preference === value}
                       className={
                         preference === value
-                          ? "min-h-11 flex-1 items-center justify-center bg-surface-alt"
-                          : "min-h-11 flex-1 items-center justify-center"
+                          ? "min-h-14 flex-1 items-center justify-center gap-0.5 bg-surface-alt"
+                          : "min-h-14 flex-1 items-center justify-center gap-0.5"
                       }
                       style={{ borderRadius: shell.rowRadius }}
                       onPress={() => select(value)}
                     >
                       <MenuIcon path={icon} active={preference === value} />
+                      <Text
+                        aria-hidden
+                        className={
+                          preference === value
+                            ? "font-display text-ink"
+                            : labelStyle
+                        }
+                        style={{ fontSize: shell.labelSize }}
+                      >
+                        {label}
+                      </Text>
                     </Pressable>
                   ))}
                 </View>
