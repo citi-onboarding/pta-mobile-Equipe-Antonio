@@ -14,7 +14,8 @@ COPY . .
 ARG EXPO_PUBLIC_API_URL
 ARG EXPO_PUBLIC_ENV=production
 RUN test -n "$EXPO_PUBLIC_API_URL" \
-  && pnpm exec expo export --platform web --output-dir dist
+  && pnpm exec expo export --platform web --output-dir dist \
+  && node deploy/web/add-home-screen-tags.mjs dist
 
 FROM nginx:1.27-alpine
 COPY deploy/web/nginx.conf.template /etc/nginx/templates/default.conf.template
