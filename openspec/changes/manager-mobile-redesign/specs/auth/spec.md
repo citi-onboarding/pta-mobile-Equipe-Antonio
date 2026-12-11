@@ -80,14 +80,14 @@ The truck in the sign-in scene SHALL be the web portal's truck: a ribbed white t
 
 ### Requirement: Animated menu backdrop
 
-The manager menu SHALL be drawn over a backdrop of faint contour lines with a dotted route linking three glowing nodes, each node SHALL sit on a different contour line and the route SHALL run from one contour to the next inside the lower half of the panel, between the last menu item and the theme selector, and a bright point SHALL travel along the route from the first node to the last in a smooth continuous loop. With reduced motion the point SHALL rest on the route. The backdrop SHALL ignore touches, stay out of the accessibility tree and take its colors from the design tokens in both schemes. The menu SHALL show the visible caption "TEMA" above the theme selector and a text label under each icon of its options, without adding counters to the destinations.
+The manager menu SHALL be drawn over a backdrop of faint contour lines and, inside the lower half of the panel between the last menu item and the theme selector, three nested contours with one glowing light each; the three lights SHALL go round their own contours together, in step, in a smooth continuous loop, like bodies in orbit, with no route drawn between them. With reduced motion the lights SHALL rest at the top of their contours. The backdrop SHALL ignore touches, stay out of the accessibility tree and take its colors from the design tokens in both schemes. The menu SHALL show the visible caption "TEMA" above the theme selector and a text label under each icon of its options, without adding counters to the destinations.
 
 #### Scenario: Backdrop and theme labels
 
 - **WHEN** the manager opens the menu
-- **THEN** the contour lines and the dotted route, whose nodes touch three different contours, with its travelling point are drawn behind the items, the caption "TEMA" heads the selector, and Sistema, Claro and Escuro are written under their icons
+- **THEN** the contour lines and the three lights, each going round its own contour, are drawn behind the items, the caption "TEMA" heads the selector, and Sistema, Claro and Escuro are written under their icons
 
 #### Scenario: Reduced motion
 
 - **WHEN** the menu opens with reduced motion on
-- **THEN** the route and its point are drawn without moving
+- **THEN** the contours and their lights are drawn without moving

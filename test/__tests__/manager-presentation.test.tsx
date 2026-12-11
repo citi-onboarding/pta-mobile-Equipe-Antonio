@@ -168,7 +168,7 @@ describe("authenticated manager presentation", () => {
     expect(menu.getByRole("link", { name: "Painel" })).toBeSelected();
   });
 
-  it("draws the contour and route backdrop, the TEMA caption and labeled theme options in the menu", async () => {
+  it("draws the contour and orbit backdrop, the TEMA caption and labeled theme options in the menu", async () => {
     await openWithSavedManager();
     const menu = within(await openMenu());
     const hidden = { includeHiddenElements: true };
@@ -177,7 +177,7 @@ describe("authenticated manager presentation", () => {
       "pointerEvents",
       "none",
     );
-    for (const id of ["drawer-contours", "drawer-route", "drawer-traveler"]) {
+    for (const id of ["drawer-contours", "drawer-node-curves"]) {
       expect(menu.getByTestId(id, hidden)).toBeOnTheScreen();
     }
     expect(menu.getByTestId("theme-caption", hidden)).toHaveTextContent("TEMA");
@@ -187,21 +187,17 @@ describe("authenticated manager presentation", () => {
     }
   }, 90_000);
 
-  it("sets each route node on a different contour line", async () => {
+  it("puts one light on each lower contour and no route between them", async () => {
     await openWithSavedManager();
     const menu = within(await openMenu());
     const hidden = { includeHiddenElements: true };
 
-    // Each node is an anchor of a different lower contour.
     for (const contour of [0, 1, 2]) {
       expect(
-        menu.getByTestId(`drawer-node-${contour}`, hidden),
+        menu.getByTestId(`drawer-light-${contour}`, hidden),
       ).toBeOnTheScreen();
     }
-    const route = menu.getByTestId("drawer-route", hidden).props.d as string;
-    for (const point of ["20 130", "142 84.4", "198 132.39"]) {
-      expect(route).toContain(point);
-    }
+    expect(menu.queryByTestId("drawer-route", hidden)).toBeNull();
   }, 90_000);
 
   it("keeps the backdrop still with reduced motion", async () => {
@@ -212,7 +208,10 @@ describe("authenticated manager presentation", () => {
     const menu = within(await openMenu());
 
     expect(
-      menu.getByTestId("drawer-traveler", { includeHiddenElements: true }),
+      menu.getAllByTestId(/^drawer-light-\d$/, { includeHiddenElements: true }),
+    ).toHaveLength(3);
+    expect(
+      menu.getByTestId("drawer-light-1", { includeHiddenElements: true }),
     ).toBeOnTheScreen();
   }, 90_000);
 
