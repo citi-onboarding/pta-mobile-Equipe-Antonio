@@ -26,10 +26,11 @@ export function canCopyText(): boolean {
 
 /** Copies the text, or on a phone offers it through the share sheet. */
 export async function copyText(text: string): Promise<CopyResult> {
-  const writeText = clipboard()?.writeText;
-  if (writeText) {
+  const board = clipboard();
+  if (typeof board?.writeText === "function") {
     try {
-      await writeText(text);
+      // Called on the clipboard itself: a browser refuses a detached writeText.
+      await board.writeText(text);
       return "copied";
     } catch {
       if (Platform.OS === "web") return "failed";

@@ -35,6 +35,25 @@ describe("copyText", () => {
     expect(share).not.toHaveBeenCalled();
   });
 
+  it("calls the browser clipboard as a method, as a real browser requires", async () => {
+    // A real Clipboard refuses writeText called without it ("Illegal invocation").
+    const written: string[] = [];
+    const realClipboard = {
+      async writeText(this: unknown, text: string) {
+        if (this !== realClipboard) throw new TypeError("Illegal invocation");
+        written.push(text);
+      },
+    };
+    Object.defineProperty(browser, "clipboard", {
+      value: realClipboard,
+      configurable: true,
+    });
+    onPlatform("web");
+
+    expect(await copyText("resumo")).toBe("copied");
+    expect(written).toEqual(["resumo"]);
+  });
+
   it("only offers the share sheet on a phone, without claiming it was copied or sent", async () => {
     onPlatform("android");
     // Android reports "shared" even when the sheet is closed with nothing chosen.
