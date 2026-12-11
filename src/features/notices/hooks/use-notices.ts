@@ -6,12 +6,25 @@ import { useIsOnline } from "@/shared/hooks/use-is-online";
 
 import { getNotices } from "../api/get-notices";
 import { SharedNoticesContext } from "../shared-reading";
-import type { NoticesSource, NoticesState } from "../types";
+import type { NoticesReading, NoticesSource, NoticesState } from "../types";
+
+/**
+ * How long the list may open with the reading the shortcut counted. Older, the
+ * list reads again, so the API still checks the session (2 h idle limit, or
+ * revoked elsewhere) before notices are shown.
+ */
+const SHARED_READING_MAX_AGE_MS = 5 * 60 * 1000;
+
+/** A reading dated after the device clock counts as too old: the clock moved back. */
+function isFresh(reading: NoticesReading) {
+  const age = Date.now() - reading.fetchedAt.getTime();
+  return age >= 0 && age < SHARED_READING_MAX_AGE_MS;
+}
 
 /**
  * Reads the notices and tracks loading, success, error, and offline states.
- * With `reuseSharedReading`, a reading another reader already shares is shown
- * on opening instead of being read again.
+ * With `reuseSharedReading`, a reading another reader already shares, younger
+ * than 5 minutes, is shown on opening instead of being read again.
  */
 export function useNotices({
   source = getNotices,
@@ -26,9 +39,10 @@ export function useNotices({
   const shared = useContext(SharedNoticesContext);
   const startSharedRead = shared?.startRead;
   const clearShared = shared?.clear;
-  const [reused] = useState(() =>
-    reuseSharedReading ? shared?.reading : undefined,
-  );
+  const [reused] = useState(() => {
+    const reading = reuseSharedReading ? shared?.reading : undefined;
+    return reading && isFresh(reading) ? reading : undefined;
+  });
   const [state, setState] = useState<NoticesState>(() =>
     reused ? { status: "success", ...reused } : { status: "loading" },
   );

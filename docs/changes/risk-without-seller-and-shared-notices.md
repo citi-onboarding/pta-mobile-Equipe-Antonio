@@ -16,16 +16,16 @@ Make the app agree with the portal and with itself: list a customer at risk who 
 
 ## Change made
 
-- The churn-risk adapter names a blank or `null` portal seller "Sem vendedor". The record check is unchanged: a missing or non-text seller is still left out and counted.
+- The churn-risk adapter names a blank portal seller "Sem vendedor" (`null` is accepted defensively; the API always sends text). The record check is unchanged: a missing or non-text seller is still left out and counted.
 - The "Sem vendedor" group offers no message to a seller, and its row shows and announces "Sem vendedor" instead of a portfolio.
-- `NoticesProvider`, mounted around the authenticated stack, keeps the last successful notices reading in memory. The list screen opens with it; the home shortcut still reads each time home is focused.
+- `NoticesProvider`, mounted around the authenticated stack, keeps the last successful notices reading in memory. The list screen opens with it while it is under 5 minutes old, and reads again otherwise; the home shortcut still reads each time home is focused.
 - A new read or a lost connection seen by an active reader discards the shared reading, and only the most recently started read can share its result.
 - New service and hook tests for `getChurnRisk`, `useChurnRisk`, `getNotices` and `useNotices`.
 
 ## Resulting behavior
 
 - A customer without a seller appears in the list under "Sem vendedor", and the rows agree with the high and medium counts.
-- Tapping "Avisos (n)" shows those n notices with their read time, without a new request.
+- Tapping "Avisos (n)" within 5 minutes of the home reading shows those n notices with their read time, without a new request. Later, the list reads again, so an expired or revoked session goes to sign-in.
 - Opening the list by address, or while the shortcut is loading or failed, reads as before.
 - Retry, return to the foreground and reconnection read again.
 - Sign-out and session expiry drop the shared reading.
@@ -36,7 +36,7 @@ Make the app agree with the portal and with itself: list a customer at risk who 
 - Navigation: no new route; the manager layout mounts a provider.
 - Security and privacy: the shared reading is in memory only; nothing new is written to the device.
 - Platforms and release: JavaScript only for Android, iOS and web. No dependency, permission or native change.
-- Trade-offs: the list can show a reading some minutes old (its time is visible); the revenue panel total includes customers that cannot be forwarded because they have no seller.
+- Trade-offs: the list can show a reading up to 5 minutes old (its time is visible); the revenue panel total includes customers that cannot be forwarded because they have no seller.
 
 ## Validations executed
 

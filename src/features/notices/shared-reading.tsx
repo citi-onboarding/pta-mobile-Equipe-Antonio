@@ -27,7 +27,9 @@ export const SharedNoticesContext = createContext<SharedNotices | undefined>(
 /**
  * Lets the notices list open with the reading the home shortcut counted. The
  * reading lives only in memory, as long as this provider is mounted: it is
- * placed inside the authenticated tree, so it ends with the session.
+ * placed inside the authenticated tree, so it ends with a sign-out or a 401 the
+ * app sees. A session that ends on the server unseen is covered by the reader,
+ * which reuses only a recent reading (`useNotices`).
  */
 export function NoticesProvider({ children }: { children: ReactNode }) {
   const [reading, setReading] = useState<NoticesReading>();

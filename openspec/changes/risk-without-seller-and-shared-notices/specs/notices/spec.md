@@ -20,7 +20,7 @@ When the home shortcut holds a successful reading, the notices list SHALL open s
 
 ### Requirement: Only the latest successful reading is shared
 
-A new read, a failed read, or a lost connection seen by the list or the focused shortcut SHALL discard the shared reading, and only the most recently started read SHALL be able to share its result. A home shortcut that is not focused SHALL neither discard nor change the shared reading. A list already showing a reading SHALL keep it while its own refresh is pending. The shared reading has no maximum age; its read time is shown.
+A new read, a failed read, or a lost connection seen by the list or the focused shortcut SHALL discard the shared reading, and only the most recently started read SHALL be able to share its result. A home shortcut that is not focused SHALL neither discard nor change the shared reading. A list already showing a reading SHALL keep it while its own refresh is pending. The list SHALL open with the shared reading only while it is under 5 minutes old by the device clock; an older reading, or one dated after the device clock, SHALL be read again on opening. Its read time is shown.
 
 #### Scenario: Newer read pending or failed
 
@@ -31,6 +31,11 @@ A new read, a failed read, or a lost connection seen by the list or the focused 
 
 - **WHEN** the connection is lost and the manager is viewing the list, then it returns
 - **THEN** the list shows the connection message, reads again on reconnection, and the earlier reading is not shared
+
+#### Scenario: Old shared reading
+
+- **WHEN** home shows "Avisos (1)" from a reading 5 minutes old or more, or dated after the device clock, and the manager opens the list
+- **THEN** the list requests `GET /api/v1/notices`; if the server answers 401, the manager is sent to sign-in and no notice is shown
 
 #### Scenario: Late answer of an older read
 

@@ -41,11 +41,59 @@ const notices = {
 
 let noticesStatus = 200;
 let noticeCount = 2;
+let revenueStatus = 200;
+let restoreClock: (() => void) | undefined;
+
+/**
+ * Moves the device clock by `offsetMs` from now on, keeping it running. Only
+ * `Date.now` moves, so the router's timers still run.
+ */
+function moveClock(offsetMs: number) {
+  const realNow = Date.now.bind(Date);
+  const spy = jest
+    .spyOn(Date, "now")
+    .mockImplementation(() => realNow() + offsetMs);
+  restoreClock = () => spy.mockRestore();
+}
+
+function noticeRequests() {
+  return fetchMock.mock.calls.filter(([url]) =>
+    String(url).endsWith("/api/v1/notices"),
+  );
+}
+
+async function revealSignOut() {
+  if (!screen.queryByRole("button", { name: "Fechar menu" })) {
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir menu" }));
+  }
+  const account = screen.getByRole("button", { name: "Gerência" });
+  if (!account.props.accessibilityState?.expanded) {
+    await fireEvent.press(account);
+  }
+}
+
+async function signInAgain() {
+  await fireEvent.changeText(screen.getByLabelText("E-mail"), manager.email);
+  await fireEvent.changeText(
+    screen.getByLabelText("Senha"),
+    "test-only password",
+  );
+  await fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
+}
 
 function responseFor(input: RequestInfo | URL) {
   const url = String(input);
   if (url.endsWith("/api/v1/auth/me")) return jsonResponse(manager);
+  if (url.endsWith("/api/v1/auth/login")) {
+    return jsonResponse({ token: "new-manager-token", user: manager });
+  }
+  if (url.endsWith("/api/v1/auth/logout")) {
+    return jsonResponse(null, { status: 204 });
+  }
   if (url.endsWith("/api/v1/sales-dashboard/weekly-revenue")) {
+    if (revenueStatus !== 200) {
+      return jsonResponse({}, { status: revenueStatus });
+    }
     return jsonResponse({
       week: { start: "2026-11-23", end: "2026-11-29" },
       previousWeek: { start: "2026-11-16", end: "2026-11-22" },
@@ -75,12 +123,15 @@ beforeEach(() => {
   session.value = "notices-manager-token";
   noticesStatus = 200;
   noticeCount = 2;
+  revenueStatus = 200;
   fetchMock
     .mockReset()
     .mockImplementation(async (input: RequestInfo | URL) => responseFor(input));
 });
 
 afterEach(() => {
+  restoreClock?.();
+  restoreClock = undefined;
   jest.useRealTimers();
 });
 
@@ -170,10 +221,6 @@ describe("notices navigation", () => {
   });
 
   it("S3-44-A2: opens the list with the reading the shortcut counted", async () => {
-    const noticeRequests = () =>
-      fetchMock.mock.calls.filter(([url]) =>
-        String(url).endsWith("/api/v1/notices"),
-      );
     noticeCount = 1;
     await renderRouter("./src/app", { initialUrl: "/" });
     const shortcut = await screen.findByRole("button", {
@@ -195,6 +242,80 @@ describe("notices navigation", () => {
     ).toBeOnTheScreen();
     expect(noticeRequests()).toHaveLength(2);
   });
+
+  it.each([
+    ["5 minutes old", 5 * 60 * 1000],
+    ["dated after the device clock", -60 * 1000],
+  ])("reads again when the counted reading is %s", async (_case, offsetMs) => {
+    noticeCount = 1;
+    await renderRouter("./src/app", { initialUrl: "/" });
+    const shortcut = await screen.findByRole("button", {
+      name: "Avisos (1)",
+    });
+    noticeCount = 2;
+    moveClock(offsetMs);
+
+    await fireEvent.press(shortcut);
+
+    expect(await screen.findByText(notices.notices[1].title)).toBeOnTheScreen();
+    expect(noticeRequests()).toHaveLength(2);
+  });
+
+  it("goes to sign-in when the read of an old counted reading answers 401", async () => {
+    noticeCount = 1;
+    const app = await renderRouter("./src/app", { initialUrl: "/" });
+    const shortcut = await screen.findByRole("button", { name: "Avisos (1)" });
+    noticesStatus = 401;
+    moveClock(5 * 60 * 1000);
+
+    await fireEvent.press(shortcut);
+
+    await waitFor(() => expect(app.getPathname()).toBe("/login"));
+    expect(screen.queryByText(notices.notices[0].title)).toBeNull();
+    expect(noticeRequests()).toHaveLength(2);
+  });
+
+  it.each([
+    [
+      "sign-out",
+      async () => {
+        await revealSignOut();
+        await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+      },
+    ],
+    [
+      "a 401 on another read",
+      async () => {
+        revenueStatus = 401;
+        await fireEvent.press(
+          screen.getByRole("button", { name: "Atualizar números" }),
+        );
+      },
+    ],
+  ])(
+    "drops the counted reading on %s and reads again in the new session",
+    async (_case, leave) => {
+      noticeCount = 1;
+      const app = await renderRouter("./src/app", { initialUrl: "/" });
+      await screen.findByRole("button", { name: "Avisos (1)" });
+
+      await leave();
+      await waitFor(() => expect(app.getPathname()).toBe("/login"));
+      expect(screen.queryByText(/Avisos/)).toBeNull();
+
+      revenueStatus = 200;
+      noticeCount = 2;
+      await signInAgain();
+      await fireEvent.press(
+        await screen.findByRole("button", { name: "Avisos (2)" }),
+      );
+
+      expect(
+        await screen.findByText(notices.notices[1].title),
+      ).toBeOnTheScreen();
+      expect(noticeRequests()).toHaveLength(2);
+    },
+  );
 
   it.each([403, 404, 500])(
     "shows no sample data after HTTP %i and retries to a successful list",

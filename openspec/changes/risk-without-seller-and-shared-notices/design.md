@@ -17,7 +17,7 @@ See `proposal.md` for motivation. The churn-risk adapter (`api/get-churn-risk.ts
 - `useNotices` takes `reuseSharedReading` (default `false`). The list screen passes `true`; the shortcut keeps the default and reads each time home is focused. The option applies to the opening read only: retry, foreground return and reconnection read as before. An inactive reader returns before touching the shared reading.
 - Without a provider the hook behaves as before.
 - The barrel now also exports `NoticesProvider`. This replaces the "only `NoticesScreen` and `NoticesShortcut`" decision of the `notices` change.
-- The shared reading has no maximum age: it is bounded by home focus, foreground returns and the session, and shown through "atualizado às".
+- The list reuses the shared reading only while it is under 5 minutes old (`Date.now() - fetchedAt`; a reading dated after the device clock counts as too old, as in `last-figures-store.ts`). Older, the list reads again. Without a limit, a panel kept open in the foreground past the API's 2 h idle limit, or with the session revoked elsewhere, would show the notices without asking the server; the read gives the API the chance to answer 401 and send the manager to sign-in. 5 minutes is enough for the shortcut and the list to agree.
 - No new token, dependency or native change. No ADR: the choices are local and reversible.
 
 ## Spec archiving
@@ -28,4 +28,4 @@ The base requirements are in unarchived changes, so this delta only adds require
 
 - A real seller code spelled "Sem vendedor" would be treated as no seller → seller codes are ERP codes; accepted.
 - The revenue panel counts customers without a seller in its total although they cannot be forwarded → accepted; they still have to be seen.
-- The list can show a reading some minutes old → its read time is visible, and a foreground return reads again.
+- The list can show a reading up to 5 minutes old → its read time is visible, and a foreground return reads again.

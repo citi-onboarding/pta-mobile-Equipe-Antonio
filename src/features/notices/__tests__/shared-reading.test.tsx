@@ -12,11 +12,19 @@ import type { NoticesReading } from "../types";
 
 const { session, figures } = mockSecureStore();
 
+/** Device clock during each case, shortly after every reading below. */
+const clock = new Date(2026, 11, 11, 9, 1).getTime();
+
+beforeEach(() => {
+  jest.spyOn(Date, "now").mockReturnValue(clock);
+});
+
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function reading(title: string, minute: number): NoticesReading {
+/** A reading taken `second` seconds past 9:00 on the clock's day. */
+function reading(title: string, second: number): NoticesReading {
   return {
     notices: [
       {
@@ -28,7 +36,7 @@ function reading(title: string, minute: number): NoticesReading {
     ],
     rejected: 0,
     isSample: false,
-    fetchedAt: new Date(2026, 11, 11, 9, minute),
+    fetchedAt: new Date(2026, 11, 11, 9, 0, second),
   };
 }
 
@@ -218,6 +226,24 @@ describe("shared notices reading", () => {
 
     expect(app.state("list")).toEqual(shown(third));
     expect(list.source).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["is shown just under 5 minutes old", 5 * 60 * 1000 - 1, false],
+    ["is read again at 5 minutes old", 5 * 60 * 1000, true],
+    ["is read again when dated after the device clock", -1, true],
+  ] as const)("%s", async (_caseName, ageMs, readsAgain) => {
+    const first = reading("Aviso", 0);
+    const { app, list } = await appWithSharedReading(first);
+    await app.close("list");
+    jest.spyOn(Date, "now").mockReturnValue(first.fetchedAt.getTime() + ageMs);
+
+    await app.open("list", { source: list.source, reuseSharedReading: true });
+
+    expect(list.source).toHaveBeenCalledTimes(readsAgain ? 1 : 0);
+    expect(app.state("list")).toEqual(
+      readsAgain ? { status: "loading" } : shown(first),
+    );
   });
 
   it("ends with the authenticated tree", async () => {
