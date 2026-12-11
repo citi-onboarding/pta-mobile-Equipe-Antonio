@@ -10,7 +10,6 @@ import {
   Saira_800ExtraBold,
 } from "@expo-google-fonts/saira";
 import * as SplashScreen from "expo-splash-screen";
-import * as SystemUI from "expo-system-ui";
 import { type ReactNode, useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
@@ -18,8 +17,6 @@ import {
   SafeAreaProvider,
   initialWindowMetrics,
 } from "react-native-safe-area-context";
-
-import { useTokens } from "@/styles/tokens";
 
 import { SessionProvider } from "./session-provider";
 import { ThemeProvider } from "./theme-provider";
@@ -58,13 +55,6 @@ export function AppProviders({
 }: AppProvidersProps) {
   const [fontsLoaded, fontError] = useFonts(fonts);
   const fontsReady = fontsLoaded || fontError !== null;
-  const { surface } = useTokens();
-
-  useEffect(() => {
-    // Paints the native window background. Without it, Android flashes white
-    // between the splash screen and the first frame.
-    SystemUI.setBackgroundColorAsync(surface);
-  }, [surface]);
 
   useEffect(() => {
     if (fontsReady) {
@@ -84,7 +74,7 @@ export function AppProviders({
       */}
       <SafeAreaProvider initialMetrics={initialMetrics}>
         <SessionProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider manageAppearance>{children}</ThemeProvider>
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

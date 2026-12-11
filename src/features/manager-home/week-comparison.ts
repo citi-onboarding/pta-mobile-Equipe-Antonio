@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/shared/utils";
+
 /**
  * Percentage change from the previous week's revenue to the last closed
  * week's, rounded to a whole number with halves away from zero
@@ -27,15 +29,6 @@ export function weekOverWeekPercent(
   return difference < 0 ? -rounded : rounded;
 }
 
-/**
- * "+12%", "0%" or "-13%". A fall below half a percent rounds to -0, and a
- * template literal prints -0 as "0", so it shows "0%", never "-0%"
- * (`Intl.NumberFormat` would print "-0"; a test guards this).
- */
-export function formatPercent(percent: number): string {
-  return percent > 0 ? `+${percent}%` : `${percent}%`;
-}
-
 /** Signed percentage rounded to one decimal, represented in tenths. */
 export function weekOverWeekTenths(
   currentCents: number,
@@ -50,8 +43,68 @@ export function weekOverWeekTenths(
   return difference < 0 ? -rounded : rounded;
 }
 
-export function formatPercentTenths(tenths: number): string {
-  const absolute = Math.abs(tenths);
-  const value = `${Math.floor(absolute / 10)},${absolute % 10}%`;
-  return tenths > 0 ? `+${value}` : tenths < 0 ? `-${value}` : value;
+/**
+ * The change and its size as a percentage, or null with nothing to compare
+ * against. Sample figures use whole percentages; real ones use one decimal.
+ */
+function weekChange(
+  currentCents: number,
+  previousCents: number,
+  { wholePercent }: { wholePercent: boolean },
+): { change: number; percent: string } | null {
+  const change = wholePercent
+    ? weekOverWeekPercent(currentCents, previousCents)
+    : weekOverWeekTenths(currentCents, previousCents);
+  if (change === null) return null;
+
+  const size = Math.abs(change);
+  const percent = wholePercent
+    ? `${size}%`
+    : `${Math.floor(size / 10)},${size % 10}%`;
+
+  return { change, percent };
+}
+
+/** The change as a signed percentage, for rows with no room for a sentence. */
+export function signedWeekChange(
+  currentCents: number,
+  previousCents: number,
+  options: { wholePercent: boolean },
+): string | null {
+  const result = weekChange(currentCents, previousCents, options);
+  if (result === null) return null;
+
+  const sign = result.change > 0 ? "+" : result.change < 0 ? "-" : "";
+  return `${sign}${result.percent}`;
+}
+
+/**
+ * The change from the previous week in words, or null when there is nothing to
+ * compare against. A change that rounds to zero is neither above nor below,
+ * even when the two amounts differ by a few cents.
+ */
+export function describeWeekChange(
+  currentCents: number,
+  previousCents: number,
+  options: { wholePercent: boolean },
+): string | null {
+  const result = weekChange(currentCents, previousCents, options);
+  if (result === null) return null;
+
+  const { change, percent } = result;
+  const relation =
+    change > 0 ? "acima da" : change < 0 ? "abaixo da" : "de diferença para a";
+
+  return `${percent} ${relation} semana anterior (${formatCurrency(previousCents)})`;
+}
+
+/** Which way revenue moved, or null when it did not move or has no base. */
+export function weekChangeDirection(
+  currentCents: number,
+  previousCents: number,
+  options: { wholePercent: boolean },
+): "up" | "down" | null {
+  const result = weekChange(currentCents, previousCents, options);
+  if (result === null || result.change === 0) return null;
+  return result.change > 0 ? "up" : "down";
 }

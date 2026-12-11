@@ -21,12 +21,13 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number                                      | Title                                                          | Status   | Superseded by |
-| ------------------------------------------- | -------------------------------------------------------------- | -------- | ------------- |
-| [0004](0004-mobile-offline-figures.md)      | Retain manager aggregates for offline restoration              | Proposed | —             |
-| [0003](0003-mobile-theme-variables.md)      | Resolve mobile appearance with module-level theme variables    | Accepted | —             |
-| [0002](0002-mobile-manager-session.md)      | Centralize the mobile manager session                          | Accepted | —             |
-| [0001](0001-design-skill-for-interfaces.md) | Build interfaces through the citi-distrilux-design agent skill | Accepted | —             |
+| Number                                       | Title                                                          | Status   | Superseded by |
+| -------------------------------------------- | -------------------------------------------------------------- | -------- | ------------- |
+| [0005](0005-mobile-appearance-preference.md) | Persist the mobile appearance preference                       | Proposed | —             |
+| [0004](0004-mobile-offline-figures.md)       | Retain manager aggregates for offline restoration              | Proposed | —             |
+| [0003](0003-mobile-theme-variables.md)       | Resolve mobile appearance with module-level theme variables    | Accepted | —             |
+| [0002](0002-mobile-manager-session.md)       | Centralize the mobile manager session                          | Accepted | —             |
+| [0001](0001-design-skill-for-interfaces.md)  | Build interfaces through the citi-distrilux-design agent skill | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.

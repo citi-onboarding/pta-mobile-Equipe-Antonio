@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { cardClassName } from "@/shared/components";
 import { formatCalendarDate } from "@/shared/utils";
 
+import { NO_SELLER } from "../no-seller";
 import type { ListedRecord } from "../types";
 import { bandName, RiskBandBadge } from "./risk-band-badge";
 import { typography } from "./typography";
@@ -10,14 +11,16 @@ import { typography } from "./typography";
 /**
  * One customer at risk: name, seller, band, main reason and calculation date.
  * Read-only, so not pressable. A screen reader reads it as one sentence; the
- * seller is named through the portfolio, "carteira de Patrícia", because the
- * app cannot know a seller's gender (design D9). Long texts wrap.
+ * seller is named through the portfolio, "carteira de Helena", because the
+ * app cannot know a seller's gender (design D9). A customer without a seller
+ * has no portfolio to name. Long texts wrap.
  */
 export function ChurnRiskRow({ record }: { record: ListedRecord }) {
   const calculated = `calculado em ${formatCalendarDate(record.calculatedOn)}`;
+  const hasSeller = record.seller.name !== NO_SELLER;
   const spoken = [
     record.customer.name,
-    `carteira de ${record.seller.name}`,
+    hasSeller ? `carteira de ${record.seller.name}` : NO_SELLER,
     `risco ${bandName(record.band)}`,
     record.reason,
     calculated,
@@ -36,7 +39,7 @@ export function ChurnRiskRow({ record }: { record: ListedRecord }) {
             {record.customer.name}
           </Text>
           <Text className="font-medium text-sm text-ink-muted">
-            {`Carteira de ${record.seller.name}`}
+            {hasSeller ? `Carteira de ${record.seller.name}` : NO_SELLER}
           </Text>
         </View>
         <RiskBandBadge band={record.band} />

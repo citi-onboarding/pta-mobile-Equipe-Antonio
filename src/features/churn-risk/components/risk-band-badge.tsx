@@ -12,5 +12,11 @@ export const bandName = (band: ListedBand) => bands[band].label;
 
 export function RiskBandBadge({ band }: { band: ListedBand }) {
   const { label, tone } = bands[band];
-  return <StatusChip testID="risk-band-badge" tone={tone} label={label} />;
+  return (
+    <StatusChip
+      testID="risk-band-badge"
+      tone={tone}
+      label={`Risco ${label.toLowerCase()}`}
+    />
+  );
 }

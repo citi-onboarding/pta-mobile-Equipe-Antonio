@@ -26,3 +26,10 @@ export function useTokens() {
 }
 
 export default tokens;
+
+/** The colors of the sign-in city, for the scheme in force. */
+export function useSceneTokens() {
+  const scheme = useContext(ThemeSchemeContext);
+  const { colorScheme } = useColorScheme();
+  return tokens.scene[scheme ?? colorScheme ?? "light"];
+}

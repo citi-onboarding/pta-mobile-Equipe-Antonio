@@ -14,6 +14,8 @@ const themeColors = Object.fromEntries(
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
+  // With the default "media" mode NativeWind throws on web while the styles load.
+  darkMode: "class",
   theme: {
     extend: {
       colors: {

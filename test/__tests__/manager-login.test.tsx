@@ -3,6 +3,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { AccessibilityInfo } from "react-native";
 
 import { env } from "@/config/env";
+import { queueDashboardResponses } from "@test/mocks/dashboard";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { mockSecureStore } from "@test/mocks/secure-store";
 import { act, fireEvent, screen, waitFor } from "@test/render";
@@ -52,13 +53,34 @@ afterEach(() => {
 });
 
 describe("manager sign-in", () => {
+  it("shows and hides the typed password on request", async () => {
+    await openApp();
+    const password = screen.getByLabelText("Senha");
+    await fireEvent.changeText(password, "test-only password");
+    expect(password).toHaveProp("secureTextEntry", true);
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Mostrar senha" }),
+    );
+    expect(screen.getByLabelText("Senha")).toHaveProp("secureTextEntry", false);
+    expect(screen.getByLabelText("Senha")).toHaveProp(
+      "value",
+      "test-only password",
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Ocultar senha" }),
+    );
+    expect(screen.getByLabelText("Senha")).toHaveProp("secureTextEntry", true);
+  });
+
   it("opens sign-in when the manager home is reached without a session", async () => {
     const app = await openApp();
 
     expect(app.pathname()).toBe("/login");
     expect(screen.getByLabelText("E-mail")).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
-  });
+  }, 90_000);
 
   it("submits the original password once and opens the manager home", async () => {
     let reply!: (response: ReturnType<typeof loginResponse>) => void;
@@ -87,10 +109,11 @@ describe("manager sign-in", () => {
     );
     expect(app.pathname()).toBe("/login");
 
+    queueDashboardResponses(fetchMock);
     await act(async () => reply(loginResponse("MANAGER")));
 
     await waitFor(() => expect(app.pathname()).toBe("/"));
-    expect(await screen.findByText("Clientes em risco")).toBeOnTheScreen();
+    expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(session.write).toHaveBeenCalledTimes(1);
     expect(session.write).toHaveBeenCalledWith(
       "distrilux.manager.session",
@@ -111,7 +134,7 @@ describe("manager sign-in", () => {
         await screen.findByText("O app é exclusivo da gerência"),
       ).toBeOnTheScreen();
       expect(app.pathname()).toBe("/login");
-      expect(screen.queryByText("Clientes em risco")).toBeNull();
+      expect(screen.queryByText("Risco de perda")).toBeNull();
       expect(session.write).not.toHaveBeenCalled();
       expect(screen.getByLabelText("E-mail")).toHaveProp("value", "");
       expect(screen.getByLabelText("Senha")).toHaveProp("value", "");

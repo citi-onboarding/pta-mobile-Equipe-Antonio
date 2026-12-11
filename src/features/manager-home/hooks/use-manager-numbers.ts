@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { HttpError } from "@/services/http";
 import {
   lastFigures,
   type StoredFigures,
 } from "@/services/storage/last-figures";
+import { useIsOnline } from "@/shared/hooks";
 
 import {
   getManagerNumbers,
@@ -30,9 +32,18 @@ export function useManagerNumbers() {
   const sequence = useRef(0);
   const hasLoaded = useRef(false);
   const activeController = useRef<AbortController | null>(null);
+  // The reading still in flight, if any: a return to the app never starts a
+  // second one (design D5 of manager-home-return-refresh).
+  const inFlight = useRef<number | null>(null);
+  const isOnline = useIsOnline();
+  const online = useRef(isOnline);
+  // State, not `new Date()` during render: the React Compiler would keep the
+  // old update time on screen (design D3).
+  const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async (initial = false) => {
     const requestId = ++sequence.current;
+    inFlight.current = requestId;
     const ticket = lastFigures.ticket();
     activeController.current?.abort();
     const controller = new AbortController();
@@ -66,6 +77,7 @@ export function useManagerNumbers() {
         .save(
           {
             ...numbers,
+            risk: numbers.riskCustomers,
             fetchedAt: numbers.updatedAt.toISOString(),
             sessionActiveAt,
           },
@@ -91,6 +103,11 @@ export function useManagerNumbers() {
         // A failed retry cannot replace a saved reading already on screen.
         storedFigures: storedFigures ?? previous.storedFigures,
       }));
+    } finally {
+      if (inFlight.current === requestId) {
+        inFlight.current = null;
+        setNow(new Date());
+      }
     }
   }, []);
 
@@ -108,8 +125,29 @@ export function useManagerNumbers() {
     };
   }, [load]);
 
+  useEffect(() => {
+    online.current = isOnline;
+  }, [isOnline]);
+
+  // Back in the foreground the clock moves, so the update time names
+  // the day when the numbers are not from today (US-002), and the numbers are
+  // read again when the phone reports a connection. The rule for a return is
+  // the one SessionProvider and useOfflineFigures use.
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      const enteringForeground = previous !== "active" && next === "active";
+      previous = next;
+      if (!enteringForeground) return;
+      setNow(new Date());
+      if (online.current === true && inFlight.current === null) void load();
+    });
+    return () => subscription.remove();
+  }, [load]);
+
   return {
     ...state,
+    now,
     retry: () => load(),
     refresh: () => load(),
   };

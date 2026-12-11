@@ -31,7 +31,7 @@ The app SHALL sign the sales manager in with the same email and password as the 
 #### Scenario: Accessible entry and submission
 
 - **WHEN** a user navigates the sign-in form by assistive technology or by keyboard on web and submits
-- **THEN** fields have spoken labels, the password is masked, pending and error states are communicated in text, and repeated activation during one request starts no second submission
+- **THEN** fields have spoken labels, the password is masked until the person presses “Mostrar senha” and masked again with “Ocultar senha”, pending and error states are communicated in text, and repeated activation during one request starts no second submission
 
 #### Scenario: Sign-in errors are spoken
 

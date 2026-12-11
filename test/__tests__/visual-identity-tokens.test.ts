@@ -92,4 +92,12 @@ describe("DistriLux v2 palette", () => {
     }
     expect(findLiteralColors(fs.readFileSync(configPath, "utf8"))).toEqual([]);
   });
+
+  it("lets the app set the color scheme in a browser", () => {
+    const config = jest.requireActual<Config>(
+      `${process.cwd()}/tailwind.config.js`,
+    );
+
+    expect(config.darkMode).toBe("class");
+  });
 });

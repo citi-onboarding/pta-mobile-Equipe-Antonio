@@ -1,6 +1,28 @@
+const jestExpo = require("jest-expo/jest-preset");
+const { expo } = require("./app.json");
+
+// Metro tells Babel to run the React Compiler when app.json asks for it; Jest
+// does not. Without this, a test renders code that memoizes differently from
+// the app, and a screen that goes stale in the app still passes.
+const SCRIPTS = "\\.[jt]sx?$";
+const [babelJest, babelOptions] = jestExpo.transform[SCRIPTS];
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: "jest-expo",
+
+  transform: {
+    [SCRIPTS]: [
+      babelJest,
+      {
+        ...babelOptions,
+        caller: {
+          ...babelOptions.caller,
+          supportsReactCompiler: expo.experiments.reactCompiler,
+        },
+      },
+    ],
+  },
 
   // gesture-handler installs native bindings on mount; without this setup any
   // test that renders GestureHandlerRootView breaks.
@@ -10,7 +32,10 @@ module.exports = {
 
   // Jest 30 also collects .mjs files; the tooling tests under tests/tooling run
   // with node --test instead (D20).
-  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/tooling/"],
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "[/\\\\]tests[/\\\\]tooling[/\\\\]",
+  ],
 
   // Reanimated 4.7 ships a Jest resolver that picks the web-only modules its
   // test mode needs; without it every suite fails while loading the library.

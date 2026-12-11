@@ -1,7 +1,8 @@
 import { Redirect, Stack } from "expo-router";
 
-import { SessionFeedback, SignOutBar, SignOutFailed } from "@/features/auth";
+import { SessionFeedback, ManagerShell, SignOutFailed } from "@/features/auth";
 import { OfflineFigures } from "@/features/manager-home";
+import { NoticesProvider } from "@/features/notices";
 import { useSession } from "@/providers";
 
 export default function ManagerLayout() {
@@ -12,9 +13,11 @@ export default function ManagerLayout() {
   // numbers again nor move "atualizado às".
   if (status === "authenticated") {
     return (
-      <SignOutBar onSignOut={signOut}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </SignOutBar>
+      <ManagerShell onSignOut={signOut}>
+        <NoticesProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </NoticesProvider>
+      </ManagerShell>
     );
   }
 

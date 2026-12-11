@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -9,19 +10,38 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Logo, StatusIcon } from "@/shared/components";
+import { Button, StatusIcon } from "@/shared/components";
+import { PageBackground } from "@/shared/components/page-background";
 import { useIsOnline } from "@/shared/hooks";
 import type { StoredFigures } from "@/services/storage/last-figures";
 
-import { getSampleRiskCustomers } from "../sample-data";
+import { openSubjectsLine } from "../agenda";
+import { useWeeklyAgenda } from "../hooks/use-weekly-agenda";
+import { overdueAges } from "../overdue-ages";
+import { describeUpdateTime, formatCurrency } from "@/shared/utils";
+
+import { formatIsoDayMonth } from "../closed-week";
+import {
+  describeOpenSubjects,
+  describeToday,
+  describeWeeklySummary,
+  greetingFor,
+} from "../summary-text";
 import type { ManagerOverview } from "../types";
-import { describeUpdateTime } from "../update-time";
-import { IndicatorCard } from "./indicator-card";
+import { describeWeekChange } from "../week-comparison";
+import { AgeBar } from "./age-bar";
 import { OfflineNotice } from "./offline-notice";
 import { OverviewIndicators } from "./overview-indicators";
+import { RevenueHistory } from "./revenue-history";
+import { RiskCard } from "./risk-card";
+import { SummaryPreview } from "./summary-preview";
+import { SyncLine } from "./sync-line";
+import { type BoxKey, WeekDetails } from "./week-details";
 
 export type ManagerHomeScreenProps = {
   overview?: ManagerOverview;
+  /** The day the update time is written against; today when left out. */
+  now?: Date;
   storedFigures?: StoredFigures | null;
   loading?: boolean;
   refreshing?: boolean;
@@ -29,11 +49,13 @@ export type ManagerHomeScreenProps = {
   onRetry?: () => void;
   onRefresh?: () => void;
   onOpenRiskList?: () => void;
+  noticesShortcut?: ReactNode;
 };
 
 /** The screen renders a complete API pair and forwards user intent. */
 export function ManagerHomeScreen({
   overview,
+  now,
   storedFigures,
   loading = false,
   refreshing = false,
@@ -41,10 +63,26 @@ export function ManagerHomeScreen({
   onRetry,
   onRefresh,
   onOpenRiskList,
+  noticesShortcut,
 }: ManagerHomeScreenProps) {
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
-  const riskCustomers = overview?.riskCustomers ?? getSampleRiskCustomers();
+  const today = now ?? new Date();
+  const [openedBox, setOpenedBox] = useState<BoxKey | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const agenda = useWeeklyAgenda(overview, refreshing);
+  const agendaLine =
+    agenda.status !== "ready"
+      ? undefined
+      : agenda.isSample
+        ? describeOpenSubjects(agenda.openCount)
+        : openSubjectsLine(agenda.openCount);
+  // Retained figures have no customer details, so there is nothing to list.
+  const lateDetails =
+    !storedFigures && overview?.lateCustomers.count
+      ? overview.overdueDetails
+      : undefined;
+  const hasLateList = Boolean(lateDetails?.length);
   const errorText =
     error === "refresh"
       ? "Não foi possível atualizar os números"
@@ -60,80 +98,152 @@ export function ManagerHomeScreen({
   }, [errorText]);
 
   return (
-    <ScrollView
-      testID="manager-home"
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-3 px-4"
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        ) : undefined
-      }
-      style={{
-        paddingTop: insets.top + 16,
-        paddingBottom: insets.bottom + 16,
-      }}
-    >
-      <Logo width={144} />
-      {storedFigures ? (
-        <OfflineNotice fetchedAt={storedFigures.fetchedAt} />
-      ) : isOnline === false && overview ? (
-        <OfflineNotice />
-      ) : null}
-      {loading && !overview && !storedFigures ? (
-        <View className="flex-row items-center gap-2 py-4">
-          <ActivityIndicator />
-          <Text
-            accessibilityLiveRegion="polite"
-            className="font-medium text-base text-ink-muted"
-          >
-            Carregando números…
+    <PageBackground>
+      <ScrollView
+        testID="manager-home"
+        className="flex-1"
+        contentContainerClassName="gap-5 px-4"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          ) : undefined
+        }
+        style={{
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 16,
+        }}
+      >
+        <View className="gap-1 py-2">
+          <Text className="font-display-semibold text-[13px] uppercase tracking-widest text-azul">
+            {describeToday(today)}
           </Text>
-        </View>
-      ) : null}
-      {errorText ? (
-        <View className="gap-3 rounded-lg bg-bad-bg p-4">
-          <View className="flex-row items-center gap-2">
-            <StatusIcon tone="bad" />
+          <Text
+            accessibilityRole="header"
+            className="font-display-extrabold text-[30px] leading-[34px] text-ink"
+          >
+            {greetingFor(today)}
+          </Text>
+          {overview && !storedFigures && agendaLine ? (
             <Text
-              accessibilityRole="alert"
-              className="font-medium text-base text-bad"
+              testID="agenda-summary"
+              className="font-sans text-[17px] leading-6 text-ink-muted"
             >
-              {errorText}
+              {agendaLine}
             </Text>
-          </View>
-          {onRetry ? (
-            <Button
-              accessibilityLabel="Tentar de novo"
-              label="Tentar de novo"
-              variant="secondary"
-              onPress={onRetry}
-            />
           ) : null}
         </View>
-      ) : null}
-      <OverviewIndicators
-        figures={overview ?? storedFigures ?? undefined}
-        isSample={overview?.isSample}
-      >
-        {!storedFigures ? (
-          <IndicatorCard
-            testID="card-risk"
-            title="Clientes em risco"
-            value={`${riskCustomers.high} alto · ${riskCustomers.medium} médio`}
-            isSample
-            onPress={onOpenRiskList}
-            accessibilityHint={
-              onOpenRiskList ? "abre a lista de clientes em risco" : undefined
-            }
+        {storedFigures ? (
+          <OfflineNotice fetchedAt={storedFigures.fetchedAt} />
+        ) : isOnline === false && overview ? (
+          <OfflineNotice />
+        ) : null}
+        {noticesShortcut}
+        {loading && !overview && !storedFigures ? (
+          <View className="flex-row items-center gap-2 py-4">
+            <ActivityIndicator />
+            <Text
+              accessibilityLiveRegion="polite"
+              className="font-medium text-base text-ink-muted"
+            >
+              Carregando números…
+            </Text>
+          </View>
+        ) : null}
+        {errorText ? (
+          <View className="gap-3 rounded-lg bg-bad-bg p-4">
+            <View className="flex-row items-center gap-2">
+              <StatusIcon tone="bad" />
+              <Text
+                accessibilityRole="alert"
+                className="font-medium text-base text-bad"
+              >
+                {errorText}
+              </Text>
+            </View>
+            {onRetry ? (
+              <Button
+                accessibilityLabel="Tentar de novo"
+                label="Tentar de novo"
+                variant="secondary"
+                onPress={onRetry}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        <OverviewIndicators
+          figures={overview ?? storedFigures ?? undefined}
+          isSample={overview?.isSample}
+          breakdowns={overview}
+          onOpenLateList={
+            hasLateList ? () => setOpenedBox("overdue") : undefined
+          }
+          lateAges={
+            lateDetails?.length ? (
+              <AgeBar
+                testID="late-ages"
+                ages={overdueAges(lateDetails)}
+                className="mt-1.5 h-1.5"
+              />
+            ) : undefined
+          }
+          // The example history only sits beside example figures: no reading
+          // serves past weeks yet, and an example bar must not pass for one.
+          history={
+            overview?.isSample && !storedFigures
+              ? ({ chosen, onChoose }) => (
+                  <RevenueHistory
+                    week={overview.week}
+                    chosen={chosen}
+                    onChoose={onChoose}
+                  />
+                )
+              : undefined
+          }
+          onOpenSummary={
+            overview && !storedFigures ? () => setSummaryOpen(true) : undefined
+          }
+        >
+          {overview ? (
+            <RiskCard risk={overview.riskCustomers} onPress={onOpenRiskList} />
+          ) : storedFigures?.risk ? (
+            <RiskCard risk={storedFigures.risk} onPress={onOpenRiskList} />
+          ) : null}
+        </OverviewIndicators>
+        {overview ? (
+          <SyncLine
+            text={describeUpdateTime(overview.updatedAt, today)}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
           />
         ) : null}
-      </OverviewIndicators>
-      {overview ? (
-        <Text className="text-center font-medium text-sm text-ink">
-          {describeUpdateTime(overview.updatedAt, new Date())}
-        </Text>
+        {overview && !storedFigures ? (
+          <WeekDetails
+            overview={overview}
+            agenda={agenda}
+            openedBox={openedBox}
+            onOpen={setOpenedBox}
+            onClose={() => setOpenedBox(null)}
+            onRetryAgenda={onRetry}
+          />
+        ) : null}
+      </ScrollView>
+      {summaryOpen && overview ? (
+        <SummaryPreview
+          message={describeWeeklySummary({
+            period: `${formatIsoDayMonth(overview.week.start)} a ${formatIsoDayMonth(overview.week.end)}`,
+            revenue: formatCurrency(overview.weeklyRevenueCents),
+            comparison:
+              describeWeekChange(
+                overview.weeklyRevenueCents,
+                overview.previousWeeklyRevenueCents,
+                { wholePercent: overview.isSample },
+              ) ?? "sem semana anterior para comparar",
+            lateCount: overview.lateCustomers.count,
+            overdue: formatCurrency(overview.lateCustomers.overdueCents),
+          })}
+          onClose={() => setSummaryOpen(false)}
+        />
       ) : null}
-    </ScrollView>
+    </PageBackground>
   );
 }

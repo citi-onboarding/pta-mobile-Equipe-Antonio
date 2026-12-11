@@ -18,9 +18,8 @@ export type Env = {
 };
 
 /**
- * Use this when a variable is genuinely required. The boilerplate does not use
- * it by default so the app can boot with no `.env` at all — swap the fallbacks
- * below for `required()` as soon as the project has a real API.
+ * Use this when a variable is genuinely required. Only production requires the
+ * API address, so the app still boots with no `.env` at all elsewhere.
  */
 export function required(name: string, value: string | undefined): string {
   if (!value) {
@@ -31,14 +30,40 @@ export function required(name: string, value: string | undefined): string {
   return value;
 }
 
-const environment = (process.env.EXPO_PUBLIC_ENV ??
-  "development") as Environment;
+const environments: readonly Environment[] = [
+  "development",
+  "staging",
+  "production",
+];
+
+// An unknown name ("prod", "Production") must not count as development: the
+// HTTPS rule below would then be skipped without anyone noticing.
+function readEnvironment(value: string | undefined): Environment {
+  if (value === undefined) return "development";
+  if (!(environments as readonly string[]).includes(value)) {
+    throw new Error(
+      `EXPO_PUBLIC_ENV must be one of ${environments.join(", ")}; got "${value}".`,
+    );
+  }
+  return value as Environment;
+}
+
+const environment = readEnvironment(process.env.EXPO_PUBLIC_ENV);
 
 const DEMO_API_URL = "https://jsonplaceholder.typicode.com";
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
   /\/+$/,
   "",
 );
+
+// A production or staging build carries the password and the session token on
+// a real network: it must not start without an HTTPS address.
+if (environment !== "development") {
+  const apiUrl = required("EXPO_PUBLIC_API_URL", configuredApiUrl);
+  if (!/^https:\/\//i.test(apiUrl)) {
+    throw new Error(`EXPO_PUBLIC_API_URL must use https:// in ${environment}.`);
+  }
+}
 
 export const env: Env = {
   apiBaseUrl: configuredApiUrl || DEMO_API_URL,

@@ -1,0 +1,34 @@
+# `${PORT}` is filled in by the nginx image's envsubst step at start-up.
+server {
+  listen ${PORT};
+  listen [::]:${PORT};
+  root /usr/share/nginx/html;
+  server_tokens off;
+
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
+  # Hashed bundles never change under the same name.
+  location /_expo/ {
+    expires 1y;
+    try_files $uri =404;
+  }
+
+  location = /manifest.webmanifest {
+    types { application/manifest+json webmanifest; }
+    expires epoch;
+  }
+
+  # Dynamic route exported as a single page.
+  location ~ ^/clientes/[^/]+/?$ {
+    expires epoch;
+    try_files "/clientes/[code].html" /index.html;
+  }
+
+  location / {
+    expires epoch;
+    try_files $uri $uri.html $uri/index.html /index.html;
+  }
+}

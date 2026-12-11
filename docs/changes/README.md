@@ -28,14 +28,22 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                                       | Title                                                        | Status      | Related ADRs                                      |
-| --------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------- |
-| [manager-home-offline-figures](manager-home-offline-figures.md) | Keep the manager's latest totals available offline           | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md) |
-| [distrilux-identity](distrilux-identity.md)                     | Move the manager app to the DistriLux v2 identity            | in-progress | [ADR-0003](../adr/0003-mobile-theme-variables.md) |
-| [auth](auth.md)                                                 | Manager-only mobile sign-in and sign-out                     | in-progress | [ADR-0002](../adr/0002-mobile-manager-session.md) |
-| [churn-risk](churn-risk.md)                                     | Customers at churn risk in the manager app, with sample data | in-progress | —                                                 |
-| [manager-home](manager-home.md)                                 | Manager home with sample data                                | in-progress | —                                                 |
-| [manager-home-real-numbers](manager-home-real-numbers.md)       | Real revenue and overdue readings on manager home            | in-progress | —                                                 |
+| Change ID                                                                           | Title                                                        | Status      | Related ADRs                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------------------- |
+| [risk-without-seller-and-shared-notices](risk-without-seller-and-shared-notices.md) | Customers at risk without a seller, and one notices reading  | in-progress | —                                                       |
+| [auth-production-api-address](auth-production-api-address.md)                       | Require an HTTPS API address in production                   | in-progress | —                                                       |
+| [churn-risk-portal-data](churn-risk-portal-data.md)                                 | Real churn-risk customers in the manager app                 | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md)       |
+| [notices](notices.md)                                                               | Notices in the manager app                                   | in-progress | —                                                       |
+| [manager-mobile-redesign](manager-mobile-redesign.md)                               | Adapt the eight mobile manager views                         | in-progress | [ADR-0005](../adr/0005-mobile-appearance-preference.md) |
+| [mobile-visual-identity](mobile-visual-identity.md)                                 | Add the shared manager drawer and appearance preference      | in-progress | [ADR-0005](../adr/0005-mobile-appearance-preference.md) |
+| [manager-home-return-refresh](manager-home-return-refresh.md)                       | Refresh the manager home when the app returns                | in-progress | —                                                       |
+| [churn-risk-record-validation](churn-risk-record-validation.md)                     | Check churn-risk records before they reach the list          | in-progress | —                                                       |
+| [manager-home-offline-figures](manager-home-offline-figures.md)                     | Keep the manager's latest totals available offline           | in-progress | [ADR-0004](../adr/0004-mobile-offline-figures.md)       |
+| [distrilux-identity](distrilux-identity.md)                                         | Move the manager app to the DistriLux v2 identity            | in-progress | [ADR-0003](../adr/0003-mobile-theme-variables.md)       |
+| [auth](auth.md)                                                                     | Manager-only mobile sign-in and sign-out                     | in-progress | [ADR-0002](../adr/0002-mobile-manager-session.md)       |
+| [churn-risk](churn-risk.md)                                                         | Customers at churn risk in the manager app, with sample data | in-progress | —                                                       |
+| [manager-home](manager-home.md)                                                     | Manager home with sample data                                | in-progress | —                                                       |
+| [manager-home-real-numbers](manager-home-real-numbers.md)                           | Real revenue and overdue readings on manager home            | in-progress | —                                                       |
 
 <!--
 Add one row per change doc.
