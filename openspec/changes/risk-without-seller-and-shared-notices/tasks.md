@@ -14,9 +14,9 @@
 
 ## 4. S3-44-A2 (commit 3)
 
-- [ ] 4.1 Write T11-T14 and see them fail.
-- [ ] 4.2 Add the notices provider and the `reuseSharedReading` option, mount the provider in the manager layout, make T10 a plain test and update the navigation request counts.
-- [ ] 4.3 Check the "Sem vendedor" group and row and the notices list in light and dark with `citi-distrilux-design` (tokens only); report device and web checks by hand as not done when they cannot be done.
+- [x] 4.1 Write T11-T14 and see them fail.
+- [x] 4.2 Add the notices provider and the `reuseSharedReading` option, mount the provider in the manager layout, make T10 a plain test and update the navigation request counts.
+- [x] 4.3 Check the "Sem vendedor" group and row and the notices list in light and dark with `citi-distrilux-design` (tokens only); report device and web checks by hand as not done when they cannot be done.
 
 ## 5. Consolidation (commit 4)
 

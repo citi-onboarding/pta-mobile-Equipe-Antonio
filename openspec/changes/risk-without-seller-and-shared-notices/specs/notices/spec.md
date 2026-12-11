@@ -20,7 +20,7 @@ When the home shortcut holds a successful reading, the notices list SHALL open s
 
 ### Requirement: Only the latest successful reading is shared
 
-A new read, a failed read or a lost connection SHALL discard the shared reading, and only the most recently started read SHALL be able to share its result. A home shortcut that is not focused SHALL neither discard nor change the shared reading. A list already showing a reading SHALL keep it while its own refresh is pending. The shared reading has no maximum age; its read time is shown.
+A new read, a failed read, or a lost connection seen by the list or the focused shortcut SHALL discard the shared reading, and only the most recently started read SHALL be able to share its result. A home shortcut that is not focused SHALL neither discard nor change the shared reading. A list already showing a reading SHALL keep it while its own refresh is pending. The shared reading has no maximum age; its read time is shown.
 
 #### Scenario: Newer read pending or failed
 

@@ -2,6 +2,7 @@ import { Redirect, Stack } from "expo-router";
 
 import { SessionFeedback, ManagerShell, SignOutFailed } from "@/features/auth";
 import { OfflineFigures } from "@/features/manager-home";
+import { NoticesProvider } from "@/features/notices";
 import { useSession } from "@/providers";
 
 export default function ManagerLayout() {
@@ -13,7 +14,9 @@ export default function ManagerLayout() {
   if (status === "authenticated") {
     return (
       <ManagerShell onSignOut={signOut}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <NoticesProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </NoticesProvider>
       </ManagerShell>
     );
   }
