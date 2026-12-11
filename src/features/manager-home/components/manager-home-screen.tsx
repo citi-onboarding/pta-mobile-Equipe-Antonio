@@ -15,6 +15,7 @@ import { PageBackground } from "@/shared/components/page-background";
 import { useIsOnline } from "@/shared/hooks";
 import type { StoredFigures } from "@/services/storage/last-figures";
 
+import { openSubjectsLine } from "../agenda";
 import { useWeeklyAgenda } from "../hooks/use-weekly-agenda";
 import { overdueAges } from "../overdue-ages";
 import { describeUpdateTime, formatCurrency } from "@/shared/utils";
@@ -69,7 +70,13 @@ export function ManagerHomeScreen({
   const today = now ?? new Date();
   const [openedBox, setOpenedBox] = useState<BoxKey | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const agenda = useWeeklyAgenda();
+  const agenda = useWeeklyAgenda(overview, refreshing);
+  const agendaLine =
+    agenda.status !== "ready"
+      ? undefined
+      : agenda.isSample
+        ? describeOpenSubjects(agenda.openCount)
+        : openSubjectsLine(agenda.openCount);
   // Retained figures have no customer details, so there is nothing to list.
   const lateDetails =
     !storedFigures && overview?.lateCustomers.count
@@ -116,12 +123,12 @@ export function ManagerHomeScreen({
           >
             {greetingFor(today)}
           </Text>
-          {overview && !storedFigures ? (
+          {overview && !storedFigures && agendaLine ? (
             <Text
               testID="agenda-summary"
               className="font-sans text-[17px] leading-6 text-ink-muted"
             >
-              {describeOpenSubjects(agenda.openCount)}
+              {agendaLine}
             </Text>
           ) : null}
         </View>
@@ -216,6 +223,7 @@ export function ManagerHomeScreen({
             openedBox={openedBox}
             onOpen={setOpenedBox}
             onClose={() => setOpenedBox(null)}
+            onRetryAgenda={onRetry}
           />
         ) : null}
       </ScrollView>

@@ -124,8 +124,9 @@ describe("example data shipped in the app", () => {
 
   it("addresses the agenda only to invented first names", () => {
     const firstNames = getSampleAgenda().map((subject) => subject.seller);
+    expect(firstNames.length).toBeGreaterThan(0);
     expect(
-      firstNames.filter((name) => !INVENTED_FIRST_NAMES.has(name)),
+      firstNames.filter((name) => !name || !INVENTED_FIRST_NAMES.has(name)),
     ).toEqual([]);
   });
 

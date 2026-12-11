@@ -56,6 +56,9 @@ export function queueDashboardResponses(
     if (url.endsWith("/api/v1/churn-risk")) {
       return jsonResponse(churnRiskBody());
     }
+    if (url.endsWith("/api/v1/contracts")) {
+      return jsonResponse({ asOf: "2026-11-30", contracts: [] });
+    }
     if (url.endsWith("/api/v1/notices")) {
       return jsonResponse({ asOf: "2026-11-30", notices: [] });
     }

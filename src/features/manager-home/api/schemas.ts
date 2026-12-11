@@ -89,3 +89,28 @@ export const overdueCustomersSchema = z
       codes.add(customer.customerCode);
     }
   });
+
+/**
+ * `GET /api/v1/contracts` (pta-back `contracts.schemas.ts`, `ContractList`),
+ * as the web portal validates it. The server computes the notice deadline and
+ * the situation (RN-11); the app never recomputes them.
+ */
+export const contractListSchema = z.object({
+  asOf: civilDate,
+  contracts: z.array(
+    z.object({
+      number: z.string(),
+      customer: z.object({ code: z.string(), companyName: z.string() }),
+      endsOn: civilDate,
+      noticeDeadline: civilDate,
+      situation: z.enum([
+        "on_track",
+        "notify_by",
+        "notice_overdue",
+        "expired",
+        "renewed_automatically",
+      ]),
+      hasAmendment: z.boolean(),
+    }),
+  ),
+});

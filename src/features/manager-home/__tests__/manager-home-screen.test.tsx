@@ -1528,6 +1528,16 @@ describe("week details as boxes", () => {
       { seller: "Davi Coelho", totalCents: 100, previousTotalCents: 50 },
     ],
     byState: [{ state: "PE", totalCents: 100, previousTotalCents: 50 }],
+    contracts: [
+      {
+        number: "CT-1",
+        customer: { code: "EX-1", companyName: "Construtora Aurora Exemplo" },
+        endsOn: "2027-01-31",
+        noticeDeadline: "2026-12-20",
+        situation: "notify_by",
+        hasAmendment: false,
+      },
+    ],
   };
 
   const details = () => within(screen.getByTestId("week-details"));
@@ -1557,7 +1567,7 @@ describe("week details as boxes", () => {
 
     const [agenda, sales, overdue] = details().getAllByTestId("week-box");
     expect(
-      within(agenda!).getByText("Construtora Exemplo Vinte e Dois", HIDDEN),
+      within(agenda!).getByText("Construtora Aurora Exemplo", HIDDEN),
     ).toBeTruthy();
     expect(within(sales!).getByText("Davi Coelho", HIDDEN)).toBeTruthy();
     expect(

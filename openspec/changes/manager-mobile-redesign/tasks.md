@@ -135,3 +135,12 @@ The items left open above are follow-up work outside this delivery; none of them
 - [x] 13.5 The contract situation rule is marked as demonstration only; real contracts show the portal's `situation`.
 - [x] 13.6 The message dialog no longer promises a record, and the signature stays “Gerência” while the session carries no name.
 - [x] 13.7 The menu lists only Painel and Clientes em risco; the example boards stay in the code and say “Simulação” when opened by address.
+
+## 14. Weekly agenda from the portal (2026-12-11)
+
+- [x] 14.1 Read `GET /api/v1/contracts` with the overview, validated as the web portal validates it; a failure leaves only the agenda unbuilt.
+- [x] 14.2 Build the agenda as the web portal does for the manager: one subject per customer, the same groups, tie-breaks and five-subject cut, the same chips, sentences and seller message.
+- [x] 14.3 Loading, failure with “Tentar de novo” and no-subject states; the count under the greeting counts every subject and says nothing at zero; no example notice beside a validated reading.
+- [x] 14.4 Keep the example agenda beside example figures only.
+
+Red evidence (2026-12-11): the new agenda, API and integration tests failed before the change (missing agenda module; no contracts reading; the overview listed the three example subjects instead of the portal's).

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { StatusChip } from "@/shared/components";
 
-import type { AgendaSubject } from "../sample-data";
+import type { AgendaSubject } from "../agenda";
 import { DECORATIVE } from "./decorative";
 
 const TONES = {
@@ -72,7 +72,7 @@ export function AgendaCard({
   onHandle: () => void;
   onUndo: () => void;
 }) {
-  const { signals, customer, seller, reason } = subject;
+  const { signals, customer, seller, reasons } = subject;
 
   return (
     <View
@@ -105,18 +105,27 @@ export function AgendaCard({
         >
           {customer}
         </Text>
-        <View className="flex-row items-center gap-1.5">
-          <Badge className="h-[22px] w-[22px] bg-surface-alt">
-            <Text className="font-display text-[11px] text-ink">
-              {seller.charAt(0)}
-            </Text>
-          </Badge>
-          <Text className="font-sans text-sm text-ink-muted">{seller}</Text>
-        </View>
+        {seller ? (
+          <View className="flex-row items-center gap-1.5">
+            <Badge className="h-[22px] w-[22px] bg-surface-alt">
+              <Text className="font-display text-[11px] text-ink">
+                {seller.charAt(0)}
+              </Text>
+            </Badge>
+            <Text className="font-sans text-sm text-ink-muted">{seller}</Text>
+          </View>
+        ) : null}
       </View>
-      <Text className="font-sans text-[15px] leading-[22px] text-ink">
-        {reason}
-      </Text>
+      {reasons.map(({ text, detail }) => (
+        <View key={text} className="gap-1">
+          <Text className="font-sans text-[15px] leading-[22px] text-ink">
+            {text}
+          </Text>
+          {detail ? (
+            <Text className="font-sans text-sm text-ink-muted">{detail}</Text>
+          ) : null}
+        </View>
+      ))}
       {handledAt ? (
         <View className="min-h-11 flex-row items-center gap-2 rounded-md bg-ok-bg px-3">
           <Text className="flex-1 font-medium text-sm text-ok">
@@ -136,7 +145,13 @@ export function AgendaCard({
         </View>
       ) : preview ? null : (
         <View className="flex-row gap-2">
-          <Action tone="talk" label={`Falar com ${seller}`} onPress={onTalk} />
+          {seller && subject.message ? (
+            <Action
+              tone="talk"
+              label={`Falar com ${seller}`}
+              onPress={onTalk}
+            />
+          ) : null}
           <Action
             tone="handle"
             label="Já tratei"

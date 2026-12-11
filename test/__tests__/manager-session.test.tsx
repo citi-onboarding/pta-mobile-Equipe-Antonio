@@ -147,7 +147,7 @@ describe("manager session restoration", () => {
 
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     // The first test of the file also pays for loading every route.
   }, 60_000);
 
@@ -162,7 +162,7 @@ describe("manager session restoration", () => {
 
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
     for (const [url, options] of fetchMock.mock.calls.filter(
       ([url]) => url === currentUserUrl,
     )) {
@@ -248,7 +248,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it("revalidates on reconnect and clears a token the API rejects", async () => {
@@ -298,7 +298,7 @@ describe("manager session restoration", () => {
     expect(await screen.findByText("Risco de perda")).toBeOnTheScreen();
     expect(app.pathname()).toBe("/");
     expect(await screen.findByText("R$ 184.500,00")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
     expect(clearToken).not.toHaveBeenCalled();
   });
 
@@ -318,7 +318,7 @@ describe("manager session restoration", () => {
     expect(screen.getByText(/Atualizado às/i)).toHaveTextContent(
       originalTimestamp,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(app.pathname()).toBe("/");
   });
 
@@ -341,7 +341,7 @@ describe("authenticated transport and expiry", () => {
     await httpClient.get("https://other.example.test/data");
 
     expect(fetchMock).toHaveBeenNthCalledWith(
-      6,
+      7,
       `${env.apiBaseUrl}/api/v1/manager-data`,
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -349,7 +349,7 @@ describe("authenticated transport and expiry", () => {
         }),
       }),
     );
-    const [, externalRequest] = fetchMock.mock.calls[6];
+    const [, externalRequest] = fetchMock.mock.calls[7];
     expect(externalRequest.headers).not.toHaveProperty("Authorization");
   });
 
@@ -369,7 +369,7 @@ describe("authenticated transport and expiry", () => {
 
     await app.unmount();
     await expectSignedOut(await openApp());
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
   });
 
   it("revalidates on foreground entry and clears an expired session", async () => {
@@ -387,7 +387,7 @@ describe("authenticated transport and expiry", () => {
     });
 
     await expectSignedOut(app);
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
     expect(session.value).toBeNull();
   });
 
@@ -404,8 +404,8 @@ describe("authenticated transport and expiry", () => {
     await expectSignedOut(app);
     expect(session.value).toBeNull();
     expect(screen.queryByText("R$ 184.500,00")).toBeNull();
-    // The session check, notice read, and dashboard readings, all answered with 401.
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    // The session check, notice read, dashboard readings and contracts, all answered with 401.
+    expect(fetchMock).toHaveBeenCalledTimes(11);
     expect(
       fetchMock.mock.calls
         .slice(3)
@@ -416,6 +416,7 @@ describe("authenticated transport and expiry", () => {
         "/v1/sales-dashboard/weekly-revenue",
         "/v1/sales-dashboard/overdue-customers",
         "/v1/churn-risk",
+        "/v1/contracts",
       ]),
     );
   });
@@ -1101,7 +1102,7 @@ describe("offline aggregate presentation", () => {
       await act(async () => setOnline(false));
       await act(async () => setOnline(true));
       expect(screen.getByText(notice)).toBeOnTheScreen();
-      expect(fetchMock).toHaveBeenCalledTimes(6);
+      expect(fetchMock).toHaveBeenCalledTimes(7);
 
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { status }));
       fetchMock.mockResolvedValueOnce(
