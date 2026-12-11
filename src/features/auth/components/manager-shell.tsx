@@ -31,6 +31,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useAppearancePreference } from "@/providers/theme-provider";
 import { Button, Logo } from "@/shared/components";
+import { useWebExitGuard } from "@/shared/hooks";
 import { ThemeSchemeContext, themeVars } from "@/styles/theme";
 import tokens, { useTokens } from "@/styles/tokens";
 
@@ -141,6 +142,7 @@ export function ManagerShell({
   const route = path.startsWith("/clientes/") ? "/clientes" : path;
   const router = useRouter();
   const { submit, signingOut } = useLogout(onSignOut);
+  const exitGuard = useWebExitGuard(true);
 
   function close(restoreFocus = true) {
     if (signingOut) return;
@@ -410,6 +412,29 @@ export function ManagerShell({
           </Animated.View>
         </View>
       </Modal>
+      {exitGuard.askingToLeave ? (
+        <View
+          testID="exit-notice"
+          accessibilityLiveRegion="polite"
+          className="absolute inset-x-4 gap-3 rounded-md border border-line-forte bg-surface-raised p-4"
+          style={{ bottom: insets.bottom + 16 }}
+        >
+          <Text className="font-display-semibold text-base text-ink">
+            Toque em voltar de novo para sair.
+          </Text>
+          <Text className="font-sans text-sm leading-5 text-ink-muted">
+            Ao sair, será preciso entrar de novo com e-mail e senha.
+          </Text>
+          <View className="items-start">
+            <Button
+              variant="secondary"
+              label="Continuar no app"
+              accessibilityLabel="Continuar no app"
+              onPress={exitGuard.stay}
+            />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
