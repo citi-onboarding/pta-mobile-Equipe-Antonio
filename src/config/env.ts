@@ -30,8 +30,25 @@ export function required(name: string, value: string | undefined): string {
   return value;
 }
 
-const environment = (process.env.EXPO_PUBLIC_ENV ??
-  "development") as Environment;
+const environments: readonly Environment[] = [
+  "development",
+  "staging",
+  "production",
+];
+
+// An unknown name ("prod", "Production") must not count as development: the
+// HTTPS rule below would then be skipped without anyone noticing.
+function readEnvironment(value: string | undefined): Environment {
+  if (value === undefined) return "development";
+  if (!(environments as readonly string[]).includes(value)) {
+    throw new Error(
+      `EXPO_PUBLIC_ENV must be one of ${environments.join(", ")}; got "${value}".`,
+    );
+  }
+  return value as Environment;
+}
+
+const environment = readEnvironment(process.env.EXPO_PUBLIC_ENV);
 
 const DEMO_API_URL = "https://jsonplaceholder.typicode.com";
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
@@ -39,12 +56,12 @@ const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
   "",
 );
 
-// A production build carries the password and the session token: it must not
-// start without an HTTPS address.
-if (environment === "production") {
+// A production or staging build carries the password and the session token on
+// a real network: it must not start without an HTTPS address.
+if (environment !== "development") {
   const apiUrl = required("EXPO_PUBLIC_API_URL", configuredApiUrl);
   if (!/^https:\/\//i.test(apiUrl)) {
-    throw new Error("EXPO_PUBLIC_API_URL must use https:// in production.");
+    throw new Error(`EXPO_PUBLIC_API_URL must use https:// in ${environment}.`);
   }
 }
 

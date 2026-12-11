@@ -8,7 +8,7 @@ Establish and restore the sales manager's DistriLux mobile session, with access 
 
 ### Requirement: Secure API address in production
 
-In the production environment the app SHALL refuse to start, naming `EXPO_PUBLIC_API_URL`, unless an API address is configured and it uses HTTPS. Outside production the app SHALL keep accepting an HTTP address and starting with no address configured.
+In the production and staging environments the app SHALL refuse to start, naming `EXPO_PUBLIC_API_URL`, unless an API address is configured and it uses HTTPS. In development the app SHALL keep accepting an HTTP address and starting with no address configured. The app SHALL refuse to start, naming `EXPO_PUBLIC_ENV`, when that variable is set to anything other than `development`, `staging` or `production`.
 
 #### Scenario: Plain HTTP address in production
 
@@ -24,6 +24,16 @@ In the production environment the app SHALL refuse to start, naming `EXPO_PUBLIC
 
 - **WHEN** a production build starts with an `https://` address, in any letter case
 - **THEN** it starts and uses that address without its trailing slash
+
+#### Scenario: Plain HTTP address in staging
+
+- **WHEN** a staging build starts with an `http://` address or with no address
+- **THEN** it fails at start-up with an error that names `EXPO_PUBLIC_API_URL`
+
+#### Scenario: Unknown environment name
+
+- **WHEN** a build starts with `EXPO_PUBLIC_ENV` set to `prod`, `Production` or another unknown name
+- **THEN** it fails at start-up with an error that names `EXPO_PUBLIC_ENV`
 
 #### Scenario: Local development
 

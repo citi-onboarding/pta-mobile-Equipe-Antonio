@@ -74,9 +74,16 @@ never sees it.
 Only `EXPO_PUBLIC_*` variables reach the bundle, and they are inlined into it at
 build time: they are **public by definition**. Never put a secret there.
 
-With `EXPO_PUBLIC_ENV=production`, the app refuses to start unless
+With `EXPO_PUBLIC_ENV=production` or `staging`, the app refuses to start unless
 `EXPO_PUBLIC_API_URL` is set and uses `https://`. This applies to a local `.env`
-too: use `development` to talk to an `http://` API.
+too: use `development` to talk to an `http://` API. `EXPO_PUBLIC_ENV` accepts
+only `development`, `staging` and `production`; any other value (`prod`,
+`Production`) stops the app. Unset means `development`.
+
+The delivery build of the app (the one the sellers and the manager install)
+must set `EXPO_PUBLIC_ENV=production`: without it the build counts as
+development and the HTTPS rule does not run. Where that build is made (EAS or a
+local APK) is still open.
 
 ### Sign in from a physical phone
 
