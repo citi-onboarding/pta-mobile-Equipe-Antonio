@@ -144,7 +144,39 @@ describe("weekly summary for the board", () => {
     );
     expect(message).toHaveTextContent(contains("6 clientes"));
     expect(message).toHaveTextContent(contains("R$ 18.500,50"));
-    expect(screen.getByText("Demonstração: nada é enviado.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("O app não envia nada: copie e cole onde quiser."),
+    ).toBeOnTheScreen();
+  });
+
+  it("copies the summary from inside the preview, exactly as shown", async () => {
+    const written: string[] = [];
+    const clipboard = {
+      async writeText(this: unknown, text: string) {
+        if (this !== clipboard) throw new TypeError("Illegal invocation");
+        written.push(text);
+      },
+    };
+    const browser = globalThis.navigator as { clipboard?: unknown };
+    Object.defineProperty(browser, "clipboard", {
+      value: clipboard,
+      configurable: true,
+    });
+    try {
+      await renderOverview();
+      await fireEvent.press(screen.getByRole("button", { name: SUMMARY }));
+      const sheetText = screen.getByTestId("summary-message").props
+        .children as string;
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Copiar resumo" }),
+      );
+
+      expect(written).toEqual([sheetText]);
+      expect(await screen.findByText("Resumo copiado.")).toBeOnTheScreen();
+    } finally {
+      delete browser.clipboard;
+    }
   });
 
   it("closes the preview and leaves the overview as it was", async () => {

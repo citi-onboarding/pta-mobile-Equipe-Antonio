@@ -93,27 +93,30 @@ export function OverviewIndicators({
             isSample={view.sample}
           >
             {history?.({ chosen, onChoose: setChosen })}
-            <CopySummaryButton
-              resetKey={view.week.start}
-              text={buildWeekSummaryText({
-                week: view.week,
-                revenueCents: view.revenueCents,
-                previousCents: view.previousCents,
-                isSample: view.sample,
-                sellers: isReal
-                  ? breakdowns?.bySeller?.map((row) => ({
-                      name: row.seller,
-                      totalCents: row.totalCents,
-                    }))
-                  : undefined,
-                states: isReal
-                  ? breakdowns?.byState?.map((row) => ({
-                      name: row.state,
-                      totalCents: row.totalCents,
-                    }))
-                  : undefined,
-              })}
-            />
+            {/* With a summary sheet, copying lives inside it. */}
+            {onOpenSummary ? null : (
+              <CopySummaryButton
+                resetKey={view.week.start}
+                text={buildWeekSummaryText({
+                  week: view.week,
+                  revenueCents: view.revenueCents,
+                  previousCents: view.previousCents,
+                  isSample: view.sample,
+                  sellers: isReal
+                    ? breakdowns?.bySeller?.map((row) => ({
+                        name: row.seller,
+                        totalCents: row.totalCents,
+                      }))
+                    : undefined,
+                  states: isReal
+                    ? breakdowns?.byState?.map((row) => ({
+                        name: row.state,
+                        totalCents: row.totalCents,
+                      }))
+                    : undefined,
+                })}
+              />
+            )}
             {onOpenSummary ? (
               <View className="items-start">
                 <Button
