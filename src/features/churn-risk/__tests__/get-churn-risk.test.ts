@@ -1,6 +1,6 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 
-import { bindHttpSession } from "@/services/http";
+import { bindHttpSession, HttpError } from "@/services/http";
 
 import { getChurnRisk } from "../api/get-churn-risk";
 
@@ -116,6 +116,110 @@ describe("getChurnRisk", () => {
 
     try {
       await expect(getChurnRisk()).rejects.toThrow();
+    } finally {
+      unbind();
+    }
+  });
+
+  const answer = (body: unknown, status = 200) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(body, { status }));
+    const onUnauthorized = jest.fn();
+    return {
+      onUnauthorized,
+      unbind: bindHttpSession("manager", onUnauthorized),
+    };
+  };
+
+  it.each([
+    ["no seller field", { ...customer, seller: undefined }],
+    ["a numeric seller", { ...customer, seller: 7 }],
+  ])("leaves out and counts a record with %s", async (_caseName, broken) => {
+    const { unbind } = answer({ ...responseBody, customers: [broken] });
+
+    try {
+      const reading = await getChurnRisk();
+
+      expect(reading.records).toEqual([]);
+      expect(reading.rejected).toBe(1);
+    } finally {
+      unbind();
+    }
+  });
+
+  it.each(["", "   ", null])(
+    "S3-44-A1: lists a customer whose seller is %j as 'Sem vendedor'",
+    async (seller) => {
+      const { unbind } = answer({
+        ...responseBody,
+        counts: { high: 3, medium: 0 },
+        customers: [
+          customer,
+          { ...customer, customerCode: "C-002", seller },
+          { ...customer, customerCode: "C-003" },
+        ],
+      });
+
+      try {
+        const reading = await getChurnRisk();
+
+        expect(reading.records).toHaveLength(3);
+        expect(reading.rejected).toBe(0);
+        expect(reading.records[1]?.seller.name).toBe("Sem vendedor");
+      } finally {
+        unbind();
+      }
+    },
+  );
+
+  it("ends the session and rejects on a 401", async () => {
+    const { onUnauthorized, unbind } = answer({}, 401);
+
+    try {
+      await expect(getChurnRisk()).rejects.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    } finally {
+      unbind();
+    }
+  });
+
+  it.each([403, 500])(
+    "rejects an HTTP %i without falling back to sample records",
+    async (status) => {
+      const { unbind } = answer({}, status);
+
+      try {
+        await expect(getChurnRisk()).rejects.toBeInstanceOf(HttpError);
+      } finally {
+        unbind();
+      }
+    },
+  );
+
+  it("returns an empty reading when no customer is listed", async () => {
+    const { unbind } = answer({
+      ...responseBody,
+      counts: { high: 0, medium: 0 },
+      customers: [],
+    });
+
+    try {
+      await expect(getChurnRisk()).resolves.toMatchObject({
+        records: [],
+        rejected: 0,
+        isSample: false,
+      });
+    } finally {
+      unbind();
+    }
+  });
+
+  it("keeps the days rule as the source of the scores", async () => {
+    const { unbind } = answer({ ...responseBody, source: "days_rule" });
+
+    try {
+      const reading = await getChurnRisk();
+
+      expect(reading.summary?.source).toBe("days_rule");
     } finally {
       unbind();
     }

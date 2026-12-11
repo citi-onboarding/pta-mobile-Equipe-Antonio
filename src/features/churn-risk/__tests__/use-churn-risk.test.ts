@@ -1,9 +1,12 @@
-import { act, renderHook } from "@test/render";
+import { act, renderHook, waitFor } from "@test/render";
+import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { setConnection } from "@test/mocks/connection";
 import { manualAsync } from "@test/mocks/manual-async";
 
 import { env } from "@/config/env";
+import { bindHttpSession, HttpError } from "@/services/http";
 
+import { getChurnRisk } from "../api/get-churn-risk";
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import type {
   ChurnRiskReading,
@@ -11,6 +14,8 @@ import type {
   ChurnRiskSource,
   RiskBand,
 } from "../types";
+
+const fetchMock = mockFetch();
 
 function record(id: string, band: RiskBand): ChurnRiskRecord {
   return {
@@ -294,6 +299,60 @@ describe("useChurnRisk", () => {
     expect(ids(state.records)).toEqual(["h"]);
   });
 
+  it("lists as many high-risk customers as it counts when one has no seller (S3-44-A1)", async () => {
+    const customer = {
+      companyName: "Comercial Exemplo",
+      seller: "Helena",
+      band: "high",
+      mainReason: "comprou menos",
+    };
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        source: "model",
+        scoredOn: "2026-12-07",
+        counts: { high: 3, medium: 0 },
+        customers: [
+          { ...customer, customerCode: "C-001" },
+          { ...customer, customerCode: "C-002", seller: "" },
+          { ...customer, customerCode: "C-003" },
+        ],
+      }),
+    );
+    const unbind = bindHttpSession("manager", jest.fn());
+
+    try {
+      const { result } = await renderHook(() => useChurnRisk(getChurnRisk));
+      await waitFor(() => expect(result.current.state.status).toBe("success"));
+
+      const { state } = result.current;
+      if (state.status !== "success") return;
+      expect(state.counts.high).toBe(3);
+      expect(state.records.filter((r) => r.band === "high")).toHaveLength(3);
+    } finally {
+      unbind();
+    }
+  });
+
+  it("leaves an unauthorized read to the session, with no error state", async () => {
+    const { source, read } = manualSource();
+    const { result } = await renderHook(() => useChurnRisk(source));
+
+    await act(async () => {
+      read(0).reject(new HttpError(401, "Unauthorized"));
+    });
+
+    expect(result.current.state).toEqual({ status: "loading" });
+  });
+
+  it("aborts the pending read when it unmounts", async () => {
+    const { source, signals } = manualSource();
+    const { unmount } = await renderHook(() => useChurnRisk(source));
+
+    await unmount();
+
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
   describe("portal connectivity", () => {
     afterEach(() => {
       jest.restoreAllMocks();
@@ -402,6 +461,20 @@ describe("useChurnRisk", () => {
         });
       });
 
+      expect(result.current.state).toEqual({ status: "offline" });
+    });
+
+    it("does not read on retry while offline", async () => {
+      jest.replaceProperty(env, "hasConfiguredApi", true);
+      setConnection(false);
+      const { source } = manualSource();
+      const { result } = await renderHook(() => useChurnRisk(source));
+
+      await act(async () => {
+        result.current.retry();
+      });
+
+      expect(source).not.toHaveBeenCalled();
       expect(result.current.state).toEqual({ status: "offline" });
     });
 

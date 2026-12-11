@@ -89,7 +89,10 @@ function OfflineNotice() {
 export function NoticesScreen({ source, onBack }: NoticesScreenProps) {
   const insets = useSafeAreaInsets();
   const { azul } = useTokens();
-  const { state, now, retry } = useNotices({ source });
+  const { state, now, retry } = useNotices({
+    source,
+    reuseSharedReading: true,
+  });
   const loading = state.status === "loading";
   const offline = state.status === "offline";
 

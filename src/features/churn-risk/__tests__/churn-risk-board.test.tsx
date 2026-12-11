@@ -250,4 +250,41 @@ describe("board layout with portal records", () => {
 
     expect(await screen.findByText(/Revise o texto/)).toBeOnTheScreen();
   });
+
+  it("heads customers without a seller as such and offers no message for them", async () => {
+    await renderPortal([
+      record("a", "Sem vendedor"),
+      record("b", "Bianca Moura"),
+      record("c", "Vicente Lago"),
+    ]);
+
+    const [none, ...sellers] = groups().map((group) => within(group));
+    expect(
+      none!.getByRole("header", { name: "Sem vendedor" }),
+    ).toBeOnTheScreen();
+    expect(none!.getByText("Cliente a")).toBeOnTheScreen();
+    expect(none!.queryByRole("button", { name: /Falar com/ })).toBeNull();
+    expect(sellers).toHaveLength(2);
+    for (const group of sellers) {
+      expect(
+        group.getByRole("button", { name: /^Falar com/ }),
+      ).toBeOnTheScreen();
+    }
+  });
+
+  it("shows and speaks 'Sem vendedor' in the flat list, not a portfolio", async () => {
+    await renderPortal([record("a", "Sem vendedor")]);
+
+    await fireEvent.press(
+      within(screen.getByLabelText("Agrupar")).getByRole("radio", {
+        name: "Todos",
+      }),
+    );
+
+    expect(screen.getByText("Sem vendedor")).toBeOnTheScreen();
+    expect(screen.queryByText("Carteira de Sem vendedor")).toBeNull();
+    expect(screen.getByTestId("churn-risk-row").props.accessibilityLabel).toBe(
+      "Cliente a, Sem vendedor, risco Alto, motivo de a, calculado em 07/12/2026",
+    );
+  });
 });
