@@ -1,4 +1,8 @@
+import type { z } from "zod";
+
 import type { ChurnRiskSummary } from "@/services/churn-risk/summary";
+
+import type { contractListSchema } from "./api/schemas";
 
 export type ManagerRiskCustomers = {
   high: number;
@@ -6,6 +10,11 @@ export type ManagerRiskCustomers = {
   scoredOn: string;
   source: ChurnRiskSummary["source"];
 };
+
+/** A contract as the portal lists it, with its server-computed situation. */
+export type ManagerContract = z.infer<
+  typeof contractListSchema
+>["contracts"][number];
 
 /** A Monday-to-Sunday week as calendar dates, "YYYY-MM-DD" (design D8). */
 export type Week = { start: string; end: string };
@@ -45,6 +54,11 @@ export type ManagerBreakdowns = {
       daysOverdue: number;
     }[];
   }[];
+  /**
+   * Every contract, for the weekly agenda; `null` when they could not be
+   * read, which leaves only the agenda unbuilt.
+   */
+  contracts: ManagerContract[] | null;
 };
 export type ManagerOverview = Partial<ManagerBreakdowns> & {
   /** The last closed week, Monday to Sunday in Recife time (design D8). */

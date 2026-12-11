@@ -1,3 +1,5 @@
+import type { AgendaSubject } from "./agenda";
+
 /**
  * Example weekly revenue, oldest first, ending with the last closed week. No
  * reading supplies this history yet. The range is the middle half of the
@@ -13,15 +15,6 @@ export function getSampleRevenueHistory() {
   };
 }
 
-export type AgendaSubject = {
-  id: string;
-  signals: readonly { label: string; tone: "warn" | "bad" }[];
-  customer: string;
-  seller: string;
-  reason: string;
-  message: string;
-};
-
 /**
  * Example subjects in a provisional order: deadlines, then customers out of
  * rhythm, then overdue amounts. No reading supplies the agenda yet.
@@ -33,8 +26,11 @@ export function getSampleAgenda(): readonly AgendaSubject[] {
       signals: [{ label: "Prazo de aviso próximo", tone: "warn" }],
       customer: "Construtora Exemplo Vinte e Dois",
       seller: "Helena",
-      reason:
-        "O prazo para avisar sobre a renovação do contrato vence em poucos dias.",
+      reasons: [
+        {
+          text: "O prazo para avisar sobre a renovação do contrato vence em poucos dias.",
+        },
+      ],
       message:
         "Helena, o prazo para avisar sobre a renovação do contrato da Construtora Exemplo Vinte e Dois vence em poucos dias. Consegue falar com eles?",
     },
@@ -46,7 +42,7 @@ export function getSampleAgenda(): readonly AgendaSubject[] {
       ],
       customer: "Comercial Exemplo Vinte e Três",
       seller: "Renato",
-      reason: "Comprava toda semana e está há um mês sem comprar.",
+      reasons: [{ text: "Comprava toda semana e está há um mês sem comprar." }],
       message:
         "Renato, a Comercial Exemplo Vinte e Três comprava toda semana e está há um mês sem comprar. Consegue falar com eles?",
     },
@@ -55,7 +51,7 @@ export function getSampleAgenda(): readonly AgendaSubject[] {
       signals: [{ label: "Em atraso", tone: "bad" }],
       customer: "Elétrica Exemplo Vinte e Quatro",
       seller: "Helena",
-      reason: "Tem o maior valor vencido há mais de 30 dias.",
+      reasons: [{ text: "Tem o maior valor vencido há mais de 30 dias." }],
       message:
         "Helena, a Elétrica Exemplo Vinte e Quatro tem o maior valor vencido há mais de 30 dias. Consegue falar com eles?",
     },

@@ -35,9 +35,12 @@ export function WeekDetails({
   openedBox,
   onOpen,
   onClose,
+  onRetryAgenda,
 }: {
   overview: ManagerOverview;
   agenda: WeeklyAgendaState;
+  /** Reads the overview again when the agenda could not be built. */
+  onRetryAgenda?: () => void;
   openedBox: BoxKey | null;
   onOpen: (key: BoxKey) => void;
   onClose: () => void;
@@ -50,7 +53,7 @@ export function WeekDetails({
 
   const content = (key: BoxKey, preview: boolean) =>
     key === "agenda" ? (
-      <WeeklyAgenda agenda={agenda} preview={preview} />
+      <WeeklyAgenda agenda={agenda} preview={preview} onRetry={onRetryAgenda} />
     ) : key === "sales" ? (
       <SalesAnalysis
         overview={overview}

@@ -40,7 +40,7 @@ export function countCustomers(count: number): string {
   return `${count} ${count === 1 ? "cliente" : "clientes"}`;
 }
 
-/** The line under the greeting; the agenda behind it is example data. */
+/** The line under the greeting beside example figures: the agenda is example data. */
 export function describeOpenSubjects(open: number): string {
   if (open === 0) return "Pauta em dia.";
   return open === 1

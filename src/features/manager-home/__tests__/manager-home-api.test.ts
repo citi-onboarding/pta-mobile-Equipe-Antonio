@@ -44,6 +44,19 @@ const churnRisk = {
   counts: { high: 9, medium: 14 },
   customers: [],
 };
+const contracts = {
+  asOf: "2026-11-30",
+  contracts: [
+    {
+      number: "CT-1",
+      customer: { code: "C9", companyName: "Company C9" },
+      endsOn: "2027-01-31",
+      noticeDeadline: "2026-12-01",
+      situation: "notify_by",
+      hasAmendment: false,
+    },
+  ],
+};
 
 let unbind: (() => void) | undefined;
 beforeEach(() => {
@@ -60,6 +73,7 @@ describe("manager numbers API", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
     fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
+    fetchMock.mockResolvedValueOnce(jsonResponse(contracts));
 
     await expect(getManagerNumbers()).resolves.toEqual({
       week: weekly.week,
@@ -76,8 +90,9 @@ describe("manager numbers API", () => {
       bySeller: weekly.bySeller,
       byState: weekly.byState,
       overdueDetails: overdue.customers,
+      contracts: contracts.contracts,
     });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     for (const path of ["weekly-revenue", "overdue-customers"]) {
       expect(fetchMock).toHaveBeenCalledWith(
         `${env.apiBaseUrl}/api/v1/sales-dashboard/${path}`,
@@ -99,6 +114,62 @@ describe("manager numbers API", () => {
     );
   });
 
+  it("reads the contracts with the session for the weekly agenda", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+    fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+    fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
+    fetchMock.mockResolvedValueOnce(jsonResponse(contracts));
+
+    await expect(getManagerNumbers()).resolves.toMatchObject({
+      contracts: contracts.contracts,
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      `${env.apiBaseUrl}/api/v1/contracts`,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer manager-token",
+        }),
+      }),
+    );
+  });
+
+  it.each([
+    ["a 503", () => jsonResponse({}, { status: 503 })],
+    [
+      "an unknown situation",
+      () =>
+        jsonResponse({
+          ...contracts,
+          contracts: [{ ...contracts.contracts[0], situation: "late" }],
+        }),
+    ],
+    [
+      "a missing customer code",
+      () =>
+        jsonResponse({
+          ...contracts,
+          contracts: [
+            { ...contracts.contracts[0], customer: { companyName: "X" } },
+          ],
+        }),
+    ],
+  ])(
+    "keeps the figures and marks the contracts unread on %s",
+    async (_name, response) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
+      fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
+      fetchMock.mockResolvedValueOnce(jsonResponse(churnRisk));
+      fetchMock.mockResolvedValueOnce(response());
+
+      await expect(getManagerNumbers()).resolves.toMatchObject({
+        weeklyRevenueCents: 18450000,
+        lateCustomers: { count: 2, overdueCents: 35050 },
+        contracts: null,
+      });
+    },
+  );
+
   it("reads the risk summary with the session and validates its aggregate fields", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(weekly));
     fetchMock.mockResolvedValueOnce(jsonResponse(overdue));
@@ -112,7 +183,7 @@ describe("manager numbers API", () => {
         source: "days_rule",
       },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
       `${env.apiBaseUrl}/api/v1/churn-risk`,

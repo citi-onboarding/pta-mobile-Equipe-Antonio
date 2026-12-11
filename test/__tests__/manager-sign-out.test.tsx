@@ -352,6 +352,7 @@ describe("manager sign-out", () => {
       `${env.apiBaseUrl}/api/v1/sales-dashboard/weekly-revenue`,
       `${env.apiBaseUrl}/api/v1/sales-dashboard/overdue-customers`,
       `${env.apiBaseUrl}/api/v1/churn-risk`,
+      `${env.apiBaseUrl}/api/v1/contracts`,
       logoutUrl,
     ]);
     expect(currentUserRequests()).toHaveLength(1);

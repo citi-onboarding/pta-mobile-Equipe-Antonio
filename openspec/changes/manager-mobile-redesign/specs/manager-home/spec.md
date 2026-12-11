@@ -2,7 +2,7 @@
 
 ### Requirement: Presentation of live overview and illustrative context
 
-The overview SHALL distinguish the validated revenue and overdue readings from illustrative pacing, historical chart and weekly agenda. The app SHALL keep the original date and offline restrictions when the real reading cannot be updated.
+The overview SHALL distinguish the validated revenue, overdue and contract readings from illustrative pacing and historical chart; the weekly agenda is illustrative only beside example figures. The app SHALL keep the original date and offline restrictions when the real reading cannot be updated.
 
 #### Scenario: Manager checks presentation of live overview and illustrative context
 
@@ -79,32 +79,65 @@ The revenue summary SHALL include the history of the last 13 weeks, replacing th
 
 ### Requirement: Weekly agenda on the overview
 
-The weekly agenda SHALL be fixed example subjects, labeled “Dados de exemplo”, with invented names marked as examples. Each subject SHALL show its signals in words, the customer, the seller and the reason. The manager SHALL be able to mark a subject as handled and undo it, see how many were handled, read why they are in that order, and preview the message for the seller. Nothing SHALL be sent or stored: the marks last only while the overview stays open, and the preview SHALL say it is a demonstration. The greeting SHALL be followed by how many example subjects are still open, saying they are examples. Retained figures SHALL show neither the agenda nor that count.
+Beside a validated reading, the weekly agenda SHALL hold the same subjects, in the same order, that the web portal shows the manager. It SHALL be built from the portal's contracts and overdue customers, with one subject per customer code. A contract SHALL count only when its notice deadline has passed or is near, as the portal's situation says; a customer with several such contracts SHALL keep the most urgent one, a passed deadline before a near one and then the earlier deadline. An overdue customer SHALL count with its overdue total, its longest delay and its number of overdue receivables, and SHALL name the seller. Subjects SHALL be ordered by group: a passed notice deadline, then two signals, then a near notice deadline, then overdue only; inside a group by the longest delay, then the earlier notice deadline, then the company name and the customer code. Only the five most urgent SHALL be listed, saying how many there are in all when there are more.
 
-#### Scenario: Reading the agenda
+Each subject SHALL show each signal in words (“Prazo de aviso vencido”, “Avisar até DD/MM/AAAA”, “Em atraso”), with “N sinais ligados” when there are two, the customer, the seller when known, and one sentence per signal: the notice deadline and the contract end, or the overdue total with the oldest delay and the count of overdue receivables. Nothing about this agenda SHALL say it is an example.
 
-- **WHEN** a validated reading is shown
-- **THEN** the greeting is followed by “3 assuntos de exemplo pedem a sua atenção.”, and the agenda lists three subjects with signals, customer, seller and reason, under “0 de 3 tratados”
+The manager SHALL be able to mark a listed subject as handled and undo it, see how many of the listed ones were handled, read why they are in that order, and, when the seller is known, preview a message for the seller that names only the company and the subjects, with no amount, contract or receivable number. Nothing SHALL be sent or stored: the marks last only while the overview stays open. The greeting SHALL be followed by how many subjects are still open, counting every subject, listed or not, minus the handled ones; with no subject at all nothing SHALL follow it. Once every listed subject is handled, the agenda SHALL say so; it SHALL say “Pauta em dia” only when no subject is left open, and with subjects beyond the listed ones it SHALL say only “Você tratou os 5 assuntos listados.”
+
+When the contracts cannot be read, the rest of the overview SHALL stay on screen; the agenda SHALL say “Não foi possível montar as pautas.” and offer “Tentar de novo”, which reads the overview again, and nothing SHALL follow the greeting. With no subject, the agenda SHALL say “Nenhum assunto pede a sua atenção agora.”
+
+Beside example figures the agenda SHALL keep the fixed example subjects, labeled “Dados de exemplo”, the count under the greeting saying they are examples, and the message preview saying it is a demonstration. Retained figures SHALL show neither the agenda nor that count.
+
+#### Scenario: Reading the agenda from the portal
+
+- **WHEN** a validated reading has a contract whose notice deadline passed, a customer with a near notice deadline who is also overdue, and two overdue customers
+- **THEN** the agenda lists the passed deadline first, the customer with two signals second, then the overdue customers by the longest delay, under “0 de 4 tratados”, the greeting is followed by “4 assuntos pedem a sua atenção.”, and no “Dados de exemplo” appears
+
+#### Scenario: More subjects than are listed
+
+- **WHEN** the portal readings give seven subjects
+- **THEN** the agenda lists the five most urgent, says “Os 5 mais urgentes de 7 assuntos.”, and the greeting is followed by “7 assuntos pedem a sua atenção.”
+
+#### Scenario: Handling every listed subject with more left
+
+- **WHEN** the portal readings give seven subjects and the manager handles the five listed
+- **THEN** the agenda says “Você tratou os 5 assuntos listados.” without “Pauta em dia”, and the greeting is followed by “2 assuntos pedem a sua atenção.”
+
+#### Scenario: Handling every subject
+
+- **WHEN** the portal readings give four subjects and the manager handles all of them
+- **THEN** the agenda says “Pauta em dia” and “Você tratou os 4 assuntos listados.”, and nothing follows the greeting
+
+#### Scenario: Contracts that cannot be read
+
+- **WHEN** the revenue and overdue readings succeed and the contracts reading fails
+- **THEN** the figures stay on screen, the agenda says “Não foi possível montar as pautas.” with “Tentar de novo”, nothing follows the greeting, and pressing it shows “Carregando pautas…” instead of the failure while it reads again, then lists the subjects
+
+#### Scenario: No subject
+
+- **WHEN** no contract has a passed or near notice deadline and no customer is overdue
+- **THEN** the agenda says “Nenhum assunto pede a sua atenção agora.” and nothing follows the greeting
+
+#### Scenario: Message to the seller
+
+- **WHEN** the manager presses “Falar com” the seller of a customer with a near notice deadline who is also overdue
+- **THEN** the message names the company and both subjects, without amounts or numbers, can be closed, and the subject stays pending
 
 #### Scenario: Handling and undoing a subject
 
 - **WHEN** the manager presses “Já tratei” and then “Desfazer”
 - **THEN** the subject first reads “Marcado como tratado” with the time and the counts drop by one, and then returns to pending
 
-#### Scenario: Every subject handled
+#### Scenario: Example agenda
 
-- **WHEN** the manager has handled all three
-- **THEN** the agenda says “Pauta em dia” and so does the line under the greeting
+- **WHEN** example figures are shown
+- **THEN** the greeting is followed by “3 assuntos de exemplo pedem a sua atenção.”, the agenda is labeled “Dados de exemplo”, the message preview says “Demonstração: nada é enviado.”, and handling all three makes the agenda and the line under the greeting say “Pauta em dia”
 
 #### Scenario: Why this order
 
 - **WHEN** the manager presses “Por que nesta ordem?”
-- **THEN** the ordering rule is explained and called provisional
-
-#### Scenario: Previewing a message to the seller
-
-- **WHEN** the manager presses “Falar com” the seller of a subject
-- **THEN** the message is shown with “Demonstração: nada é enviado.” and can be closed, and the subject stays pending
+- **THEN** the ordering rule is explained
 
 #### Scenario: Retained figures
 
