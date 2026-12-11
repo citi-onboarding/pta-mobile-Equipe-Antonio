@@ -6,7 +6,7 @@ Says which portal churn-risk records reach the manager's list, so one incomplete
 
 ### Requirement: Portal customer without a seller is accepted
 
-A portal customer record whose seller is a blank string or `null` SHALL pass the record check with the seller named "Sem vendedor", and SHALL NOT be counted as a record with a problem. This is an exception to the "Record check" requirement of the `churn-risk-portal-data` change, which asks for a non-blank seller: a blank or `null` seller from the portal is adapted to "Sem vendedor" before the check. The exception covers the portal's answer only. A record with no seller field at all, or with a seller that is neither text nor `null`, SHALL still be left out and counted.
+A portal customer record whose seller is a blank string or `null` SHALL pass the record check with the seller named "Sem vendedor", and SHALL NOT be counted as a record with a problem. This is an exception to the "Record check" requirement of the `churn-risk-portal-data` change, which asks for a non-blank seller: the portal sends a blank seller (the API's `seller` is always text); `null` is accepted defensively. Both are adapted to "Sem vendedor" before the check. The exception covers the portal's answer only. A record with no seller field at all, or with a seller that is neither text nor `null`, SHALL still be left out and counted.
 
 #### Scenario: Blank or null seller
 

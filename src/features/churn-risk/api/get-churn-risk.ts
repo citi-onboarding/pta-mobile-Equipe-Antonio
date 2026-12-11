@@ -15,8 +15,9 @@ const churnRiskEnvelopeSchema = churnRiskSummarySchema.extend({
 });
 
 /**
- * The portal sends a blank or null seller for a customer nobody looks after.
- * It is still at risk, so it is named; any other value is left to the check.
+ * The portal sends a blank seller for a customer nobody looks after; `null` is
+ * accepted defensively. It is still at risk, so it is named; any other value is
+ * left to the check.
  */
 function sellerName(seller: unknown): unknown {
   const none =

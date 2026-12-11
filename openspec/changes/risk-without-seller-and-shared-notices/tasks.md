@@ -16,7 +16,8 @@
 
 - [x] 4.1 Write T11-T14 and see them fail.
 - [x] 4.2 Add the notices provider and the `reuseSharedReading` option, mount the provider in the manager layout, make T10 a plain test and update the navigation request counts.
-- [x] 4.3 Check the "Sem vendedor" group and row and the notices list in light and dark with `citi-distrilux-design` (tokens only); report device and web checks by hand as not done when they cannot be done.
+- [ ] 4.3 Check the "Sem vendedor" group and row and the notices list in light and dark with `citi-distrilux-design` (tokens only); report device and web checks by hand as not done when they cannot be done. Not done: the light and dark check by hand was not run (review of 2026-12-11).
+- [x] 4.4 Review 19.1: reuse the shared reading only while it is under 5 minutes old; prove it, and that sign-out and a 401 drop it, through the real manager layout (`notices-navigation.test.tsx`, `shared-reading.test.tsx`).
 
 ## 5. Consolidation (commit 4)
 
