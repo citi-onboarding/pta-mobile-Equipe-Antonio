@@ -10,7 +10,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, SegmentedControl, StatusIcon } from "@/shared/components";
-import { SelectField } from "@/shared/components/manager-page";
 import { PageBackground } from "@/shared/components/page-background";
 import { formatCalendarDate } from "@/shared/utils";
 import { useTokens } from "@/styles/tokens";
@@ -47,7 +46,6 @@ const OFFLINE = "Conecte-se para ver os clientes em risco";
 const PROVISIONAL = "Nota provisória: dias sem comprar";
 const SAMPLE_NOTICE = "dados de exemplo";
 const BACK = { label: "Painel", spoken: "Voltar ao Painel" };
-const ALL_SELLERS = "Todos os vendedores";
 /** Says how many records failed the check and stay out of the list. */
 const problemNotice = (count: number) =>
   count === 1
@@ -147,7 +145,6 @@ export function ChurnRiskScreen({
   const { state, retry } = useChurnRisk(source);
   const loading = state.status === "loading";
   const [band, setBand] = useState("Todas");
-  const [seller, setSeller] = useState(ALL_SELLERS);
   const [forwarded, setForwarded] = useState<ReadonlySet<string>>(new Set());
   const [grouping, setGrouping] = useState("Por vendedor");
   const records = state.status === "success" ? state.records : [];
@@ -163,11 +160,8 @@ export function ChurnRiskScreen({
   const visible = interactive
     ? records.filter(
         (record) =>
-          (band === "Todas" ||
-            (band === "Alto"
-              ? record.band === "high"
-              : record.band === "medium")) &&
-          (seller === ALL_SELLERS || seller === record.seller.name),
+          band === "Todas" ||
+          (band === "Alto" ? record.band === "high" : record.band === "medium"),
       )
     : records;
   const sorted = hasRevenue ? byRevenue(visible) : visible;
@@ -257,15 +251,6 @@ export function ChurnRiskScreen({
                 choices={["Todas", "Alto", "Médio"]}
                 value={band}
                 onChange={setBand}
-              />
-              <SelectField
-                label="Vendedor"
-                options={[
-                  ALL_SELLERS,
-                  ...new Set(records.map((record) => record.seller.name)),
-                ]}
-                value={seller}
-                onChange={setSeller}
               />
               <Text
                 testID="visible-count"

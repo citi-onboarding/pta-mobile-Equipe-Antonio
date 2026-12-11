@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
   Easing,
+  type SharedValue,
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
@@ -38,33 +39,71 @@ const LOWER_CONTOURS = [
   "M52 130C52 86 92 52 142 54S232 86 232 132 196 212 142 214 52 172 52 130z",
   "M86 132C86 106 110 86 142 88S198 108 198 134 176 182 142 184 86 158 86 132z",
 ];
-/**
- * Route nodes. Each one is an anchor point written in the path of a different
- * lower contour (`contour` indexes LOWER_CONTOURS), so every node touches its
- * own line.
- */
 /** The lower contours are flattened to this share of their height, then shifted. */
 const FLATTEN = 0.6;
 const LIFT = 52;
 const flatten = ([x, y]: Point): Point => [x, y * FLATTEN + LIFT];
-const DRAWER_NODES: readonly { contour: number; point: Point }[] = [
-  { contour: 0, point: flatten([20, 130]) },
-  { contour: 1, point: flatten([142, 54]) },
-  { contour: 2, point: flatten([198, 134]) },
-];
-const [NODE_A, NODE_B, NODE_C] = DRAWER_NODES.map((node) => node.point);
+
 /**
- * Two cubics leading from one contour to the next, inside the sheet. An affine
- * flattening keeps a cubic a cubic, so the nodes stay on their contours.
+ * Reads a closed contour written with absolute `M`, `C` and `S` commands into
+ * its cubic legs. `S` mirrors the previous second control point.
  */
-const ROUTE: readonly [Cubic, Cubic] = [
-  [NODE_A, flatten([24, 84]), flatten([86, 50]), NODE_B],
-  [NODE_B, flatten([186, 58]), flatten([206, 100]), NODE_C],
-];
-const ROUTE_PATH = `M${NODE_A.join(" ")}${ROUTE.map(
-  ([, c1, c2, end]) => `C${c1.join(" ")} ${c2.join(" ")} ${end.join(" ")}`,
-).join("")}`;
-const TRAVEL_MS = 6_400;
+function toCubics(d: string): Cubic[] {
+  const tokens = d.match(/[A-Za-z]|-?\d*\.?\d+/g) ?? [];
+  const cubics: Cubic[] = [];
+  let at = 0;
+  let command = "";
+  let pen: Point = [0, 0];
+  let previous: Point = pen;
+  const point = (): Point => [Number(tokens[at++]), Number(tokens[at++])];
+  while (at < tokens.length) {
+    const token = tokens[at] ?? "";
+    if (/[A-Za-z]/.test(token)) {
+      command = token;
+      at += 1;
+      continue;
+    }
+    if (command === "M") {
+      pen = point();
+      previous = pen;
+      continue;
+    }
+    if (command !== "C" && command !== "S") {
+      throw new Error(`Unsupported contour command: ${command}`);
+    }
+    const c1: Point =
+      command === "S"
+        ? [2 * pen[0] - previous[0], 2 * pen[1] - previous[1]]
+        : point();
+    const c2 = point();
+    const end = point();
+    cubics.push([pen, c1, c2, end]);
+    previous = c2;
+    pen = end;
+  }
+  return cubics;
+}
+
+/**
+ * One orbit per lower contour, in the flattened frame the contours are drawn
+ * in. An affine flattening keeps a cubic a cubic, so a light that follows
+ * these legs stays on its line. Every contour starts on its left side and
+ * runs through the top, the right and the bottom, so the same share of the
+ * turn puts the three lights side by side.
+ */
+export const DRAWER_ORBITS: readonly (readonly Cubic[])[] = LOWER_CONTOURS.map(
+  (d) =>
+    toCubics(d).map(([p0, p1, p2, p3]): Cubic => [
+      flatten(p0),
+      flatten(p1),
+      flatten(p2),
+      flatten(p3),
+    ]),
+);
+/** One full turn, the same for every light. */
+const ORBIT_MS = 12_000;
+/** With reduced motion the lights rest at the top of their contours. */
+const RESTING_TURN = 0.25;
 
 /** Point of a cubic Bezier at `t` in [0, 1]. */
 function cubicAt([p0, p1, p2, p3]: Cubic, t: number) {
@@ -77,49 +116,68 @@ function cubicAt([p0, p1, p2, p3]: Cubic, t: number) {
   };
 }
 
-/** Point along the whole route at `t` in [0, 1], half of it per cubic. */
-function routeAt(t: number) {
+/** Point of an orbit at `t` in [0, 1), an equal share of the turn per leg. */
+export function orbitAt(orbit: readonly Cubic[], t: number) {
   "worklet";
-  const leg = t < 0.5 ? 0 : 1;
-  return cubicAt(ROUTE[leg], leg === 0 ? t * 2 : t * 2 - 1);
+  const scaled = (((t % 1) + 1) % 1) * orbit.length;
+  const leg = Math.min(Math.floor(scaled), orbit.length - 1);
+  return cubicAt(orbit[leg] as Cubic, scaled - leg);
+}
+
+/** A light and its halo travelling round one orbit. */
+function OrbitLight({
+  orbit,
+  index,
+  progress,
+  color,
+}: {
+  orbit: readonly Cubic[];
+  index: number;
+  progress: SharedValue<number>;
+  color: string;
+}) {
+  const light = useAnimatedProps(() => {
+    const { x, y } = orbitAt(orbit, progress.get());
+    return { cx: x, cy: y };
+  });
+  return (
+    <G testID={`drawer-light-${index}`}>
+      <AnimatedCircle
+        r={14}
+        fill="url(#drawer-node-halo)"
+        animatedProps={light}
+      />
+      <AnimatedCircle r={4} fill={color} animatedProps={light} />
+    </G>
+  );
 }
 
 /**
- * The drawer's backdrop: contour lines over the whole panel and a dotted
- * route whose three nodes sit on three different contours; the route runs
- * from one contour to the next while a bright point travels along it.
+ * The drawer's backdrop: contour lines over the whole panel and, lower down,
+ * three nested contours with one light each. The three lights go round their
+ * own contour together, in step, like bodies in orbit.
  * It is decorative, so it ignores touches and stays out of the accessibility
- * tree. With reduced motion the point rests on the middle node.
+ * tree. With reduced motion the lights rest at the top of their contours.
  */
 export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
   const palette = tokens.managerShell[scheme];
   const reduceMotion = useReducedMotion();
-  const progress = useSharedValue(0.5);
+  const progress = useSharedValue(RESTING_TURN);
 
   useEffect(() => {
     if (reduceMotion) {
-      progress.set(0.5);
+      progress.set(RESTING_TURN);
       return;
     }
     progress.set(0);
     progress.set(
       withRepeat(
-        withTiming(1, { duration: TRAVEL_MS, easing: Easing.linear }),
+        withTiming(1, { duration: ORBIT_MS, easing: Easing.linear }),
         -1,
         false,
       ),
     );
   }, [reduceMotion, progress]);
-
-  const traveler = useAnimatedProps(() => {
-    const { x, y } = routeAt(progress.get());
-    return { cx: x, cy: y };
-  });
-  const halo = useAnimatedProps(() => {
-    const t = progress.get();
-    const { x, y } = routeAt(t);
-    return { cx: x, cy: y, opacity: Math.sin(t * Math.PI) };
-  });
 
   return (
     <View
@@ -176,33 +234,15 @@ export function DrawerBackground({ scheme }: { scheme: "light" | "dark" }) {
               />
             ))}
           </G>
-          <Path
-            testID="drawer-route"
-            d={ROUTE_PATH}
-            fill="none"
-            stroke={palette.route}
-            strokeOpacity={0.5}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeDasharray="1.5 7"
-          />
-          {DRAWER_NODES.map(({ contour, point: [x, y] }) => (
-            <G key={contour} testID={`drawer-node-${contour}`}>
-              <Circle cx={x} cy={y} r={14} fill="url(#drawer-node-halo)" />
-              <Circle cx={x} cy={y} r={4} fill={palette.node} />
-            </G>
+          {DRAWER_ORBITS.map((orbit, index) => (
+            <OrbitLight
+              key={LOWER_CONTOURS[index]}
+              orbit={orbit}
+              index={index}
+              progress={progress}
+              color={palette.node}
+            />
           ))}
-          <AnimatedCircle
-            r={12}
-            fill="url(#drawer-node-halo)"
-            animatedProps={halo}
-          />
-          <AnimatedCircle
-            testID="drawer-traveler"
-            r={3}
-            fill={palette.node}
-            animatedProps={traveler}
-          />
         </Svg>
       </View>
     </View>
