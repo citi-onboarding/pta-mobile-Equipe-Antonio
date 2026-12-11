@@ -154,19 +154,18 @@ describe("board layout of the at-risk list", () => {
     expect(screen.getAllByTestId("revenue-block-bolt", HIDDEN)).toHaveLength(4);
   });
 
-  it("filters by seller in a select and counts what is left", async () => {
+  it("has no seller select: the grouping by seller does that job", async () => {
     await renderExample();
+
+    expect(
+      screen.queryByRole("button", { name: /^Vendedor:/ }),
+    ).not.toBeOnTheScreen();
     expect(screen.getByTestId("visible-count")).toHaveTextContent(
       "14 clientes",
     );
-
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Vendedor: Todos os vendedores" }),
-    );
-    await fireEvent.press(screen.getByRole("radio", { name: "Vicente Lago" }));
-
-    expect(screen.getByTestId("visible-count")).toHaveTextContent("3 clientes");
-    expect(groups()).toHaveLength(1);
+    expect(
+      screen.getByRole("radio", { name: "Por vendedor" }),
+    ).toBeOnTheScreen();
   });
 });
 
