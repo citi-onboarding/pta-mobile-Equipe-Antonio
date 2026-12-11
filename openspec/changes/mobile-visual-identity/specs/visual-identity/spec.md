@@ -2,7 +2,7 @@
 
 ### Requirement: Device appearance
 
-The app SHALL offer “Sistema”, “Claro”, and “Escuro” to the authenticated manager. “Sistema” SHALL be the default and follow the active device appearance. “Claro” and “Escuro” SHALL apply the chosen palette regardless of device appearance. The chosen palette SHALL apply to backgrounds, text, and graphics and, on Android and iOS, to the native window background. The selected preference SHALL remain stable across rendering, sign-out, and relaunch on the same installation or browser. When no readable preference exists, the app SHALL use “Sistema”. An unavailable preference store SHALL allow the selection to apply for the current run and SHALL NOT block sign-in or authenticated use.
+The app SHALL offer “Sistema”, “Claro”, and “Escuro” to the authenticated manager. “Escuro” SHALL be the default, and “Sistema” SHALL follow the active device appearance once chosen. “Claro” and “Escuro” SHALL apply the chosen palette regardless of device appearance. The chosen palette SHALL apply to backgrounds, text, and graphics and, on Android and iOS, to the native window background. The selected preference SHALL remain stable across rendering, sign-out, and relaunch on the same installation or browser. When no readable preference exists, the app SHALL use “Escuro”, sign-in included; a saved “Sistema” SHALL be kept. An unavailable preference store SHALL allow the selection to apply for the current run and SHALL NOT block sign-in or authenticated use.
 
 #### Scenario: Repeated rendering in one appearance
 

@@ -91,3 +91,17 @@ The manager menu SHALL be drawn over a backdrop of faint contour lines and, insi
 
 - **WHEN** the menu opens with reduced motion on
 - **THEN** the contours and their lights are drawn without moving
+
+### Requirement: Back does not close the web app by surprise
+
+In a browser, and in the web app added to the home screen, the system Back on the first manager screen SHALL NOT close the app at once: it SHALL show “Toque em voltar de novo para sair.” with “Ao sair, será preciso entrar de novo com e-mail e senha.” and a “Continuar no app” button, and a second Back SHALL leave. Back from any other screen SHALL return to the previous screen without the notice. The guard SHALL be set after the first touch or key press, because a browser skips on Back the entries added without a gesture, and SHALL keep the router's own history intact. The native app is not affected.
+
+#### Scenario: Back on the first screen
+
+- **WHEN** the manager presses Back on the home screen of the web app
+- **THEN** the app stays open and the notice asks for a second Back to leave
+
+#### Scenario: Back from another screen
+
+- **WHEN** the manager presses Back on “Clientes em risco”
+- **THEN** the home screen returns without the notice

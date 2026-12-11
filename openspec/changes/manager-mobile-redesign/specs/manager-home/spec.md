@@ -248,7 +248,7 @@ The revenue summary SHALL mark the direction of its comparison with an arrow tha
 #### Scenario: Summary for the board
 
 - **WHEN** the manager presses “Resumo da semana” on a live reading
-- **THEN** a message with the week's dates, revenue, comparison and late customers is shown with “Demonstração: nada é enviado.” and can be closed
+- **THEN** a message with the week's dates, revenue, comparison and late customers is shown with a “Copiar resumo” button and “O app não envia nada: copie e cole onde quiser.”, and can be closed
 
 #### Scenario: Dots of the at-risk customers
 
@@ -327,12 +327,12 @@ When the portal sends each seller's revenue by state, the seller and state filte
 
 ### Requirement: Copying the week summary
 
-The revenue summary of the chosen week SHALL offer a "Copiar resumo" button with a touch area of at least 44 px. Pressing it SHALL copy a Portuguese text ready to paste: the week, the revenue, the comparison with the week before, and up to five sellers and five states by revenue when the portal sends them, starting with "Dados de exemplo ·" for example data. Where the platform has no clipboard API, the system share sheet SHALL stand in: the button SHALL read "Compartilhar resumo" and the notice SHALL be "Escolha onde colar ou enviar o resumo.", because the sheet does not tell whether anything was sent. A confirmation "Resumo copiado." SHALL be announced politely and SHALL disappear by itself or when another week is chosen.
+On a live reading, the "Copiar resumo" button SHALL sit inside the "Resumo da semana para a diretoria" sheet, not on the revenue card, and SHALL copy exactly the text the sheet shows. Without that sheet (example or retained figures), the revenue summary of the chosen week SHALL offer the button itself and copy a Portuguese text ready to paste: the week, the revenue, the comparison with the week before, and up to five sellers and five states by revenue when the portal sends them, starting with "Dados de exemplo ·" for example data. The button SHALL have a touch area of at least 44 px. Where the platform has no clipboard API, the system share sheet SHALL stand in: the button SHALL read "Compartilhar resumo" and the notice SHALL be "Escolha onde colar ou enviar o resumo.", because the sheet does not tell whether anything was sent. A confirmation "Resumo copiado." SHALL be announced politely and SHALL disappear by itself or when another week is chosen.
 
 #### Scenario: Copying the closed week
 
-- **WHEN** the person presses "Copiar resumo"
-- **THEN** the summary text is copied and "Resumo copiado." is announced
+- **WHEN** the person opens "Resumo da semana" and presses "Copiar resumo" inside it
+- **THEN** the text shown in the sheet is copied and "Resumo copiado." is announced
 
 #### Scenario: Choosing another week
 
