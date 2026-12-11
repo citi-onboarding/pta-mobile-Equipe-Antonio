@@ -20,5 +20,5 @@
 
 ## 5. Consolidation (commit 4)
 
-- [ ] 5.1 Run format check, typecheck, lint, serial Jest, tooling tests, strict OpenSpec validation, skills check, serial coverage and the export build.
-- [ ] 5.2 Write `docs/changes/risk-without-seller-and-shared-notices.md`. Do not archive.
+- [x] 5.1 Run format check, typecheck, lint, serial Jest, tooling tests, strict OpenSpec validation, skills check, serial coverage and the export build.
+- [x] 5.2 Write `docs/changes/risk-without-seller-and-shared-notices.md`. Do not archive.
