@@ -9,8 +9,8 @@
 
 ## 3. S3-44-A1 (commit 2)
 
-- [ ] 3.1 Write T04 and see it fail.
-- [ ] 3.2 Adapt a blank or null seller to "Sem vendedor"; adjust the seller group and the row; make T01 and T02 plain tests.
+- [x] 3.1 Write T04 and see it fail.
+- [x] 3.2 Adapt a blank or null seller to "Sem vendedor"; adjust the seller group and the row; make T01 and T02 plain tests.
 
 ## 4. S3-44-A2 (commit 3)
 

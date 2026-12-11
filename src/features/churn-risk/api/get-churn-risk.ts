@@ -6,12 +6,23 @@ import {
   type ChurnRiskSummary,
 } from "@/services/churn-risk/summary";
 
+import { NO_SELLER } from "../no-seller";
 import { parseChurnRiskRecords } from "../schemas";
 import type { ChurnRiskReading } from "../types";
 
 const churnRiskEnvelopeSchema = churnRiskSummarySchema.extend({
   customers: z.array(z.unknown()),
 });
+
+/**
+ * The portal sends a blank or null seller for a customer nobody looks after.
+ * It is still at risk, so it is named; any other value is left to the check.
+ */
+function sellerName(seller: unknown): unknown {
+  const none =
+    seller === null || (typeof seller === "string" && seller.trim() === "");
+  return none ? NO_SELLER : seller;
+}
 
 export async function getChurnRisk(
   signal?: AbortSignal,
@@ -36,6 +47,7 @@ export async function getChurnRisk(
     }
 
     const portalCustomer = customer as Record<string, unknown>;
+    const seller = sellerName(portalCustomer.seller);
     // The portal endpoint lists active customers only.
     return {
       customer: {
@@ -44,8 +56,8 @@ export async function getChurnRisk(
         isActive: true,
       },
       seller: {
-        id: portalCustomer.seller,
-        name: portalCustomer.seller,
+        id: seller,
+        name: seller,
       },
       band: portalCustomer.band,
       reason: portalCustomer.mainReason,

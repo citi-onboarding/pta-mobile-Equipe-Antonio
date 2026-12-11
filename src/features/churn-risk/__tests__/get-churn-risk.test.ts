@@ -146,7 +146,7 @@ describe("getChurnRisk", () => {
     }
   });
 
-  it.failing.each(["", "   ", null])(
+  it.each(["", "   ", null])(
     "S3-44-A1: lists a customer whose seller is %j as 'Sem vendedor'",
     async (seller) => {
       const { unbind } = answer({

@@ -6,6 +6,7 @@ import { Button, cardClassName } from "@/shared/components";
 import type { ListedRecord } from "../types";
 import { bandName, RiskBandBadge } from "./risk-band-badge";
 import { messageToSeller } from "../message-to-seller";
+import { NO_SELLER } from "../no-seller";
 import { MessageDialog } from "./message-dialog";
 import { typography } from "./typography";
 
@@ -36,6 +37,7 @@ const actionText = (seller: string, count: number) =>
 /**
  * One seller's customers at risk: who they are, why, and the message to
  * the seller, reviewed in a dialog. Each row opens the customer's record when there is one.
+ * The customers without a seller form a group with nobody to message.
  */
 export function SellerGroup({
   group,
@@ -120,12 +122,14 @@ export function SellerGroup({
           </View>
         );
       })}
-      <Button
-        label={actionText(seller, records.length)}
-        accessibilityLabel={actionText(seller, records.length)}
-        variant="secondary"
-        onPress={() => setDialogOpen(true)}
-      />
+      {seller === NO_SELLER ? null : (
+        <Button
+          label={actionText(seller, records.length)}
+          accessibilityLabel={actionText(seller, records.length)}
+          variant="secondary"
+          onPress={() => setDialogOpen(true)}
+        />
+      )}
       {dialogOpen ? (
         <MessageDialog
           seller={seller}

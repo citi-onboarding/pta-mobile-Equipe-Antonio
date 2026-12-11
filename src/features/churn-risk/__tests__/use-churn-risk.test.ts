@@ -299,44 +299,39 @@ describe("useChurnRisk", () => {
     expect(ids(state.records)).toEqual(["h"]);
   });
 
-  it.failing(
-    "lists as many high-risk customers as it counts when one has no seller (S3-44-A1)",
-    async () => {
-      const customer = {
-        companyName: "Comercial Exemplo",
-        seller: "Helena",
-        band: "high",
-        mainReason: "comprou menos",
-      };
-      fetchMock.mockResolvedValueOnce(
-        jsonResponse({
-          source: "model",
-          scoredOn: "2026-12-07",
-          counts: { high: 3, medium: 0 },
-          customers: [
-            { ...customer, customerCode: "C-001" },
-            { ...customer, customerCode: "C-002", seller: "" },
-            { ...customer, customerCode: "C-003" },
-          ],
-        }),
-      );
-      const unbind = bindHttpSession("manager", jest.fn());
+  it("lists as many high-risk customers as it counts when one has no seller (S3-44-A1)", async () => {
+    const customer = {
+      companyName: "Comercial Exemplo",
+      seller: "Helena",
+      band: "high",
+      mainReason: "comprou menos",
+    };
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        source: "model",
+        scoredOn: "2026-12-07",
+        counts: { high: 3, medium: 0 },
+        customers: [
+          { ...customer, customerCode: "C-001" },
+          { ...customer, customerCode: "C-002", seller: "" },
+          { ...customer, customerCode: "C-003" },
+        ],
+      }),
+    );
+    const unbind = bindHttpSession("manager", jest.fn());
 
-      try {
-        const { result } = await renderHook(() => useChurnRisk(getChurnRisk));
-        await waitFor(() =>
-          expect(result.current.state.status).toBe("success"),
-        );
+    try {
+      const { result } = await renderHook(() => useChurnRisk(getChurnRisk));
+      await waitFor(() => expect(result.current.state.status).toBe("success"));
 
-        const { state } = result.current;
-        if (state.status !== "success") return;
-        expect(state.counts.high).toBe(3);
-        expect(state.records.filter((r) => r.band === "high")).toHaveLength(3);
-      } finally {
-        unbind();
-      }
-    },
-  );
+      const { state } = result.current;
+      if (state.status !== "success") return;
+      expect(state.counts.high).toBe(3);
+      expect(state.records.filter((r) => r.band === "high")).toHaveLength(3);
+    } finally {
+      unbind();
+    }
+  });
 
   it("leaves an unauthorized read to the session, with no error state", async () => {
     const { source, read } = manualSource();
