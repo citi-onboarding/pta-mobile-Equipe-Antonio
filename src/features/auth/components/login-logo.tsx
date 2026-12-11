@@ -36,6 +36,12 @@ const WORD_LEFT = 80.4;
 const WORD_RIGHT = 288.6;
 /** The name alone sits in the middle of the lockup; this is how far the full lockup moves it. */
 const WORD_OFFSET = 145.5 - (WORD_LEFT + WORD_RIGHT) / 2;
+/**
+ * The artwork tops the name with the mark and leaves the tagline under it.
+ * Without the tagline the name would ride high, so it drops to the middle
+ * line of the mark (mark y 8 to 56, name y 8.48 to 36).
+ */
+const WORD_DROP = (8 + 56) / 2 - (8.48 + 36) / 2;
 const SHINE_EVERY_MS = 5_000;
 const SHINE_RUN_MS = 1_100;
 
@@ -84,6 +90,7 @@ export function LoginLogo({
       {
         translateX: WORD_OFFSET * scale * (1 - part(progress.get(), LOCKUP_IN)),
       },
+      { translateY: WORD_DROP * scale },
     ],
   }));
   const mark = useAnimatedStyle(() => ({
