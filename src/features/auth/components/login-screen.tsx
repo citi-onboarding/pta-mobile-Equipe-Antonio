@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  Pressable,
   Text,
   TextInput,
   type TextInputInstance,
   View,
 } from "react-native";
 
+import Svg, { Circle, Path } from "react-native-svg";
+
 import { Button } from "@/shared/components";
+import { useTokens } from "@/styles/tokens";
 
 import { useLogin } from "../hooks/use-login";
 import { LoginHeader } from "./login-logo";
@@ -26,6 +30,8 @@ export function LoginScreen({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const { inkMuted } = useTokens();
   const passwordInput = useRef<TextInputInstance>(null);
   const [attempt, setAttempt] = useState(0);
   const { status, error, submit } = useLogin(onSignIn);
@@ -96,20 +102,47 @@ export function LoginScreen({
           <Text className="font-display-semibold text-[13px] leading-4 text-ink">
             Senha
           </Text>
-          <TextInput
-            ref={passwordInput}
-            accessibilityLabel="Senha"
-            autoCapitalize="none"
-            autoComplete="current-password"
-            autoCorrect={false}
-            className={fieldStyle}
-            editable={!isSubmitting}
-            onChangeText={setPassword}
-            onSubmitEditing={submitForm}
-            returnKeyType="go"
-            secureTextEntry
-            value={password}
-          />
+          <View className="justify-center">
+            <TextInput
+              ref={passwordInput}
+              accessibilityLabel="Senha"
+              autoCapitalize="none"
+              autoComplete="current-password"
+              autoCorrect={false}
+              className={`${fieldStyle} pr-14`}
+              editable={!isSubmitting}
+              onChangeText={setPassword}
+              onSubmitEditing={submitForm}
+              returnKeyType="go"
+              secureTextEntry={!showPassword}
+              value={password}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                showPassword ? "Ocultar senha" : "Mostrar senha"
+              }
+              hitSlop={4}
+              onPress={() => setShowPassword((shown) => !shown)}
+              className="absolute right-1 min-h-11 min-w-11 items-center justify-center rounded-md active:bg-surface-alt"
+            >
+              <Svg
+                width={22}
+                height={22}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={inkMuted}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                <Circle cx={12} cy={12} r={3} />
+                {showPassword ? <Path d="M3 3l18 18" /> : null}
+              </Svg>
+            </Pressable>
+          </View>
         </View>
       </View>
       {error ? (

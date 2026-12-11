@@ -53,6 +53,27 @@ afterEach(() => {
 });
 
 describe("manager sign-in", () => {
+  it("shows and hides the typed password on request", async () => {
+    await openApp();
+    const password = screen.getByLabelText("Senha");
+    await fireEvent.changeText(password, "test-only password");
+    expect(password).toHaveProp("secureTextEntry", true);
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Mostrar senha" }),
+    );
+    expect(screen.getByLabelText("Senha")).toHaveProp("secureTextEntry", false);
+    expect(screen.getByLabelText("Senha")).toHaveProp(
+      "value",
+      "test-only password",
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Ocultar senha" }),
+    );
+    expect(screen.getByLabelText("Senha")).toHaveProp("secureTextEntry", true);
+  });
+
   it("opens sign-in when the manager home is reached without a session", async () => {
     const app = await openApp();
 
