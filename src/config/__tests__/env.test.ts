@@ -59,7 +59,39 @@ describe("API address in production", () => {
   });
 });
 
-describe("API address outside production", () => {
+describe("environment name", () => {
+  test.each(["prod", "Production", "homolog"])(
+    "refuses an unknown environment name (%s)",
+    (environment) => {
+      expect(() => loadEnv({ environment, apiUrl: "http://x" })).toThrow(
+        "EXPO_PUBLIC_ENV",
+      );
+    },
+  );
+});
+
+describe("API address in staging", () => {
+  test.each(["http://x", "http://api.example.test", undefined])(
+    "refuses an API address that is not https in staging (%j)",
+    (apiUrl) => {
+      expect(() => loadEnv({ environment: "staging", apiUrl })).toThrow(
+        "EXPO_PUBLIC_API_URL",
+      );
+    },
+  );
+
+  it("accepts an https API address in staging", () => {
+    expect(
+      loadEnv({ environment: "staging", apiUrl: "https://api.example.test" }),
+    ).toMatchObject({
+      apiBaseUrl: "https://api.example.test",
+      environment: "staging",
+      isProduction: false,
+    });
+  });
+});
+
+describe("API address in development", () => {
   it("accepts a local http address in development", () => {
     expect(
       loadEnv({

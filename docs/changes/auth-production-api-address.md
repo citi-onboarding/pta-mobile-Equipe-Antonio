@@ -27,7 +27,11 @@ with `https://`, in any letter case.
   `EXPO_PUBLIC_API_URL`.
 - Production with the address unset, empty, or blank: fails the same way.
 - Production with an `https://` address: unchanged.
-- Other environments: unchanged, including `http://localhost` and no `.env`.
+- Staging: the same rule as production (review M17.2, manager decision D3,
+  2026-12-11).
+- `EXPO_PUBLIC_ENV` set to an unknown name (`prod`, `Production`): fails at
+  start-up, naming `EXPO_PUBLIC_ENV`.
+- Development: unchanged, including `http://localhost` and no `.env`.
 
 ## Impact
 
@@ -35,7 +39,9 @@ with `https://`, in any letter case.
   longer starts without an HTTPS address. `expo export` fails for it too.
 - JavaScript only, no native build. No API, navigation, or dependency change.
 - A build that omits `EXPO_PUBLIC_ENV` counts as development and is not
-  protected. `staging` has no HTTPS rule.
+  protected: the delivery build must set `EXPO_PUBLIC_ENV=production` (README).
+  Where that build is made, and failing at build time instead of at start-up,
+  are still open.
 
 ## Validations executed
 
