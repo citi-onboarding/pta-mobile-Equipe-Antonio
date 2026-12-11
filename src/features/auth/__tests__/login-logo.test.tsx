@@ -52,6 +52,20 @@ describe("sign-in logo", () => {
     expect(Math.abs(translateX)).toBe(0);
   });
 
+  it("centres the name on the height of the mark", async () => {
+    await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
+
+    // Mark: y 8 to 56 in the artwork; name: y 8.48 to 36. Without the
+    // tagline under it, the name must drop to the mark's middle line.
+    const drop = 32 - (8.48 + 36) / 2;
+    const transform = getAnimatedStyle(screen.getByTestId("login-word", HIDDEN))
+      .transform as Record<string, number>[];
+    const translateY = transform.find(
+      (step) => "translateY" in step,
+    )?.translateY;
+    expect(translateY).toBeCloseTo(drop * (236 / 291), 3);
+  });
+
   it("keeps a glow behind the name and a shine that runs across it", async () => {
     await renderWithProviders(<LoginScreen onSignIn={jest.fn()} />);
 
