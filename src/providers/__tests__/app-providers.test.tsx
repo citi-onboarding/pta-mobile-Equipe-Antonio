@@ -97,20 +97,19 @@ describe("AppProviders", () => {
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
   });
 
-  it("paints the native window surface and updates it when the device scheme changes", async () => {
+  it("paints the native window dark by default, whatever the device scheme", async () => {
+    reportDeviceScheme("light");
     const view = await render(tree());
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenNthCalledWith(
       1,
-      colors.light.surface,
+      colors.dark.surface,
     );
 
     reportDeviceScheme("dark");
     await view.rerender(tree());
-    expect(SystemUI.setBackgroundColorAsync).toHaveBeenNthCalledWith(
-      2,
-      colors.dark.surface,
-    );
-    expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledTimes(2);
+    reportDeviceScheme("light");
+    await view.rerender(tree());
+    expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledTimes(1);
   });
 
   it("mounts the theme root when app content is ready", async () => {
