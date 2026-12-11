@@ -169,6 +169,38 @@ describe("notices navigation", () => {
     );
   });
 
+  it.failing(
+    "S3-44-A2: opens the list with the reading the shortcut counted",
+    async () => {
+      const noticeRequests = () =>
+        fetchMock.mock.calls.filter(([url]) =>
+          String(url).endsWith("/api/v1/notices"),
+        );
+      noticeCount = 1;
+      await renderRouter("./src/app", { initialUrl: "/" });
+      const shortcut = await screen.findByRole("button", {
+        name: "Avisos (1)",
+      });
+      noticeCount = 2;
+
+      await fireEvent.press(shortcut);
+
+      expect(
+        await screen.findByText(notices.notices[0].title),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(notices.notices[1].title)).toBeNull();
+      expect(noticeRequests()).toHaveLength(1);
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Voltar para a tela inicial" }),
+      );
+      expect(
+        await screen.findByRole("button", { name: "Avisos (2)" }),
+      ).toBeOnTheScreen();
+      expect(noticeRequests()).toHaveLength(2);
+    },
+  );
+
   it.each([403, 404, 500])(
     "shows no sample data after HTTP %i and retries to a successful list",
     async (status) => {

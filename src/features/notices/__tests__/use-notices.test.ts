@@ -222,3 +222,90 @@ describe("useNotices connectivity", () => {
     expect(source).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useNotices lifecycle", () => {
+  const reading = (fetchedAt: Date): Reading => ({
+    notices: [],
+    rejected: 0,
+    isSample: false,
+    fetchedAt,
+  });
+
+  function trackedSource() {
+    const { fn, call } = manualAsync<Reading>();
+    const signals: (AbortSignal | undefined)[] = [];
+    const source = jest.fn((signal?: AbortSignal) => {
+      signals.push(signal);
+      return fn();
+    });
+    return { source, call, signals };
+  }
+
+  it("does not read while inactive and reads once it becomes active", async () => {
+    const { source } = trackedSource();
+    const { result, rerender } = await renderHook(
+      ({ active }: { active: boolean }) => useNotices!({ source, active }),
+      { initialProps: { active: false } },
+    );
+
+    expect(source).not.toHaveBeenCalled();
+    expect(result.current.state).toEqual({ status: "loading" });
+
+    await rerender({ active: true });
+
+    expect(source).toHaveBeenCalledTimes(1);
+  });
+
+  it("aborts the pending read when it unmounts", async () => {
+    const { source, signals } = trackedSource();
+    const { unmount } = await renderHook(() => useNotices!({ source }));
+
+    await unmount();
+
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("does not read on a foreground return while offline", async () => {
+    const appState = trackAppState();
+    const { source } = trackedSource();
+    setConnection(false);
+    await renderHook(() => useNotices!({ source }));
+
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    expect(source).not.toHaveBeenCalled();
+  });
+
+  it("shows loading and reads again on retry", async () => {
+    const { source, call } = trackedSource();
+    const { result } = await renderHook(() => useNotices!({ source }));
+    await act(async () => call(0).reject(new Error("HTTP 500")));
+    expect(result.current.state).toEqual({ status: "error" });
+
+    await act(async () => result.current.retry());
+
+    expect(result.current.state).toEqual({ status: "loading" });
+    expect(source).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves to the new day after midnight and keeps the time of the previous reading", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 8, 23, 50) });
+    const appState = trackAppState();
+    const { source, call } = trackedSource();
+    const { result } = await renderHook(() => useNotices!({ source }));
+    const before = reading(new Date(2026, 11, 8, 23, 50));
+    await act(async () => call(0).resolve(before));
+
+    jest.setSystemTime(new Date(2026, 11, 9, 0, 10));
+    await act(async () => {
+      appState.emit("background");
+      appState.emit("active");
+    });
+
+    expect(result.current.now).toEqual(new Date(2026, 11, 9, 0, 10));
+    expect(result.current.state).toEqual({ status: "success", ...before });
+  });
+});

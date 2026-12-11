@@ -5,6 +5,7 @@ import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { mockSecureStore } from "@test/mocks/secure-store";
 
 import { env } from "@/config/env";
+import { bindHttpSession } from "@/services/http";
 
 type GetNotices = (signal?: AbortSignal) => Promise<{
   notices: { title: string; detail: string }[];
@@ -100,6 +101,73 @@ describe("getNotices", () => {
     await expect(getNotices!()).rejects.toThrow();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  const withSession = () => {
+    jest.replaceProperty(env, "hasConfiguredApi", true);
+    const onUnauthorized = jest.fn();
+    return {
+      onUnauthorized,
+      unbind: bindHttpSession("manager-session", onUnauthorized),
+    };
+  };
+
+  it("sends the session token", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(response));
+    const { unbind } = withSession();
+
+    try {
+      await getNotices!();
+
+      expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({
+        Authorization: "Bearer manager-session",
+      });
+    } finally {
+      unbind();
+    }
+  });
+
+  it("ends the session and rejects on a 401", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    const { onUnauthorized, unbind } = withSession();
+
+    try {
+      await expect(getNotices!()).rejects.toMatchObject({ status: 401 });
+      expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    } finally {
+      unbind();
+    }
+  });
+
+  it.each([
+    ["an HTTP 500", jsonResponse({}, { status: 500 })],
+    ["a malformed envelope", jsonResponse({ asOf: "2026-12-08" })],
+  ])("rejects %s", async (_caseName, answer) => {
+    jest.replaceProperty(env, "hasConfiguredApi", true);
+    fetchMock.mockResolvedValueOnce(answer);
+
+    await expect(getNotices!()).rejects.toThrow();
+  });
+
+  it("aborts the request when the caller aborts", async () => {
+    jest.replaceProperty(env, "hasConfiguredApi", true);
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          );
+        }),
+    );
+    const controller = new AbortController();
+
+    const pending = getNotices!(controller.signal);
+    const requested = fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal;
+    expect(requested.aborted).toBe(false);
+    controller.abort();
+
+    expect(requested.aborted).toBe(true);
+    await expect(pending).rejects.toThrow();
   });
 
   it("does not write notice data to device storage", async () => {
