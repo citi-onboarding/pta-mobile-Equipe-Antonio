@@ -325,10 +325,13 @@ describe("weekly agenda from the portal", () => {
       contract("C5", "Loja Em Dia", "on_track", "2027-03-01"),
     ] as unknown[],
     contractsStatus: 200,
+    // Holds the contracts reply until the test lets it through.
+    contractsGate: undefined as Promise<void> | undefined,
   };
 
   beforeEach(() => {
     portal.contractsStatus = 200;
+    portal.contractsGate = undefined;
     fetchMock.mockImplementation((url: string) => {
       if (url.endsWith("/api/v1/sales-dashboard/weekly-revenue"))
         return Promise.resolve(jsonResponse(weeklyBody));
@@ -346,12 +349,13 @@ describe("weekly agenda from the portal", () => {
             customers: [],
           }),
         );
-      if (url.endsWith("/api/v1/contracts"))
-        return Promise.resolve(
+      if (url.endsWith("/api/v1/contracts")) {
+        const reply = () =>
           portal.contractsStatus === 200
             ? jsonResponse({ asOf: "2026-11-30", contracts: portal.contracts })
-            : jsonResponse({}, { status: portal.contractsStatus }),
-        );
+            : jsonResponse({}, { status: portal.contractsStatus });
+        return (portal.contractsGate ?? Promise.resolve()).then(reply);
+      }
       return Promise.resolve(jsonResponse({}, { status: 404 }));
     });
   });
@@ -418,9 +422,36 @@ describe("weekly agenda from the portal", () => {
       expect(screen.getByTestId("agenda-summary")).toHaveTextContent(
         "7 assuntos pedem a sua atenção.",
       );
+
+      for (let handled = 0; handled < 5; handled += 1) {
+        await fireEvent.press(agenda().getAllByText("Já tratei")[0]!);
+      }
+
+      expect(agenda().getByText("5 de 5 tratados")).toBeOnTheScreen();
+      expect(
+        agenda().getByText("Você tratou os 5 assuntos listados."),
+      ).toBeOnTheScreen();
+      expect(agenda().queryByText("Pauta em dia")).not.toBeOnTheScreen();
+      expect(screen.getByTestId("agenda-summary")).toHaveTextContent(
+        "2 assuntos pedem a sua atenção.",
+      );
     } finally {
       portal.overdue = portal.overdue.slice(0, 3);
     }
+  });
+
+  it("says the agenda is up to date once every portal subject is handled", async () => {
+    await openAgenda();
+
+    for (let handled = 0; handled < 4; handled += 1) {
+      await fireEvent.press(agenda().getAllByText("Já tratei")[0]!);
+    }
+
+    expect(agenda().getByText("Pauta em dia")).toBeOnTheScreen();
+    expect(
+      agenda().getByText("Você tratou os 4 assuntos listados."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("agenda-summary")).not.toBeOnTheScreen();
   });
 
   it("keeps the figures when the contracts fail and reads again on retry", async () => {
@@ -436,10 +467,22 @@ describe("weekly agenda from the portal", () => {
     ).toBeOnTheScreen();
 
     portal.contractsStatus = 200;
-    await fireEvent.press(
+    let release!: () => void;
+    portal.contractsGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    // The press settles only once the held reading is answered.
+    const pressed = fireEvent.press(
       agenda().getByRole("button", { name: "Tentar de novo" }),
     );
 
+    expect(await agenda().findByText("Carregando pautas…")).toBeOnTheScreen();
+    expect(
+      agenda().queryByText("Não foi possível montar as pautas."),
+    ).not.toBeOnTheScreen();
+
+    await act(async () => release());
+    await pressed;
     await waitFor(() =>
       expect(agenda().getAllByTestId("agenda-subject")).toHaveLength(4),
     );

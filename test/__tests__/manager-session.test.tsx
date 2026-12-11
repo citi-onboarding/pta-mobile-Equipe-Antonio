@@ -408,7 +408,7 @@ describe("authenticated transport and expiry", () => {
     expect(fetchMock).toHaveBeenCalledTimes(11);
     expect(
       fetchMock.mock.calls
-        .slice(3)
+        .slice(6)
         .map(([url]) => String(url).split("/api")[1]),
     ).toEqual(
       expect.arrayContaining([

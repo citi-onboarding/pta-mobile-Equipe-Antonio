@@ -135,7 +135,13 @@ export function WeeklyAgenda({
       </View>
       {handledCount === subjects.length ? (
         <View className="gap-0.5 rounded-lg bg-ok-bg p-4">
-          <Text className="font-display text-[17px] text-ok">Pauta em dia</Text>
+          {/* Subjects beyond the listed ones are still open: only the
+              listed ones were handled, so the agenda is not up to date. */}
+          {agenda.openCount === 0 ? (
+            <Text className="font-display text-[17px] text-ok">
+              Pauta em dia
+            </Text>
+          ) : null}
           <Text className="font-sans text-sm leading-5 text-ok">
             {isSample
               ? `Você tratou os ${subjects.length} assuntos desta demonstração.`

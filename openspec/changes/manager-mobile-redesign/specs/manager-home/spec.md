@@ -83,7 +83,7 @@ Beside a validated reading, the weekly agenda SHALL hold the same subjects, in t
 
 Each subject SHALL show each signal in words (“Prazo de aviso vencido”, “Avisar até DD/MM/AAAA”, “Em atraso”), with “N sinais ligados” when there are two, the customer, the seller when known, and one sentence per signal: the notice deadline and the contract end, or the overdue total with the oldest delay and the count of overdue receivables. Nothing about this agenda SHALL say it is an example.
 
-The manager SHALL be able to mark a listed subject as handled and undo it, see how many of the listed ones were handled, read why they are in that order, and, when the seller is known, preview a message for the seller that names only the company and the subjects, with no amount, contract or receivable number. Nothing SHALL be sent or stored: the marks last only while the overview stays open. The greeting SHALL be followed by how many subjects are still open, counting every subject, listed or not, minus the handled ones; with no subject at all nothing SHALL follow it.
+The manager SHALL be able to mark a listed subject as handled and undo it, see how many of the listed ones were handled, read why they are in that order, and, when the seller is known, preview a message for the seller that names only the company and the subjects, with no amount, contract or receivable number. Nothing SHALL be sent or stored: the marks last only while the overview stays open. The greeting SHALL be followed by how many subjects are still open, counting every subject, listed or not, minus the handled ones; with no subject at all nothing SHALL follow it. Once every listed subject is handled, the agenda SHALL say so; it SHALL say “Pauta em dia” only when no subject is left open, and with subjects beyond the listed ones it SHALL say only “Você tratou os 5 assuntos listados.”
 
 When the contracts cannot be read, the rest of the overview SHALL stay on screen; the agenda SHALL say “Não foi possível montar as pautas.” and offer “Tentar de novo”, which reads the overview again, and nothing SHALL follow the greeting. With no subject, the agenda SHALL say “Nenhum assunto pede a sua atenção agora.”
 
@@ -99,10 +99,20 @@ Beside example figures the agenda SHALL keep the fixed example subjects, labeled
 - **WHEN** the portal readings give seven subjects
 - **THEN** the agenda lists the five most urgent, says “Os 5 mais urgentes de 7 assuntos.”, and the greeting is followed by “7 assuntos pedem a sua atenção.”
 
+#### Scenario: Handling every listed subject with more left
+
+- **WHEN** the portal readings give seven subjects and the manager handles the five listed
+- **THEN** the agenda says “Você tratou os 5 assuntos listados.” without “Pauta em dia”, and the greeting is followed by “2 assuntos pedem a sua atenção.”
+
+#### Scenario: Handling every subject
+
+- **WHEN** the portal readings give four subjects and the manager handles all of them
+- **THEN** the agenda says “Pauta em dia” and “Você tratou os 4 assuntos listados.”, and nothing follows the greeting
+
 #### Scenario: Contracts that cannot be read
 
 - **WHEN** the revenue and overdue readings succeed and the contracts reading fails
-- **THEN** the figures stay on screen, the agenda says “Não foi possível montar as pautas.” with “Tentar de novo”, nothing follows the greeting, and pressing it reads again and lists the subjects
+- **THEN** the figures stay on screen, the agenda says “Não foi possível montar as pautas.” with “Tentar de novo”, nothing follows the greeting, and pressing it shows “Carregando pautas…” instead of the failure while it reads again, then lists the subjects
 
 #### Scenario: No subject
 
