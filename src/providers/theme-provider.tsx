@@ -39,7 +39,10 @@ export function ThemeProvider({
   manageAppearance?: boolean;
 }) {
   const { colorScheme } = useColorScheme();
-  const [preference, setPreference] = useState<AppearancePreference>("system");
+  // The app opens dark until the person picks another appearance.
+  const [preference, setPreference] = useState<AppearancePreference>(
+    manageAppearance ? "dark" : "system",
+  );
   const selected = useRef(false);
   const activeScheme =
     scheme ?? (preference === "system" ? (colorScheme ?? "light") : preference);
@@ -53,7 +56,7 @@ export function ThemeProvider({
         if (
           active &&
           !selected.current &&
-          (value === "light" || value === "dark")
+          (value === "light" || value === "dark" || value === "system")
         ) {
           setPreference(value);
         }

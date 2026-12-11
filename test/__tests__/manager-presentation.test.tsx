@@ -164,7 +164,7 @@ describe("authenticated manager presentation", () => {
     const menu = within(await openMenu());
 
     expect(menu.getByRole("button", { name: "Fechar menu" })).toBeEnabled();
-    expect(menu.getByRole("radio", { name: "Sistema" })).toBeChecked();
+    expect(menu.getByRole("radio", { name: "Escuro" })).toBeChecked();
     expect(menu.getByRole("link", { name: "Painel" })).toBeSelected();
   });
 
@@ -241,6 +241,17 @@ describe("authenticated manager presentation", () => {
 });
 
 describe("manager appearance selection", () => {
+  it("keeps a saved Sistema choice and follows the device on cold start", async () => {
+    appearance.value = "system";
+    reportDeviceScheme("light");
+
+    await openWithSavedManager();
+
+    await waitFor(() => expectAppearance("light"));
+    await openMenu();
+    expect(screen.getByRole("radio", { name: "Sistema" })).toBeChecked();
+  });
+
   it("paints the native window with the saved appearance on cold start", async () => {
     appearance.value = "dark";
 
@@ -257,14 +268,16 @@ describe("manager appearance selection", () => {
     ["dark", "Claro", "light"],
     ["light", "Escuro", "dark"],
   ] as const)(
-    "uses %s as the system theme, supports %s, and returns to Sistema",
+    "opens dark, follows a %s system once Sistema is chosen, supports %s, and returns to Sistema",
     async (device, label, chosen) => {
       reportDeviceScheme(device);
       await openWithSavedManager();
-      expectAppearance(device);
+      expectAppearance("dark");
       await openMenu();
-      expect(screen.getByRole("radio", { name: "Sistema" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "Escuro" })).toBeChecked();
 
+      await chooseAppearance("Sistema");
+      expectAppearance(device);
       await chooseAppearance(label);
       expectAppearance(chosen);
       await chooseAppearance("Sistema");
@@ -307,7 +320,7 @@ describe("manager appearance selection", () => {
   });
 
   it.each(["missing", "invalid", "unreadable"])(
-    "uses Sistema with a %s preference and keeps a choice usable when saving fails",
+    "opens dark with a %s preference and keeps a choice usable when saving fails",
     async (stored) => {
       if (stored === "invalid") appearance.value = "sepia";
       if (stored === "unreadable")
@@ -317,11 +330,11 @@ describe("manager appearance selection", () => {
       );
 
       await openWithSavedManager();
-      expectAppearance("light");
-      await openMenu();
-      expect(screen.getByRole("radio", { name: "Sistema" })).toBeChecked();
-      await chooseAppearance("Escuro");
       expectAppearance("dark");
+      await openMenu();
+      expect(screen.getByRole("radio", { name: "Escuro" })).toBeChecked();
+      await chooseAppearance("Claro");
+      expectAppearance("light");
       await fireEvent.press(
         screen.getByRole("button", { name: "Fechar menu" }),
       );
